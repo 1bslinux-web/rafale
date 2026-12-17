@@ -265,6 +265,10 @@ export type { ProgressViewProps, ProgressPeriod } from './progress/ProgressView'
 export { SpeedChart } from './progress/SpeedChart';
 export { CopyDesk, canTypeOn } from './components/CopyDesk';
 export type { CopyDeskProps, CopyDeskSource, CopyDeskTarget } from './components/CopyDesk';
+export { CommandPalette } from './components/CommandPalette';
+export type { CommandPaletteProps } from './components/CommandPalette';
+export { filterCommands, foldSearch } from './utils/commands';
+export type { CommandItem } from './utils/commands';
 export { MAX_SAVED_TEXTS, TEXTS_KEY, createTextStore, normalizeTexts, textStore, titleFor, useSavedTexts } from './history/texts';
 export type { SavedText, TextStore } from './history/texts';
 export { createWordPicker } from './utils/words';

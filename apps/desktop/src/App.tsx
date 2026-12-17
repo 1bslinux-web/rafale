@@ -5,6 +5,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { buildWeakKeysDrill } from '@rafale/core';
 import { isTauri } from '@tauri-apps/api/core';
 import {
+  CommandPalette,
   CopyDesk,
   FirstRunCard,
   Icon,
@@ -12,14 +13,17 @@ import {
   Rail,
   SettingsDrawer,
   applyTheme,
+  courseLabel,
   createTypingSfx,
   keyboardCode,
+  lessonLabel,
   msg,
   translatorFor,
   useKeyboardEngine,
   useSettings,
 } from '@rafale/ui';
 import type {
+  CommandItem,
   CopyDeskSource,
   CopyDeskTarget,
   KeyboardSelection,
@@ -118,10 +122,34 @@ export function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [onboardingHidden, setOnboardingHidden] = useState(false);
   const [desk, setDesk] = useState<{ open: boolean; source: CopyDeskSource | null }>({ open: false, source: null });
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const onboardingOpen =
-    !settings.onboardingDismissed && !onboardingHidden && !drawerOpen && !keyboardPickerOpen && !desk.open;
-  const dialogOpen = drawerOpen || keyboardPickerOpen || desk.open;
+    !settings.onboardingDismissed &&
+    !onboardingHidden &&
+    !drawerOpen &&
+    !keyboardPickerOpen &&
+    !desk.open &&
+    !paletteOpen;
+  const dialogOpen = drawerOpen || keyboardPickerOpen || desk.open || paletteOpen;
   const modalBlocking = dialogOpen || onboardingOpen;
+
+  // Ctrl+K (Cmd+K on macOS) opens the command palette unless another dialog is in front.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      if (event.key.toLowerCase() !== 'k') return;
+      if (paletteOpen) {
+        event.preventDefault();
+        setPaletteOpen(false);
+        return;
+      }
+      if (modalBlocking) return;
+      event.preventDefault();
+      setPaletteOpen(true);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [paletteOpen, modalBlocking]);
 
   // ---- Sounds: synthesized on demand, nothing to preload ----
   const sfxRef = useRef<TypingSfx | null>(null);
@@ -175,6 +203,26 @@ export function App() {
   const [custom, setCustom] = useState<{ target: CopyDeskTarget; lesson: CustomLesson } | null>(null);
   const customFor = (target: CopyDeskTarget) => (custom !== null && custom.target === target ? custom.lesson : null);
   const clearCustom = useCallback(() => setCustom(null), []);
+
+  // Opens a curriculum lesson in Training with one atomic settings update, so the lesson
+  // choice cannot be overwritten by the mode switch in the same tick.
+  const openLesson = useCallback(
+    (ref: LessonRef) => {
+      clearCustom();
+      updateSettings({
+        modePrefs: {
+          ...settings.modePrefs,
+          activeMode: 'training',
+          lastCourseId: ref.courseId,
+          lastLessonId: ref.lessonId,
+        },
+      });
+      autoFocusModeOnMount.current = true;
+      setFocus(false);
+      setShowProgress(false);
+    },
+    [settings.modePrefs, updateSettings, clearCustom],
+  );
   const openText = useCallback(
     (target: CopyDeskTarget, text: CustomLesson) => {
       setCustom({ target, lesson: text });
@@ -205,6 +253,111 @@ export function App() {
     },
     [settings.modePrefs.practiceLanguage, openText, t],
   );
+
+  // Commands of the Ctrl+K palette: every mode, settings actions and every lesson.
+  const paletteCommands = useMemo<CommandItem[]>(() => {
+    const items: CommandItem[] = [];
+    for (const item of [...MODE_ITEMS, ...EXTRA_ITEMS]) {
+      items.push({
+        id: `go:${item.id}`,
+        group: t('Go to'),
+        label: t(item.label),
+        icon: item.icon,
+        keywords: `${item.id}`,
+        run: () => select(item.id),
+      });
+    }
+    items.push(
+      {
+        id: 'open:settings',
+        group: t('Actions'),
+        label: t('Open settings'),
+        icon: 'settings',
+        keywords: 'settings preferences ayarlar',
+        run: () => setDrawerOpen(true),
+      },
+      {
+        id: 'open:keyboard',
+        group: t('Actions'),
+        label: t('Select keyboard'),
+        icon: 'keyboard',
+        keywords: 'keyboard layout klavye',
+        run: () => setKeyboardPickerOpen(true),
+      },
+      {
+        id: 'open:text',
+        group: t('Actions'),
+        label: t('Your text'),
+        icon: 'file',
+        keywords: 'copy desk paste drop metin',
+        run: () => setDesk({ open: true, source: null }),
+      },
+      {
+        id: 'toggle:mute',
+        group: t('Actions'),
+        label: t('Toggle mute'),
+        icon: 'volumeOff',
+        keywords: 'sound mute ses',
+        run: () => updateSettings({ muted: !settings.muted }),
+      },
+      {
+        id: 'toggle:key-sounds',
+        group: t('Actions'),
+        label: t('Toggle key sounds'),
+        icon: 'volume',
+        keywords: 'keys sound',
+        run: () => updateSettings({ keySounds: !settings.keySounds }),
+      },
+      {
+        id: 'toggle:ghost',
+        group: t('Actions'),
+        label: t('Toggle ghost'),
+        icon: 'ghost',
+        keywords: 'race best',
+        run: () => updateSettings({ ghost: !settings.ghost }),
+      },
+      {
+        id: 'toggle:hand-guide',
+        group: t('Actions'),
+        label: t('Toggle hand guide'),
+        icon: 'keyboard',
+        keywords: 'hands',
+        run: () => updateSettings({ handGuide: !settings.handGuide }),
+      },
+      {
+        id: 'toggle:finger-colors',
+        group: t('Actions'),
+        label: t('Toggle finger colors'),
+        icon: 'target',
+        keywords: 'zones',
+        run: () => updateSettings({ fingerColors: !settings.fingerColors }),
+      },
+    );
+    curriculum.courses.forEach((course, courseIndex) => {
+      const courseName = courseLabel(course, courseIndex, t);
+      for (const lesson of course.lessons) {
+        items.push({
+          id: `lesson:${course.id}:${lesson.id}`,
+          group: t('Lessons'),
+          label: `${courseName} · ${lessonLabel(lesson, t)}`,
+          keywords: `${course.id} ${lesson.kind} ${lesson.newKeys.join(' ')}`,
+          run: () => openLesson({ courseId: course.id, lessonId: lesson.id }),
+        });
+      }
+    });
+    return items;
+  }, [
+    t,
+    select,
+    openLesson,
+    curriculum,
+    settings.muted,
+    settings.keySounds,
+    settings.ghost,
+    settings.handGuide,
+    settings.fingerColors,
+    updateSettings,
+  ]);
 
   // Files dropped on the window and text pasted outside a field open the copy desk.
   const [dragging, setDragging] = useState(false);
@@ -373,11 +526,7 @@ export function App() {
               locale={settings.locale}
               t={t}
               onPracticeWeakKeys={practiceWeakKeys}
-              onOpenLesson={(ref) => {
-                clearCustom();
-                selectLesson(ref);
-                select('training');
-              }}
+              onOpenLesson={openLesson}
             />
           )}
         </ErrorBoundary>
@@ -437,6 +586,13 @@ export function App() {
         layouts={keyboardLayouts}
         selection={settings.keyboard}
         onChange={(nextKeyboard) => updateSettings({ keyboard: nextKeyboard, keyboardAuto: false })}
+        t={t}
+      />
+
+      <CommandPalette
+        open={paletteOpen}
+        commands={paletteCommands}
+        onClose={() => setPaletteOpen(false)}
         t={t}
       />
 

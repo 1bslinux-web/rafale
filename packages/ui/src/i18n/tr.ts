@@ -327,4 +327,20 @@ export const TR: Readonly<Record<string, string>> = {
   'Always on': 'Her zaman açık',
   'Off': 'Kapalı',
   'Bloom, fisheye, a heartbeat and streaks that grow with your speed. Following the system turns them off when Windows animation effects are off.': 'Hızınla güçlenen ışıma, balık gözü, kalp atışı ve çizgiler. Sistemi izle seçiliyken Windows\'ta animasyon efektleri kapalıysa bunlar da kapanır.',
+
+  // Command palette
+  'Command palette': 'Komut paleti',
+  'Type a command or search': 'Bir komut yaz ya da ara',
+  Commands: 'Komutlar',
+  'No matching commands.': 'Eşleşen komut yok.',
+  'Go to': 'Git',
+  Actions: 'Eylemler',
+  'Open settings': 'Ayarları aç',
+  'Toggle mute': 'Sesi aç/kapat',
+  'Toggle key sounds': 'Tuş seslerini aç/kapat',
+  'Toggle ghost': 'Hayaleti aç/kapat',
+  'Toggle hand guide': 'El kılavuzunu aç/kapat',
+  'Toggle finger colors': 'Parmak renklerini aç/kapat',
+  Navigate: 'Gezin',
+  Run: 'Çalıştır',
 };
