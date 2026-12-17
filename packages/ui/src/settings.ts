@@ -149,7 +149,7 @@ export function defaultSettings(): AppSettings {
     keySounds: true,
     keySoundProfile: 'thock',
     ghost: true,
-    survivalEffects: 'auto',
+    survivalEffects: 'on',
     handGuide: true,
     fingerColors: true,
     onboardingDismissed: false,
@@ -248,7 +248,7 @@ export function normalizeSettings(raw: unknown): AppSettings {
     ghost: boolOr(src.ghost, base.ghost),
     survivalEffects:
       src.survivalEffects === true
-        ? 'auto'
+        ? 'on'
         : src.survivalEffects === false
           ? 'off'
           : (EFFECTS_MODES as readonly unknown[]).includes(src.survivalEffects)
