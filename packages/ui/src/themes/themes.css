@@ -1,0 +1,238 @@
+/* themes.css — the single design system: the "Ultraviolet" palette and tactile keycaps.
+ * Every colour, type, radius and key style is a CSS variable; each mode takes its accent
+ * colour through .rf-app[data-mode]. */
+
+/* ---- Local fonts: OFL, no network at runtime ---- */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/fonts/inter-latin-ext-400.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/fonts/inter-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/assets/fonts/inter-latin-ext-600.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/assets/fonts/inter-latin-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/fonts/jetbrains-mono-latin-ext-400.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/fonts/jetbrains-mono-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/assets/fonts/jetbrains-mono-latin-ext-600.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/assets/fonts/jetbrains-mono-latin-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: dark;
+  /* "Ultraviolet": Periwinkle, Hyper Magenta, Ultrasonic Blue, Velvet Purple and Black,
+   * with nearby tones. Status colours (correct, wrong, warning) stay green, rose and amber
+   * for meaning, softened to sit with the palette. */
+  /* Kaynak palet */
+  --p-periwinkle: #E3D9FC;
+  --p-magenta: #BF40FA;
+  --p-ultra: #4928C2;
+  --p-velvet: #5B2A62;
+  --p-black: #040607;
+  /* Surfaces and text (purple-tinted black layers) */
+  --c-bg: #08070E;
+  --c-bg-2: #0D0B16;
+  --c-surface: #13101F;
+  --c-surface-2: #1B1630;
+  --c-surface-hover: #251E40;
+  --c-border: rgba(227, 217, 252, 0.08);
+  --c-border-strong: rgba(227, 217, 252, 0.16);
+  --c-text: #E3D9FC;
+  --c-text-muted: #A396C8;
+  --c-text-dim: #5E537E;
+  --c-accent: #BF40FA;
+  --c-accent-soft: rgba(191, 64, 250, 0.16);
+  --c-on-accent: #0A0612;
+  --c-amber: #FFB86B;
+  --c-amber-soft: rgba(255, 184, 107, 0.14);
+  --c-ok: #5BE3A9;
+  --c-warn: #FFB86B;
+  --c-err: #FF5D7D;
+  --c-violet: #8B6DFF;
+  --c-pink: #FF5CCB;
+  --glow-accent: rgba(191, 64, 250, 0.38);
+  --glow-amber: rgba(255, 184, 107, 0.35);
+  --c-overlay-backdrop: rgba(4, 6, 7, 0.7);
+  /* Mode identity: each mode's accent colour (applied through .rf-app[data-mode]) */
+  --mode-training: #BF40FA;
+  --mode-flow: #8B6DFF;
+  --mode-arcade: #FF5CCB;
+  /* App background: blurred light spots from the palette (Ultrasonic Blue, Hyper Magenta, Velvet) */
+  --app-glow-a: rgba(73, 40, 194, 0.30);
+  --app-glow-b: rgba(191, 64, 250, 0.14);
+  --app-glow-c: rgba(91, 42, 98, 0.30);
+  /* Panels: a light vertical gradient, a top highlight and a purple shadow */
+  --panel-bg: linear-gradient(180deg, #1A1530 0%, #13101F 100%);
+  --panel-shadow: inset 0 1px 0 rgba(227, 217, 252, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4),
+    0 18px 40px -24px rgba(73, 40, 194, 0.55);
+  /* Brand gradient (logo, headings) */
+  --brand-gradient: linear-gradient(135deg, #E3D9FC 0%, #BF40FA 45%, #4928C2 100%);
+  /* Light-ended gradient for text (the dark blue end is unreadable on text) */
+  --brand-gradient-text: linear-gradient(135deg, #E3D9FC 0%, #D58BFF 42%, #BF40FA 70%, #8B6DFF 100%);
+  /* Typing area character states */
+  --t-pending: #8A7EAD;
+  --t-correct: #E3D9FC;
+  --t-wrong: #FF5D7D;
+  --t-wrong-bg: rgba(255, 93, 125, 0.14);
+  --t-corrected: #FFB86B;
+  --t-active-underline: #BF40FA;
+  /* Virtual keyboard keys: the feel of PBT keycaps */
+  --k-bg: #1B1630;
+  --k-bg-hover: #251E40;
+  --k-border: rgba(227, 217, 252, 0.10);
+  --k-text: #E3D9FC;
+  --k-radius: 8px;
+  --k-shadow: 0 2px 0 rgba(4, 6, 7, 0.7), inset 0 1px 0 rgba(227, 217, 252, 0.07);
+  --k-gap: 6px;
+  --k-font-size: 13px;
+  --k-font-weight: 600;
+  --k-next-bg: rgba(191, 64, 250, 0.18);
+  --k-next-text: #E3D9FC;
+  --k-next-border: #BF40FA;
+  --k-next-glow: 0 0 0 1px rgba(191, 64, 250, 0.85), 0 0 18px rgba(191, 64, 250, 0.38);
+  --k-next-glow-strong: 0 0 0 2px rgba(191, 64, 250, 0.95), 0 0 26px rgba(191, 64, 250, 0.55);
+  --k-mod-bg: rgba(255, 184, 107, 0.16);
+  --k-mod-border: #FFB86B;
+  --k-dead-border: #FFB86B;
+  --k-correct: #5BE3A9;
+  --k-wrong: #FF5D7D;
+  --k-dead-color: #FFB86B;
+  /* Hand guide silhouette */
+  --hand-fill: rgba(227, 217, 252, 0.05);
+  --hand-outline: rgba(4, 6, 7, 0.85);
+  --hand-line: rgba(227, 217, 252, 0.9);
+  --hand-active: var(--c-accent);
+  /* Finger zone palette: pastel tones that match the palette (still easy to tell apart) */
+  --h1: #7E8CE0;
+  --h2: #6FB3C9;
+  --h3: #C6A3EC;
+  --h4: #E08AC4;
+  --h5: #9A7BE0;
+  /* Tipografi */
+  --f-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-type: 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Code', ui-monospace, monospace;
+  --f-stat: 'Inter', system-ui, sans-serif;
+  --fs-ui: 14px;
+  --fs-stat: 15px;
+  --fs-type-base: 34px;
+  /* Type scale (unitless use; the older em-based sizes are kept too) */
+  --fs-2xs: 0.68rem;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.82rem;
+  --fs-md: 0.9rem;
+  --fs-lg: 1.05rem;
+  --fs-xl: 1.25rem;
+  --fs-2xl: 1.5rem;
+  --fs-hero: clamp(2.6rem, 7vw, 4.5rem);
+  /* Radii, shadows and spacing */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 8px 30px rgba(4, 6, 7, 0.55);
+  --sp-1: 6px;
+  --sp-2: 12px;
+  --sp-3: 20px;
+  --sp-4: 32px;
+  --sp-5: 48px;
+  /* Hareket */
+  --dur-fast: 80ms;
+  --dur-med: 160ms;
+  --dur-slow: 280ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Arcade scene (the canvas reads these tokens; render.ts has fallbacks with the same values) */
+  --arc-space: #040607;
+  --arc-nebula-a: rgba(73, 40, 194, 0.42);
+  --arc-nebula-b: rgba(191, 64, 250, 0.22);
+  --arc-nebula-c: rgba(91, 42, 98, 0.45);
+  --arc-star: #E3D9FC;
+  --arc-laser: #F2A0FF;
+  --arc-base: #C9B8FF;
+  --arc-drone: #A99CEB;
+  --arc-scout: #5BE3A9;
+  --arc-zigzag: #8B6DFF;
+  --arc-tank: #FFB86B;
+  --arc-splitter: #FF5CCB;
+  --arc-boss: #FF5D7D;
+  --arc-power: #E3D9FC;
+  --arc-label-bg: rgba(8, 6, 14, 0.86);
+}
+
+/* Mode identity: the accent changes with the mode; derived tokens are recomputed on the same element. */
+.rf-app[data-mode='training'] { --c-accent: var(--mode-training); }
+.rf-app[data-mode='flow'] { --c-accent: var(--mode-flow); }
+.rf-app[data-mode='arcade'] { --c-accent: var(--mode-arcade); }
+.rf-app {
+  --c-accent-soft: color-mix(in srgb, var(--c-accent) 16%, transparent);
+  --glow-accent: color-mix(in srgb, var(--c-accent) 38%, transparent);
+  --t-active-underline: var(--c-accent);
+  --k-next-bg: color-mix(in srgb, var(--c-accent) 18%, transparent);
+  --k-next-border: var(--c-accent);
+  --k-next-glow: 0 0 0 1px color-mix(in srgb, var(--c-accent) 85%, transparent),
+    0 0 18px color-mix(in srgb, var(--c-accent) 35%, transparent);
+  --k-next-glow-strong: 0 0 0 2px color-mix(in srgb, var(--c-accent) 95%, transparent),
+    0 0 26px color-mix(in srgb, var(--c-accent) 50%, transparent);
+  --hand-active: var(--c-accent);
+}
+
+/* Reduced motion: caret blink, hand pulse, transitions and shakes are off. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

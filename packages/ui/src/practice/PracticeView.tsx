@@ -1,0 +1,284 @@
+// PracticeView.tsx — the complete Flow view: config bar, live metrics, smart input
+// (selected layout + dead keys), combination hint, mini keyboard and results.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type {
+  FocusEvent as ReactFocusEvent,
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+} from 'react';
+import { resolveCharacter } from '@rafale/core';
+import type { KeyInput, LogicalLayout, PracticeConfig } from '@rafale/core';
+import { ComboHint } from '../components/ComboHint';
+import type { PhysicalGeometry } from '../keyboards/types';
+import { useSmartTypingInput } from '../keyboards/useSmartTypingInput';
+import type { ComboSteps } from '../keyboards/useKeyboardEngine';
+import { LiveMeter } from './LiveMeter';
+import { MiniKeyboardDock } from './MiniKeyboardDock';
+import { PracticeResults } from './PracticeResults';
+import { TestConfigBar } from './TestConfigBar';
+import { WordStream } from './WordStream';
+import { usePracticeTest } from './usePracticeTest';
+import { EMPTY_PRACTICE_SOURCE } from './types';
+import type { PracticeLanguageSource } from './types';
+import type { TypingSfxKind } from '../sound/typingSfx';
+
+export interface PracticeViewProps {
+  sources: readonly PracticeLanguageSource[];
+  language: string;
+  onLanguageChange: (language: string) => void;
+  config: PracticeConfig;
+  onConfigChange: (patch: Partial<PracticeConfig>) => void;
+  layout: LogicalLayout;
+  geometry: PhysicalGeometry;
+  focusMode?: boolean;
+  onFocusChange?: (focused: boolean) => void;
+  onSound?: (kind: TypingSfxKind) => void;
+  t?: (key: string) => string;
+  /** false: do not focus the typing area on mount (when arriving from the tab bar by keyboard). */
+  autoFocusOnMount?: boolean;
+}
+
+export function PracticeView({
+  sources,
+  language,
+  onLanguageChange,
+  config,
+  onConfigChange,
+  layout,
+  geometry,
+  focusMode = true,
+  onFocusChange,
+  onSound,
+  t = (s) => s,
+  autoFocusOnMount = true,
+}: PracticeViewProps) {
+  const activeSource =
+    sources.find((s) => s.id === language) ??
+    sources[0] ?? { id: 'en', label: 'English', source: EMPTY_PRACTICE_SOURCE };
+  const test = usePracticeTest({ source: activeSource.source, config });
+  const { snapshot } = test;
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [dockOpen, setDockOpen] = useState(false);
+  const [focusLost, setFocusLost] = useState(false);
+
+  const refocus = useCallback(() => {
+    requestAnimationFrame(() => rootRef.current?.focus());
+  }, []);
+
+  // A new engine on config or language changes; give focus back to the typing area.
+  const skipInitialFocus = useRef(autoFocusOnMount === false);
+  useEffect(() => {
+    if (skipInitialFocus.current) {
+      skipInitialFocus.current = false;
+      return;
+    }
+    refocus();
+  }, [
+    language,
+    config.mode,
+    config.durationSec,
+    config.wordCount,
+    config.punctuation,
+    config.numbers,
+    config.wordSet,
+    config.quoteId,
+    config.codeId,
+    refocus,
+  ]);
+
+  const handleInput = useCallback(
+    (input: KeyInput) => {
+      if (input.kind === 'backspace') {
+        test.backspace();
+        return;
+      }
+      const ch = input.char ?? '';
+      if (ch.length !== 1) return;
+      const expected = snapshot.targetText[snapshot.typed.length];
+      if (snapshot.status === 'finished') return;
+      test.pressChar(ch);
+      onSound?.(expected === ch ? 'key' : 'error');
+    },
+    [test, snapshot, onSound],
+  );
+
+  const smartInput = useSmartTypingInput({ layout, onKey: handleInput });
+
+  // Result sound when the test ends.
+  const prevStatus = useRef(snapshot.status);
+  useEffect(() => {
+    if (prevStatus.current !== 'finished' && snapshot.status === 'finished') onSound?.('complete');
+    prevStatus.current = snapshot.status;
+  }, [snapshot.status, onSound]);
+
+  const focusActive = focusMode && snapshot.status === 'running';
+  useEffect(() => {
+    onFocusChange?.(focusActive);
+    return () => {
+      if (focusActive) onFocusChange?.(false);
+    };
+  }, [focusActive, onFocusChange]);
+
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape' && snapshot.status === 'running') {
+      e.preventDefault();
+      smartInput.reset();
+      test.restart();
+      refocus();
+      return;
+    }
+    if (snapshot.status === 'finished') return;
+    if (smartInput.handleKeyDown(e)) e.preventDefault();
+  };
+
+  const focusUnlessControl = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button,select,input,textarea,a')) return;
+    refocus();
+  };
+
+  // Focus-lost overlay: the first meaningful key removes it; nothing is typed.
+  useEffect(() => {
+    if (!focusLost) return;
+    const onWindowKey = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]') !== null) return;
+      if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setFocusLost(false);
+      rootRef.current?.focus();
+    };
+    window.addEventListener('keydown', onWindowKey, true);
+    return () => window.removeEventListener('keydown', onWindowKey, true);
+  }, [focusLost]);
+
+  // The clock stops while focus is lost (same policy as Training) and runs again when the overlay goes.
+  const { pause: pauseTest, resume: resumeTest } = test;
+  useEffect(() => {
+    if (focusLost) pauseTest();
+    else resumeTest();
+  }, [focusLost, pauseTest, resumeTest]);
+
+  const handleFlowBlur = (e: ReactFocusEvent<HTMLDivElement>) => {
+    if (snapshot.status === 'finished') return;
+    const next = e.relatedTarget as Node | null;
+    if (next !== null && e.currentTarget.contains(next)) return;
+    setFocusLost(true);
+  };
+  const dismissFlowFocusLoss = () => {
+    setFocusLost(false);
+    refocus();
+  };
+
+  const expectedChar =
+    snapshot.status === 'finished' ? null : (snapshot.targetText[snapshot.typed.length] ?? null);
+  const combo: ComboSteps | null = expectedChar !== null ? resolveCharacter(layout, expectedChar) : null;
+  let activeStep = 0;
+  if (smartInput.pendingDead !== null && combo !== null && combo.length > 1) {
+    const first = combo[0];
+    if (first !== undefined && 'dead' in first && first.dead === smartInput.pendingDead) activeStep = 1;
+  }
+  const comboNeedsHint =
+    combo !== null && combo.some((step) => step.modifiers.length > 0 || 'dead' in step);
+
+  const retry = () => {
+    test.restart(snapshot.config.seed);
+    refocus();
+  };
+  const next = () => {
+    test.restart();
+    refocus();
+  };
+  const restart = () => {
+    test.restart();
+    refocus();
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      className={`rf-flow${focusActive ? ' is-focus' : ''}`}
+      tabIndex={0}
+      aria-label={t('Typing test')}
+      onKeyDown={handleKeyDown}
+      onMouseDown={focusUnlessControl}
+      onFocus={() => setFocusLost(false)}
+      onBlur={handleFlowBlur}
+    >
+      <div className="rf-flow-config">
+        <TestConfigBar
+          config={config}
+          onChange={onConfigChange}
+          languages={sources.map((s) => ({ id: s.id, label: s.label }))}
+          language={activeSource.id}
+          onLanguageChange={onLanguageChange}
+          onRestart={restart}
+          t={t}
+        />
+      </div>
+
+      <div className="rf-flow-stage">
+        {snapshot.status === 'finished' ? (
+          <PracticeResults snapshot={snapshot} onRetry={retry} onNext={next} onClose={retry} t={t} />
+        ) : (
+          <>
+            <LiveMeter snapshot={snapshot} t={t} />
+            {snapshot.quote !== undefined && (
+              <div className="rf-flow-source">— {snapshot.quote.source}</div>
+            )}
+            {snapshot.code !== undefined && (
+              <div className="rf-flow-source">{snapshot.code.title}</div>
+            )}
+            <WordStream
+              targetText={snapshot.targetText}
+              typed={snapshot.typed}
+              status={snapshot.status}
+              ariaLabel={t('Test text')}
+            />
+            {comboNeedsHint && combo !== null && (
+              <div className="rf-flow-combo">
+                <ComboHint steps={combo} activeStep={activeStep} layout={layout} />
+              </div>
+            )}
+            <div className="rf-flow-footer">
+              <MiniKeyboardDock
+                layout={layout}
+                geometry={geometry}
+                combo={combo}
+                activeStep={activeStep}
+                open={dockOpen}
+                onToggle={() => {
+                  setDockOpen((v) => !v);
+                  refocus();
+                }}
+                t={t}
+              />
+              <span className="rf-flow-tip">
+                {focusMode
+                  ? t('Focus mode hides controls while you type')
+                  : t('Start typing to begin')}
+              </span>
+            </div>
+          </>
+        )}
+        {focusLost && snapshot.status !== 'finished' && (
+          <div
+            className="rf-flow-focus-overlay"
+            role="button"
+            tabIndex={0}
+            onClick={dismissFlowFocusLoss}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.stopPropagation();
+                dismissFlowFocusLoss();
+              }
+            }}
+          >
+            {t('Click or press any key to continue')}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

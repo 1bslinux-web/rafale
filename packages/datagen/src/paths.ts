@@ -1,0 +1,13 @@
+// paths.ts — locates the repository root (first parent directory with pnpm-workspace.yaml).
+import { existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+
+export function findRepoRoot(start: string): string {
+  let dir = resolve(start);
+  for (;;) {
+    if (existsSync(join(dir, 'pnpm-workspace.yaml'))) return dir;
+    const parent = dirname(dir);
+    if (parent === dir) return resolve(start);
+    dir = parent;
+  }
+}

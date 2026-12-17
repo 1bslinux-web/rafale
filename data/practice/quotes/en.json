@@ -1,0 +1,106 @@
+{
+  "language": "en",
+  "label": "English",
+  "quotes": [
+    {
+      "id": "en-01",
+      "text": "Practice makes perfect.",
+      "source": "Proverb"
+    },
+    {
+      "id": "en-02",
+      "text": "Knowledge is power.",
+      "source": "Proverb"
+    },
+    {
+      "id": "en-03",
+      "text": "Actions speak louder than words.",
+      "source": "Proverb"
+    },
+    {
+      "id": "en-04",
+      "text": "Where there is a will, there is a way.",
+      "source": "Proverb"
+    },
+    {
+      "id": "en-05",
+      "text": "A journey of a thousand miles begins with a single step.",
+      "source": "Lao Tzu"
+    },
+    {
+      "id": "en-06",
+      "text": "To be or not to be, that is the question.",
+      "source": "William Shakespeare"
+    },
+    {
+      "id": "en-07",
+      "text": "Well done is better than well said.",
+      "source": "Benjamin Franklin"
+    },
+    {
+      "id": "en-08",
+      "text": "An investment in knowledge pays the best interest.",
+      "source": "Benjamin Franklin"
+    },
+    {
+      "id": "en-09",
+      "text": "Happiness depends upon ourselves.",
+      "source": "Aristotle"
+    },
+    {
+      "id": "en-10",
+      "text": "Knowing yourself is the beginning of all wisdom.",
+      "source": "Aristotle"
+    },
+    {
+      "id": "en-11",
+      "text": "Fortune favors the bold.",
+      "source": "Virgil"
+    },
+    {
+      "id": "en-12",
+      "text": "Small steps every day lead to big results.",
+      "source": "Rafale"
+    },
+    {
+      "id": "en-13",
+      "text": "The secret of getting ahead is getting started.",
+      "source": "Mark Twain"
+    },
+    {
+      "id": "en-14",
+      "text": "Quality is not an act, it is a habit.",
+      "source": "Aristotle"
+    },
+    {
+      "id": "en-15",
+      "text": "Silence is a source of great strength.",
+      "source": "Lao Tzu"
+    },
+    {
+      "id": "en-16",
+      "text": "A room without books is like a body without a soul.",
+      "source": "Cicero"
+    },
+    {
+      "id": "en-17",
+      "text": "No act of kindness, no matter how small, is ever wasted.",
+      "source": "Aesop"
+    },
+    {
+      "id": "en-18",
+      "text": "Curiosity turns ordinary moments into discoveries.",
+      "source": "Rafale"
+    },
+    {
+      "id": "en-19",
+      "text": "Every expert was once a beginner.",
+      "source": "Proverb"
+    },
+    {
+      "id": "en-20",
+      "text": "Reading is to the mind what exercise is to the body.",
+      "source": "Joseph Addison"
+    }
+  ]
+}

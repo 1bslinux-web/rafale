@@ -1,0 +1,21 @@
+{
+  "name": "rafale",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rafale: a touch typing tutor for the desktop.",
+  "license": "MIT",
+  "packageManager": "pnpm@10.34.7",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @rafale/desktop run dev",
+    "dev:ui": "pnpm --filter @rafale/desktop run dev:ui",
+    "build": "pnpm --filter @rafale/desktop run build",
+    "build:ui": "pnpm --filter @rafale/desktop run build:ui",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "data:generate": "pnpm --filter @rafale/datagen run generate"
+  }
+}

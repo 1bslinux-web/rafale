@@ -1,0 +1,26 @@
+{
+  "language": "fr",
+  "label": "Français",
+  "quotes": [
+    { "id": "fr-01", "text": "Petit à petit, l'oiseau fait son nid.", "source": "Proverbe français" },
+    { "id": "fr-02", "text": "Rien ne sert de courir, il faut partir à point.", "source": "Jean de La Fontaine" },
+    { "id": "fr-03", "text": "Le temps est un grand maître.", "source": "Proverbe français" },
+    { "id": "fr-04", "text": "Vouloir, c'est pouvoir.", "source": "Proverbe français" },
+    { "id": "fr-05", "text": "L'habit ne fait pas le moine.", "source": "Proverbe français" },
+    { "id": "fr-06", "text": "Il n'y a pas de fumée sans feu.", "source": "Proverbe français" },
+    { "id": "fr-07", "text": "Chaque jour est une nouvelle occasion d'apprendre.", "source": "Rafale" },
+    { "id": "fr-08", "text": "La patience est amère, mais son fruit est doux.", "source": "Proverbe français" },
+    { "id": "fr-09", "text": "On apprend à tout âge.", "source": "Proverbe français" },
+    { "id": "fr-10", "text": "Qui sème le vent récolte la tempête.", "source": "Proverbe français" },
+    { "id": "fr-11", "text": "Mieux vaut tard que jamais.", "source": "Proverbe français" },
+    { "id": "fr-12", "text": "L'erreur est humaine, la persévérance est précieuse.", "source": "Rafale" },
+    { "id": "fr-13", "text": "La simplicité est la sophistication suprême.", "source": "Léonard de Vinci" },
+    { "id": "fr-14", "text": "Je pense, donc je suis.", "source": "René Descartes" },
+    { "id": "fr-15", "text": "Le cœur a ses raisons que la raison ne connaît point.", "source": "Blaise Pascal" },
+    { "id": "fr-16", "text": "Il faut cultiver notre jardin.", "source": "Voltaire" },
+    { "id": "fr-17", "text": "La liberté consiste à pouvoir faire tout ce qui ne nuit pas à autrui.", "source": "Montesquieu" },
+    { "id": "fr-18", "text": "Le style, c'est l'homme.", "source": "Buffon" },
+    { "id": "fr-19", "text": "Apprendre sans réfléchir est vain.", "source": "Confucius" },
+    { "id": "fr-20", "text": "Un long voyage commence par un premier pas.", "source": "Lao Tseu" }
+  ]
+}

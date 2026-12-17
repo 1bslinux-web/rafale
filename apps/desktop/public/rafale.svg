@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#261C4A"/>
+      <stop offset="1" stop-color="#0A0813"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.28" cy="0.18" r="0.85">
+      <stop offset="0" stop-color="#4928C2" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#4928C2" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.85" cy="0.9" r="0.6">
+      <stop offset="0" stop-color="#BF40FA" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#BF40FA" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E3D9FC"/>
+      <stop offset="0.5" stop-color="#BF40FA"/>
+      <stop offset="1" stop-color="#4928C2"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#33275C"/>
+      <stop offset="1" stop-color="#1B1533"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F3EDFF"/>
+      <stop offset="0.5" stop-color="#D36BFF"/>
+      <stop offset="1" stop-color="#7B57F2"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+  </defs>
+  <rect x="32" y="32" width="960" height="960" rx="224" fill="url(#bg)"/>
+  <rect x="32" y="32" width="960" height="960" rx="224" fill="url(#glow)"/>
+  <rect x="32" y="32" width="960" height="960" rx="224" fill="url(#glow2)"/>
+  <rect x="184" y="196" width="656" height="652" rx="150" fill="#100C1F" stroke="url(#rim)" stroke-width="22"/>
+  <rect x="236" y="228" width="552" height="532" rx="112" fill="url(#cap)"/>
+  <path d="M17.6 8.5 11 17.4h4.6l-1.4 6.1 6.8-9.2h-4.7l1.3-5.8Z" transform="translate(48 30) scale(29)" fill="#BF40FA" opacity="0.75" filter="url(#soft)"/>
+  <path d="M17.6 8.5 11 17.4h4.6l-1.4 6.1 6.8-9.2h-4.7l1.3-5.8Z" transform="translate(48 30) scale(29)" fill="url(#bolt)"/>
+</svg>

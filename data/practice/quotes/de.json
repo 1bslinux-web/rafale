@@ -1,0 +1,106 @@
+{
+  "language": "de",
+  "label": "Deutsch",
+  "quotes": [
+    {
+      "id": "de-01",
+      "text": "Übung macht den Meister.",
+      "source": "Sprichwort"
+    },
+    {
+      "id": "de-02",
+      "text": "Aller Anfang ist schwer.",
+      "source": "Sprichwort"
+    },
+    {
+      "id": "de-03",
+      "text": "Wer nicht wagt, der nicht gewinnt.",
+      "source": "Sprichwort"
+    },
+    {
+      "id": "de-04",
+      "text": "Der frühe Vogel fängt den Wurm.",
+      "source": "Sprichwort"
+    },
+    {
+      "id": "de-05",
+      "text": "Ordnung ist das halbe Leben.",
+      "source": "Sprichwort"
+    },
+    {
+      "id": "de-06",
+      "text": "Morgenstund hat Gold im Mund.",
+      "source": "Sprichwort"
+    },
+    {
+      "id": "de-07",
+      "text": "Es ist noch kein Meister vom Himmel gefallen.",
+      "source": "Sprichwort"
+    },
+    {
+      "id": "de-08",
+      "text": "Kleine Schritte führen zu großen Zielen.",
+      "source": "Rafale"
+    },
+    {
+      "id": "de-09",
+      "text": "Wissen ist Macht.",
+      "source": "Sprichwort"
+    },
+    {
+      "id": "de-10",
+      "text": "Übung ist der Schlüssel zum Erfolg.",
+      "source": "Rafale"
+    },
+    {
+      "id": "de-11",
+      "text": "Geduld bringt Rosen.",
+      "source": "Sprichwort"
+    },
+    {
+      "id": "de-12",
+      "text": "Sich selbst zu kennen ist der Anfang aller Weisheit.",
+      "source": "Aristoteles"
+    },
+    {
+      "id": "de-13",
+      "text": "Der Weg ist das Ziel.",
+      "source": "Konfuzius"
+    },
+    {
+      "id": "de-14",
+      "text": "Die Zeit heilt alle Wunden.",
+      "source": "Sprichwort"
+    },
+    {
+      "id": "de-15",
+      "text": "Ein gutes Gewissen ist ein sanftes Ruhekissen.",
+      "source": "Sprichwort"
+    },
+    {
+      "id": "de-16",
+      "text": "Was du heute kannst besorgen, das verschiebe nicht auf morgen.",
+      "source": "Sprichwort"
+    },
+    {
+      "id": "de-17",
+      "text": "Lernen hört erst auf, wenn die Neugier endet.",
+      "source": "Rafale"
+    },
+    {
+      "id": "de-18",
+      "text": "Die Erfahrung ist die beste Lehrmeisterin.",
+      "source": "Sprichwort"
+    },
+    {
+      "id": "de-19",
+      "text": "Kleine Taten sind besser als große Worte.",
+      "source": "Rafale"
+    },
+    {
+      "id": "de-20",
+      "text": "Lesen öffnet Türen zu neuen Welten.",
+      "source": "Rafale"
+    }
+  ]
+}

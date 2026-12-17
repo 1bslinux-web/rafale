@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "languages": [
+    {
+      "id": "tr",
+      "label": "Türkçe",
+      "words": {
+        "common": "words/tr/200.json",
+        "extended": "words/tr/1k.json"
+      },
+      "quotes": "quotes/tr.json"
+    },
+    {
+      "id": "en",
+      "label": "English",
+      "words": {
+        "common": "words/en/200.json",
+        "extended": "words/en/1k.json"
+      },
+      "quotes": "quotes/en.json"
+    },
+    {
+      "id": "fr",
+      "label": "Français",
+      "words": {
+        "common": "words/fr/200.json",
+        "extended": "words/fr/1k.json"
+      },
+      "quotes": "quotes/fr.json"
+    },
+    {
+      "id": "de",
+      "label": "Deutsch",
+      "words": {
+        "common": "words/de/200.json",
+        "extended": "words/de/1k.json"
+      },
+      "quotes": "quotes/de.json"
+    }
+  ],
+  "code": "code/snippets.json",
+  "wordLicense": "CC-BY-SA-4.0 (hermitdave/FrequencyWords — OpenSubtitles2018)",
+  "quotesLicense": "Proverbs and short public-domain quotes; original sentences by the Rafale contributors (MIT)",
+  "codeLicense": "Original snippets by the Rafale contributors (MIT)"
+}

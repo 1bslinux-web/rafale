@@ -1,0 +1,240 @@
+// settings.ts — application settings, normalized and persisted in localStorage.
+// Every field is validated on load, so a damaged or older record falls back to safe defaults.
+import type { ErrorMode } from '@rafale/core';
+import { DEFAULT_GEOMETRY } from './keyboards/types';
+import type { EnterStyle, FormFactor, GeometryOptions, PlatformStyle } from './keyboards/types';
+import { KNOWN_LAYOUT_LANGUAGES } from './keyboards/catalog';
+import { LOCALE_IDS, detectLocale } from './i18n/i18n';
+import type { LocaleId } from './i18n/i18n';
+
+export type ModeId = 'training' | 'flow' | 'arcade';
+export type SpeedUnit = 'wpm' | 'cpm';
+export type PracticeMode = 'time' | 'words' | 'quote' | 'code';
+export type PracticeWordSet = 'common' | 'extended';
+export type ArcadeDifficultyPref = 'easy' | 'normal' | 'hard';
+export type ArcadeGameModePref = 'campaign' | 'endless';
+export const ARCADE_DIFFICULTY_IDS: readonly ArcadeDifficultyPref[] = ['easy', 'normal', 'hard'];
+export const ARCADE_GAME_MODE_IDS: readonly ArcadeGameModePref[] = ['campaign', 'endless'];
+export const PRACTICE_LANGUAGE_IDS = ['tr', 'en', 'fr', 'de'] as const;
+export type PracticeLanguageId = (typeof PRACTICE_LANGUAGE_IDS)[number];
+export const SPEED_UNITS: readonly SpeedUnit[] = ['wpm', 'cpm'];
+export const ERROR_MODES: readonly ErrorMode[] = ['stop', 'advance'];
+
+export interface KeyboardSelection {
+  language: string;
+  layoutId: string;
+  geometry: GeometryOptions;
+}
+
+export interface ModePrefs {
+  activeMode: ModeId;
+  focusMode: boolean;
+  punctuation: boolean;
+  numbers: boolean;
+  practiceMode: PracticeMode;
+  practiceDuration: number;
+  practiceWords: number;
+  practiceLanguage: string;
+  practiceWordSet: PracticeWordSet;
+  arcadeSymbolWaves: boolean;
+  arcadeHints: boolean;
+  arcadeDifficulty: ArcadeDifficultyPref;
+  /** Campaign (boss and victory) or endless waves. */
+  arcadeGameMode: ArcadeGameModePref;
+  /** Last selected course; empty means the first course. */
+  lastCourseId: string;
+  /** Last selected lesson; null means the first lesson of the course. */
+  lastLessonId: number | null;
+}
+
+export interface AppSettings {
+  locale: LocaleId;
+  keyboard: KeyboardSelection;
+  speedUnit: SpeedUnit;
+  modePrefs: ModePrefs;
+  backspace: boolean;
+  errorMode: ErrorMode;
+  volume: number;
+  muted: boolean;
+  keySounds: boolean;
+  handGuide: boolean;
+  fingerColors: boolean;
+  /** Hide the first-run card for good. */
+  onboardingDismissed: boolean;
+}
+
+export const STORAGE_KEY = 'rafale:settings:v1';
+
+/** Keyboard layout guessed from a BCP 47 language tag, used until the user picks one. */
+export function guessLayoutId(languageTag: string | undefined): string {
+  const tag = (languageTag ?? '').toLowerCase();
+  if (tag.startsWith('tr')) return 'tr-Q';
+  if (tag === 'fr-ch') return 'fr-CH';
+  if (tag === 'fr-ca') return 'fr-CA';
+  if (tag.startsWith('fr')) return 'fr-FR';
+  if (tag === 'de-ch') return 'de-CH';
+  if (tag.startsWith('de')) return 'de-DE';
+  return 'en-US';
+}
+
+function systemLanguageTag(): string | undefined {
+  return typeof navigator === 'undefined' ? undefined : navigator.language;
+}
+
+function defaultKeyboard(): KeyboardSelection {
+  const layoutId = guessLayoutId(systemLanguageTag());
+  return {
+    language: KNOWN_LAYOUT_LANGUAGES[layoutId] ?? 'en',
+    layoutId,
+    geometry: { ...DEFAULT_GEOMETRY },
+  };
+}
+
+export const DEFAULT_MODE_PREFS: ModePrefs = {
+  activeMode: 'training',
+  focusMode: true,
+  punctuation: false,
+  numbers: false,
+  practiceMode: 'time',
+  practiceDuration: 30,
+  practiceWords: 25,
+  practiceLanguage: 'en',
+  practiceWordSet: 'common',
+  arcadeSymbolWaves: false,
+  arcadeHints: true,
+  arcadeDifficulty: 'normal',
+  arcadeGameMode: 'campaign',
+  lastCourseId: '',
+  lastLessonId: null,
+};
+
+/** Defaults; the interface language and keyboard follow the system language. */
+export function defaultSettings(): AppSettings {
+  const keyboard = defaultKeyboard();
+  const practiceLanguage = (PRACTICE_LANGUAGE_IDS as readonly string[]).includes(keyboard.language)
+    ? keyboard.language
+    : DEFAULT_MODE_PREFS.practiceLanguage;
+  return {
+    locale: detectLocale(systemLanguageTag()),
+    keyboard,
+    speedUnit: 'wpm',
+    modePrefs: { ...DEFAULT_MODE_PREFS, practiceLanguage },
+    backspace: true,
+    errorMode: 'stop',
+    volume: 0.7,
+    muted: false,
+    keySounds: true,
+    handGuide: true,
+    fingerColors: true,
+    onboardingDismissed: false,
+  };
+}
+
+const ENTER_VALUES: readonly EnterStyle[] = ['ansi', 'iso'];
+const FORM_FACTORS: readonly FormFactor[] = ['laptop', 'tkl', 'full'];
+const PLATFORMS: readonly PlatformStyle[] = ['windows', 'mac'];
+const MODES: readonly ModeId[] = ['training', 'flow', 'arcade'];
+const PRACTICE_MODES: readonly PracticeMode[] = ['time', 'words', 'quote', 'code'];
+const DURATIONS: readonly number[] = [15, 30, 60, 120];
+const WORD_COUNTS: readonly number[] = [10, 25, 50, 100];
+
+function isRecord(x: unknown): x is Record<string, unknown> {
+  return typeof x === 'object' && x !== null && !Array.isArray(x);
+}
+
+function boolOr(value: unknown, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+function numOr(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
+}
+
+function normalizeGeometry(raw: unknown): GeometryOptions {
+  const src = isRecord(raw) ? raw : {};
+  return {
+    enter: oneOf(src.enter, ENTER_VALUES, DEFAULT_GEOMETRY.enter),
+    formFactor: oneOf(src.formFactor, FORM_FACTORS, DEFAULT_GEOMETRY.formFactor),
+    platform: oneOf(src.platform, PLATFORMS, DEFAULT_GEOMETRY.platform),
+  };
+}
+
+function normalizeKeyboard(raw: unknown, fallback: KeyboardSelection): KeyboardSelection {
+  if (!isRecord(raw)) return fallback;
+  const layoutId = typeof raw.layoutId === 'string' ? raw.layoutId : '';
+  const language = KNOWN_LAYOUT_LANGUAGES[layoutId];
+  if (language === undefined) return fallback;
+  return { language, layoutId, geometry: normalizeGeometry(raw.geometry) };
+}
+
+function normalizeModePrefs(raw: unknown, fallback: ModePrefs): ModePrefs {
+  const src = isRecord(raw) ? raw : {};
+  const duration =
+    typeof src.practiceDuration === 'number' && DURATIONS.includes(src.practiceDuration)
+      ? src.practiceDuration
+      : fallback.practiceDuration;
+  const words =
+    typeof src.practiceWords === 'number' && WORD_COUNTS.includes(src.practiceWords)
+      ? src.practiceWords
+      : fallback.practiceWords;
+  return {
+    activeMode: oneOf(src.activeMode, MODES, fallback.activeMode),
+    focusMode: boolOr(src.focusMode, fallback.focusMode),
+    punctuation: boolOr(src.punctuation, fallback.punctuation),
+    numbers: boolOr(src.numbers, fallback.numbers),
+    practiceMode: oneOf(src.practiceMode, PRACTICE_MODES, fallback.practiceMode),
+    practiceDuration: duration,
+    practiceWords: words,
+    practiceLanguage: oneOf(src.practiceLanguage, PRACTICE_LANGUAGE_IDS, fallback.practiceLanguage as PracticeLanguageId),
+    practiceWordSet: oneOf(src.practiceWordSet, ['common', 'extended'] as const, fallback.practiceWordSet),
+    arcadeSymbolWaves: boolOr(src.arcadeSymbolWaves, fallback.arcadeSymbolWaves),
+    arcadeHints: boolOr(src.arcadeHints, fallback.arcadeHints),
+    arcadeDifficulty: oneOf(src.arcadeDifficulty, ARCADE_DIFFICULTY_IDS, fallback.arcadeDifficulty),
+    arcadeGameMode: oneOf(src.arcadeGameMode, ARCADE_GAME_MODE_IDS, fallback.arcadeGameMode),
+    lastCourseId: typeof src.lastCourseId === 'string' ? src.lastCourseId : '',
+    lastLessonId:
+      typeof src.lastLessonId === 'number' && Number.isFinite(src.lastLessonId) ? Math.trunc(src.lastLessonId) : null,
+  };
+}
+
+/** Turns a raw (possibly partial or damaged) record into complete, valid settings. */
+export function normalizeSettings(raw: unknown): AppSettings {
+  const src = isRecord(raw) ? raw : {};
+  const base = defaultSettings();
+  return {
+    locale: oneOf(src.locale, LOCALE_IDS, base.locale),
+    keyboard: normalizeKeyboard(src.keyboard, base.keyboard),
+    speedUnit: oneOf(src.speedUnit, SPEED_UNITS, base.speedUnit),
+    modePrefs: normalizeModePrefs(src.modePrefs, base.modePrefs),
+    backspace: boolOr(src.backspace, base.backspace),
+    errorMode: oneOf(src.errorMode, ERROR_MODES, base.errorMode),
+    volume: Math.min(1, Math.max(0, numOr(src.volume, base.volume))),
+    muted: boolOr(src.muted, base.muted),
+    keySounds: boolOr(src.keySounds, base.keySounds),
+    handGuide: boolOr(src.handGuide, base.handGuide),
+    fingerColors: boolOr(src.fingerColors, base.fingerColors),
+    onboardingDismissed: boolOr(src.onboardingDismissed, base.onboardingDismissed),
+  };
+}
+
+export function loadSettings(): AppSettings {
+  try {
+    const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
+    if (raw !== null && raw !== undefined) return normalizeSettings(JSON.parse(raw));
+  } catch {
+    // Corrupt JSON: fall through to defaults.
+  }
+  return defaultSettings();
+}
+
+export function saveSettings(s: AppSettings): void {
+  try {
+    globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(s));
+  } catch {
+    // Storage unavailable or full: keep the in-memory settings for this session.
+  }
+}

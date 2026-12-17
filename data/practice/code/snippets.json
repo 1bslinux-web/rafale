@@ -1,0 +1,64 @@
+{
+  "snippets": [
+    {
+      "id": "js-sum",
+      "title": "Arrow function",
+      "text": "const sum = (a, b) => a + b;\nconsole.log(sum(2, 3));"
+    },
+    {
+      "id": "js-map",
+      "title": "Array map",
+      "text": "const doubled = [1, 2, 3].map((n) => n * 2);\nconsole.log(doubled);"
+    },
+    {
+      "id": "js-loop",
+      "title": "For loop",
+      "text": "for (let i = 0; i < 5; i += 1) {\n  console.log(i);\n}"
+    },
+    {
+      "id": "js-destructure",
+      "title": "Object destructuring",
+      "text": "const { name, age } = user;\nconsole.log(`${name}: ${age}`);"
+    },
+    {
+      "id": "py-def",
+      "title": "Function",
+      "text": "def greet(name):\n    return f\"Hello, {name}!\"\n\nprint(greet(\"Ada\"))"
+    },
+    {
+      "id": "py-list",
+      "title": "List comprehension",
+      "text": "squares = [n * n for n in range(10)]\nprint(squares)"
+    },
+    {
+      "id": "py-class",
+      "title": "Class",
+      "text": "class Point:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y"
+    },
+    {
+      "id": "html-link",
+      "title": "HTML link",
+      "text": "<a href=\"https://example.com\" target=\"_blank\">Docs</a>"
+    },
+    {
+      "id": "css-rule",
+      "title": "CSS rule",
+      "text": ".card {\n  display: grid;\n  gap: 12px;\n  border-radius: 8px;\n}"
+    },
+    {
+      "id": "json-doc",
+      "title": "JSON document",
+      "text": "{\n  \"name\": \"typing\",\n  \"levels\": [1, 2, 3],\n  \"active\": true\n}"
+    },
+    {
+      "id": "sh-loop",
+      "title": "Shell loop",
+      "text": "for file in *.txt; do\n  wc -l \"$file\"\ndone"
+    },
+    {
+      "id": "ts-fn",
+      "title": "Typed function",
+      "text": "function add(a: number, b: number): number {\n  return a + b;\n}"
+    }
+  ]
+}
