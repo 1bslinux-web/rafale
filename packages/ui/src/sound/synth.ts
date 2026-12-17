@@ -62,7 +62,19 @@ export function createSynth(options: SynthOptions = {}): Synth {
       ctx = new Ctor();
       master = ctx.createGain();
       master.gain.value = masterLevel();
-      master.connect(ctx.destination);
+      // A gentle bus compressor with make-up gain: quick transients (key presses) stay punchy and
+      // loud enough without clipping when many sounds overlap at speed.
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -20;
+      comp.knee.value = 14;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.002;
+      comp.release.value = 0.12;
+      const makeup = ctx.createGain();
+      makeup.gain.value = 1.7;
+      master.connect(comp);
+      comp.connect(makeup);
+      makeup.connect(ctx.destination);
       const length = Math.floor(ctx.sampleRate);
       noiseBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
       const data = noiseBuffer.getChannelData(0);

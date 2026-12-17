@@ -53,6 +53,9 @@ export interface ModePrefs {
   zenLanguage: string;
 }
 
+export const EFFECTS_MODES = ['auto', 'on', 'off'] as const;
+export type EffectsMode = (typeof EFFECTS_MODES)[number];
+
 export interface AppSettings {
   locale: LocaleId;
   keyboard: KeyboardSelection;
@@ -67,8 +70,9 @@ export interface AppSettings {
   keySoundProfile: KeySoundProfile;
   /** Race against the ghost of your best run in Training and Flow. */
   ghost: boolean;
-  /** Speed effects in Survival (blur, tunnel, streaks). */
-  survivalEffects: boolean;
+  /** Speed effects in Survival (bloom, fisheye, heartbeat, streaks): follow the system's
+   * reduced-motion preference, always on, or off. */
+  survivalEffects: EffectsMode;
   handGuide: boolean;
   fingerColors: boolean;
   /** Hide the first-run card for good. */
@@ -145,7 +149,7 @@ export function defaultSettings(): AppSettings {
     keySounds: true,
     keySoundProfile: 'thock',
     ghost: true,
-    survivalEffects: true,
+    survivalEffects: 'auto',
     handGuide: true,
     fingerColors: true,
     onboardingDismissed: false,
@@ -242,7 +246,14 @@ export function normalizeSettings(raw: unknown): AppSettings {
     keySounds: boolOr(src.keySounds, base.keySounds),
     keySoundProfile: oneOf(src.keySoundProfile, KEY_SOUND_PROFILES, base.keySoundProfile),
     ghost: boolOr(src.ghost, base.ghost),
-    survivalEffects: boolOr(src.survivalEffects, base.survivalEffects),
+    survivalEffects:
+      src.survivalEffects === true
+        ? 'auto'
+        : src.survivalEffects === false
+          ? 'off'
+          : (EFFECTS_MODES as readonly unknown[]).includes(src.survivalEffects)
+            ? (src.survivalEffects as EffectsMode)
+            : base.survivalEffects,
     handGuide: boolOr(src.handGuide, base.handGuide),
     fingerColors: boolOr(src.fingerColors, base.fingerColors),
     onboardingDismissed: boolOr(src.onboardingDismissed, base.onboardingDismissed),

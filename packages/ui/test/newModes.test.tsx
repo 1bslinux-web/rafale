@@ -152,9 +152,11 @@ describe('small helpers', () => {
     expect(d.keySoundProfile).toBe('thock');
     expect(d.ghost).toBe(true);
     const n = normalizeSettings({ ...d, keySoundProfile: 'loud', ghost: 'yes', survivalEffects: false });
+    expect(normalizeSettings({ ...d, survivalEffects: 'on' }).survivalEffects).toBe('on');
+    expect(normalizeSettings({ ...d, survivalEffects: true }).survivalEffects).toBe('auto');
     expect(n.keySoundProfile).toBe('thock');
     expect(n.ghost).toBe(true);
-    expect(n.survivalEffects).toBe(false);
+    expect(n.survivalEffects).toBe('off');
   });
 });
 

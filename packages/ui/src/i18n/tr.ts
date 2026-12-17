@@ -252,7 +252,6 @@ export const TR: Readonly<Record<string, string>> = {
   'Thock': 'Tok',
   'Clicky': 'Tıkırtılı',
   'Speed effects in Survival': 'Hayatta Kal\'da hız efektleri',
-  'Streaks, blur and colour shifts that grow with your speed. Off when your system asks for less motion.': 'Hızınla güçlenen çizgiler, bulanıklık ve renk kayması. Sistemin daha az hareket istediğinde kapalıdır.',
   'Ahead of your ghost': 'Hayaletinin önündesin',
   'Behind your ghost': 'Hayaletinin gerisindesin',
   'Where you slowed down': 'Nerede yavaşladın',
@@ -320,4 +319,8 @@ export const TR: Readonly<Record<string, string>> = {
   s: 'sn',
   min: 'dk',
   h: 'sa',
+  'Follow the system': 'Sistemi izle',
+  'Always on': 'Her zaman açık',
+  'Off': 'Kapalı',
+  'Bloom, fisheye, a heartbeat and streaks that grow with your speed. Following the system turns them off when Windows animation effects are off.': 'Hızınla güçlenen ışıma, balık gözü, kalp atışı ve çizgiler. Sistemi izle seçiliyken Windows\'ta animasyon efektleri kapalıysa bunlar da kapanır.',
 };
