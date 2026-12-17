@@ -1,9 +1,10 @@
-// FirstRunCard.tsx — first-run card in 3 steps (keyboard layout → mode → start).
-// "Don't show again" is stored in settings.onboardingDismissed (by the app).
+// FirstRunCard.tsx — first-run card in 4 steps (language → keyboard layout → mode → start).
+// The card opens in English and asks for the interface language first; "Don't show again" is
+// stored in settings.onboardingDismissed (by the app).
 import { useId, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { msg } from '../i18n/i18n';
-import type { Translator } from '../i18n/i18n';
+import { LOCALE_IDS, localeLabel, msg } from '../i18n/i18n';
+import type { LocaleId, Translator } from '../i18n/i18n';
 import type { ModeId } from '../settings';
 import { Button } from './ui/Button';
 import { Dialog } from './ui/Dialog';
@@ -15,6 +16,9 @@ export interface FirstRunCardProps {
   /** Full name of the current layout (e.g. "Français (Suisse - QWERTZ)"). */
   keyboardLabel: string;
   mode: ModeId;
+  /** Interface language in use; the language step shows it as selected. */
+  locale: LocaleId;
+  onLocaleChange: (locale: LocaleId) => void;
   onModeChange: (mode: ModeId) => void;
   onChooseKeyboard: () => void;
   /** "Start": when dontShowAgain is true the caller stores the setting. */
@@ -24,7 +28,13 @@ export interface FirstRunCardProps {
   t: Translator;
 }
 
-const STEPS = [msg('1 Keyboard layout'), msg('2 Mode'), msg('3 Start')];
+const STEPS = [msg('1 Language'), msg('2 Keyboard layout'), msg('3 Mode'), msg('4 Start')];
+const STEP_TITLES = [
+  msg('Choose your language'),
+  msg('Keyboard layout'),
+  msg('Choose a mode'),
+  msg('Ready to type'),
+];
 
 const MODE_OPTIONS: readonly {
   id: ModeId;
@@ -40,12 +50,14 @@ const MODE_OPTIONS: readonly {
   { id: 'arcade', label: msg('Arcade'), description: msg('Arcade mode: defend the base by typing.'), icon: 'ship', color: 'var(--mode-arcade)' },
 ];
 
-const STEP_ICONS: readonly IconName[] = ['keyboard', 'target', 'bolt'];
+const STEP_ICONS: readonly IconName[] = ['globe', 'keyboard', 'target', 'bolt'];
 
 export function FirstRunCard({
   open,
   keyboardLabel,
   mode,
+  locale,
+  onLocaleChange,
   onModeChange,
   onChooseKeyboard,
   onFinish,
@@ -56,7 +68,7 @@ export function FirstRunCard({
   const [dontShow, setDontShow] = useState(false);
   const info = MODE_OPTIONS.find((m) => m.id === mode) ?? MODE_OPTIONS[0]!;
   const descBase = useId();
-  const stepTitle = step === 0 ? msg('Keyboard layout') : step === 1 ? msg('Choose a mode') : msg('Ready to type');
+  const stepTitle = STEP_TITLES[step]!;
 
   return (
     <Dialog open={open} onClose={onClose} ariaLabel={t('Welcome to Rafale')} className="rf-onboard">
@@ -80,11 +92,27 @@ export function FirstRunCard({
       <section className="rf-onboard-body" aria-label={t(STEPS[step]!)}>
         <div className="rf-onboard-hero">
           <span className="rf-onboard-badge" aria-hidden="true">
-            <Icon name={step === 1 ? info.icon : STEP_ICONS[step]!} size={24} />
+            <Icon name={step === 2 ? info.icon : STEP_ICONS[step]!} size={24} />
           </span>
           <h2>{t(stepTitle)}</h2>
         </div>
         {step === 0 && (
+          <div className="rf-onboard-modes rf-onboard-langs" role="group" aria-label={t('Language')}>
+            {LOCALE_IDS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className={`rf-onboard-mode${locale === id ? ' is-active' : ''}`}
+                aria-pressed={locale === id}
+                onClick={() => onLocaleChange(id)}
+              >
+                <b>{localeLabel(id)}</b>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {step === 1 && (
           <>
             <p className="rf-onboard-label">{t('Current keyboard')}</p>
             <p className="rf-onboard-keyboard">{keyboardLabel}</p>
@@ -95,7 +123,7 @@ export function FirstRunCard({
           </>
         )}
 
-        {step === 1 && (
+        {step === 2 && (
           <div className="rf-onboard-modes" role="group" aria-label={t('Mode')}>
             {MODE_OPTIONS.map((m) => (
               <button
@@ -118,7 +146,7 @@ export function FirstRunCard({
           </div>
         )}
 
-        {step === 2 && (
+        {step === 3 && (
           <>
             <p className="rf-onboard-summary">
               {keyboardLabel} · {t(info.label)}

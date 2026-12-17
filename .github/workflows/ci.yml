@@ -37,3 +37,5 @@ jobs:
         run: mkdir apps/desktop/dist
       - run: cargo check --locked
         working-directory: apps/desktop/src-tauri
+      - run: cargo test --locked
+        working-directory: apps/desktop/src-tauri

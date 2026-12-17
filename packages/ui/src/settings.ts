@@ -1,11 +1,12 @@
-// settings.ts — application settings, normalized and persisted in localStorage.
+// settings.ts — application settings, normalized and persisted through the app storage.
 // Every field is validated on load, so a damaged or older record falls back to safe defaults.
 import type { ErrorMode } from '@rafale/core';
 import { DEFAULT_GEOMETRY } from './keyboards/types';
 import type { EnterStyle, FormFactor, GeometryOptions, PlatformStyle } from './keyboards/types';
 import { KNOWN_LAYOUT_LANGUAGES } from './keyboards/catalog';
-import { LOCALE_IDS, detectLocale } from './i18n/i18n';
+import { LOCALE_IDS } from './i18n/i18n';
 import type { LocaleId } from './i18n/i18n';
+import { appStorage } from './storage';
 
 export type ModeId = 'training' | 'flow' | 'survival' | 'zen' | 'arcade';
 export type KeySoundProfile = 'soft' | 'thock' | 'clicky';
@@ -75,6 +76,8 @@ export interface AppSettings {
   survivalEffects: EffectsMode;
   handGuide: boolean;
   fingerColors: boolean;
+  /** Follow the system keyboard layout (Windows, Win+Space) unless the user picked one. */
+  keyboardAuto: boolean;
   /** Hide the first-run card for good. */
   onboardingDismissed: boolean;
 }
@@ -126,14 +129,17 @@ export const DEFAULT_MODE_PREFS: ModePrefs = {
   zenLanguage: 'en',
 };
 
-/** Defaults; the interface language and keyboard follow the system language. */
+/**
+ * Defaults. The interface starts in English so the first-run card can ask for the language
+ * (in English); the keyboard still follows the system language until the user picks one.
+ */
 export function defaultSettings(): AppSettings {
   const keyboard = defaultKeyboard();
   const practiceLanguage = (PRACTICE_LANGUAGE_IDS as readonly string[]).includes(keyboard.language)
     ? keyboard.language
     : DEFAULT_MODE_PREFS.practiceLanguage;
   return {
-    locale: detectLocale(systemLanguageTag()),
+    locale: 'en',
     keyboard,
     speedUnit: 'wpm',
     modePrefs: {
@@ -152,6 +158,7 @@ export function defaultSettings(): AppSettings {
     survivalEffects: 'on',
     handGuide: true,
     fingerColors: true,
+    keyboardAuto: true,
     onboardingDismissed: false,
   };
 }
@@ -256,13 +263,14 @@ export function normalizeSettings(raw: unknown): AppSettings {
             : base.survivalEffects,
     handGuide: boolOr(src.handGuide, base.handGuide),
     fingerColors: boolOr(src.fingerColors, base.fingerColors),
+    keyboardAuto: boolOr(src.keyboardAuto, base.keyboardAuto),
     onboardingDismissed: boolOr(src.onboardingDismissed, base.onboardingDismissed),
   };
 }
 
 export function loadSettings(): AppSettings {
   try {
-    const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
+    const raw = appStorage()?.getItem(STORAGE_KEY);
     if (raw !== null && raw !== undefined) return normalizeSettings(JSON.parse(raw));
   } catch {
     // Corrupt JSON: fall through to defaults.
@@ -272,7 +280,7 @@ export function loadSettings(): AppSettings {
 
 export function saveSettings(s: AppSettings): void {
   try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(s));
+    appStorage()?.setItem(STORAGE_KEY, JSON.stringify(s));
   } catch {
     // Storage unavailable or full: keep the in-memory settings for this session.
   }

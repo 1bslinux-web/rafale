@@ -5,6 +5,7 @@ import type { LogicalLayout } from '@rafale/core';
 import {
   detectLayoutFromMap,
   detectWebKeyboard,
+  layoutIdForKlid,
   subscribeWebLayoutChange,
   type LayoutMapLike,
 } from '../src/keyboards/detect';
@@ -44,6 +45,26 @@ describe('detectLayoutFromMap', () => {
       },
     };
     expect(detectLayoutFromMap(layouts, junk)).toBeNull();
+  });
+});
+
+describe('layoutIdForKlid', () => {
+  it('maps the Windows layout ids (KLID) to the catalog layouts', () => {
+    expect(layoutIdForKlid(layouts, '0000041F')).toBe('tr-Q');
+    expect(layoutIdForKlid(layouts, '0001041f')).toBe('tr-F');
+    expect(layoutIdForKlid(layouts, '00000409')).toBe('en-US');
+    expect(layoutIdForKlid(layouts, '0000040C')).toBe('fr-FR');
+    expect(layoutIdForKlid(layouts, '00001009')).toBe('fr-CA');
+    expect(layoutIdForKlid(layouts, '0000100C')).toBe('fr-CH');
+    expect(layoutIdForKlid(layouts, '00000407')).toBe('de-DE');
+    expect(layoutIdForKlid(layouts, '00000807')).toBe('de-CH');
+  });
+
+  it('accepts the short form and rejects unknown or malformed ids', () => {
+    expect(layoutIdForKlid(layouts, '041F')).toBe('tr-Q');
+    expect(layoutIdForKlid(layouts, '00000809')).toBeNull();
+    expect(layoutIdForKlid(layouts, 'not-a-klid')).toBeNull();
+    expect(layoutIdForKlid(layouts, '')).toBeNull();
   });
 });
 

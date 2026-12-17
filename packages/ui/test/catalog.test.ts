@@ -37,6 +37,19 @@ describe('keyboard layout catalog', () => {
     }
   });
 
+  it('documents a unique Windows layout id (KLID) for every layout', () => {
+    for (const layout of layouts) {
+      expect(layout.windowsKlid, layout.id).toMatch(/^[0-9A-F]{8}$/);
+    }
+    expect(new Set(layouts.map((l) => l.windowsKlid)).size).toBe(layouts.length);
+  });
+
+  it('rejects a malformed Windows layout id', () => {
+    const copy = JSON.parse(JSON.stringify(rawDoc)) as { layouts: { windowsKlid?: string }[] };
+    copy.layouts[0]!.windowsKlid = '../klid';
+    expect(() => parseKeyboardLayouts(copy)).toThrow(/windowsKlid/);
+  });
+
   it('resolves representative symbols through the core resolver', () => {
     const trQ = findLayout(layouts, 'tr-Q');
     const frCh = findLayout(layouts, 'fr-CH');

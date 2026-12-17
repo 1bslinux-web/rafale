@@ -1,4 +1,4 @@
-// useSettings.ts — settings state with localStorage persistence.
+// useSettings.ts — settings state with app storage persistence.
 import { useCallback, useState } from 'react';
 import { defaultSettings, loadSettings, saveSettings } from '../settings';
 import type { AppSettings } from '../settings';

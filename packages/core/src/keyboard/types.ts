@@ -23,6 +23,8 @@ export interface LogicalLayout {
   languageLabel: string;
   name: string;
   variant?: string;
+  /** Windows keyboard layout id (KLID) of the layout, e.g. "0000041F" for Turkish Q. */
+  windowsKlid?: string;
   /** Sample normal-layer characters by code, for automatic detection. */
   fingerprint: Partial<Record<KeyCode, string>>;
   keys: Record<KeyCode, KeyCap>;

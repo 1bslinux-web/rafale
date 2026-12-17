@@ -8,6 +8,9 @@ pub fn run() {
             commands::app_version,
             commands::desktop_info,
             commands::config_dir,
+            commands::read_store,
+            commands::write_store,
+            commands::active_keyboard_layout,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Rafale");

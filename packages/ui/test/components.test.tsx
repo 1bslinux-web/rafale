@@ -404,6 +404,18 @@ describe('SettingsDrawer', () => {
     expect(onChange).toHaveBeenCalledWith({ errorMode: 'advance' });
   });
 
+  it('offers the system keyboard switch only when native detection is available', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<SettingsDrawer {...props} onChange={onChange} open={true} />);
+    expect(screen.queryByRole('checkbox', { name: 'Follow the system keyboard layout' })).toBeNull();
+
+    rerender(<SettingsDrawer {...props} onChange={onChange} open={true} nativeKeyboard />);
+    const box = screen.getByRole('checkbox', { name: 'Follow the system keyboard layout' }) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    fireEvent.click(box);
+    expect(onChange).toHaveBeenCalledWith({ keyboardAuto: false });
+  });
+
   it('toggles key sounds and finger colours, plays the test sound and closes on Escape', () => {
     const onChange = vi.fn();
     const onClose = vi.fn();
