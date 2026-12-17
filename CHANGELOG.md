@@ -20,8 +20,8 @@ All notable changes to this project are documented here. The format follows
 - Synthesized sound effects with key sounds, volume and mute settings.
 - Side rail navigation with five modes and a Progress screen.
 - Survival mode: start with six seconds, buy time with every clean word, lose a second per
-  mistake; streaks, edge blur and colour shifts grow with speed (optional, off with reduced
-  motion).
+  mistake; streak, bloom, fisheye and heartbeat grow with speed (on by default; can follow
+  the system's reduced-motion preference or be switched off in Settings).
 - Zen mode: no clock and no score, the caret waits for the right key, three mechanical key
   sound profiles (soft, thock, clicky).
 - Ghost replay: race the amber caret of your best run in Training and Flow; per-keystroke
@@ -41,3 +41,17 @@ All notable changes to this project are documented here. The format follows
 - Local progress history: every lesson, test and round is recorded; the Progress screen shows
   totals, a speed chart, a key heatmap, a lesson map and recent sessions, with JSON export and
   import.
+
+### Changed
+
+- On the desktop, settings, session history, saved texts and arcade records are kept in JSON
+  files in the app config folder instead of the webview's local storage, and survive a
+  profile reset. Values stored by earlier versions are migrated on first launch.
+- The first-run card starts in English and asks for the interface language first (English,
+  Türkçe, Français); the choice switches the whole interface at once and is saved.
+- On Windows the keyboard layout follows the system layout and layout switches (Win+Space)
+  unless a layout is picked by hand; a switch in Settings re-enables following.
+- Pending writes are flushed before the window closes, so a change made just before closing
+  reaches the file.
+- The desktop app ships with a strict Content Security Policy, and a release workflow builds
+  and publishes the Windows installer for tags.
