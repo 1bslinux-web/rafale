@@ -8,3 +8,6 @@ export * from './curriculum';
 export * from './keyboard';
 export * from './practice';
 export * from './arcade';
+export * from './history';
+export * from './survival';
+export * from './text';

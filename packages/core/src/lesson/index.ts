@@ -5,6 +5,7 @@ export type {
   CharResult,
   ErrorMode,
   KeyInput,
+  Keystroke,
   LessonGoals,
   LessonOptions,
   LessonRating,

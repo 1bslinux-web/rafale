@@ -7,6 +7,7 @@ import type {
   CharResult,
   ErrorMode,
   KeyInput,
+  Keystroke,
   LessonOptions,
   LessonState,
   LessonStats,
@@ -35,6 +36,7 @@ export class LessonEngine {
   private correctKeystrokes = 0;
   private wrongKeystrokes = 0;
   private backspaces = 0;
+  private readonly log: Keystroke[] = [];
 
   constructor(text: string, options: LessonEngineOptions = {}) {
     this.text = text;
@@ -67,6 +69,11 @@ export class LessonEngine {
     return this.results;
   }
 
+  /** Every key press so far, in order (see Keystroke). */
+  keyLog(): readonly Keystroke[] {
+    return this.log;
+  }
+
   press(input: KeyInput): PressOutcome {
     if (this.status === 'finished' || this.status === 'paused') return 'ignored';
 
@@ -82,11 +89,14 @@ export class LessonEngine {
     }
 
     this.keystrokes++;
-    const expected = this.text[this.pos];
+    const expected = this.text[this.pos] ?? '';
+    const from = this.pos;
+    const t = Math.max(0, now - this.startedAt);
     if (typed === expected) {
       this.correctKeystrokes++;
       this.results[this.pos] = this.missed[this.pos] ? 'corrected' : 'correct';
       this.advance(now);
+      this.log.push({ t, i: from, to: this.pos, expected, typed, ok: true });
       return 'correct';
     }
 
@@ -94,6 +104,7 @@ export class LessonEngine {
     this.missed[this.pos] = true;
     this.results[this.pos] = 'wrong';
     if (this.errorMode === 'advance') this.advance(now);
+    this.log.push({ t, i: from, to: this.pos, expected, typed, ok: false });
     return 'wrong';
   }
 
@@ -150,16 +161,18 @@ export class LessonEngine {
 
   private stepBack(): PressOutcome {
     if (!this.allowBackspace || this.status !== 'active') return 'ignored';
+    const from = this.pos;
     // In 'stop' mode a wrong mark under the cursor is cleared first.
     if (this.results[this.pos] === 'wrong' && this.errorMode === 'stop') {
       this.results[this.pos] = 'pending';
-      this.backspaces++;
-      return 'back';
+    } else {
+      if (this.pos === 0) return 'ignored';
+      this.pos--;
+      this.results[this.pos] = 'pending';
     }
-    if (this.pos === 0) return 'ignored';
-    this.pos--;
-    this.results[this.pos] = 'pending';
     this.backspaces++;
+    const t = Math.max(0, this.clock.now() - this.startedAt);
+    this.log.push({ t, i: from, to: this.pos, expected: this.text[from] ?? '', typed: '\b', ok: false });
     return 'back';
   }
 }
