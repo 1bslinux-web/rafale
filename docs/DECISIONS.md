@@ -12,8 +12,8 @@ nothing may depend on being served from the web: no network calls, no accounts, 
 assets. Fonts and data are bundled.
 
 **D2. Private by design.** No telemetry and no network. Settings, history, ghosts and saved
-texts stay on the computer (local storage of the web view today; a file in the app data folder
-is on the roadmap).
+texts stay on the computer: files in the app config folder on the desktop (D20), localStorage
+in the browser build.
 
 **D3. Open source under MIT.** Code is MIT (`LICENSE`). Bundled third-party material keeps its
 own licence and is listed in `THIRD-PARTY-NOTICES.md`; new material needs an entry there.
@@ -21,8 +21,8 @@ Rafale is an original project: do not copy lessons, texts, sounds, artwork or na
 typing programs, and do not name them in the code or docs.
 
 **D4. Languages.** Code, comments and technical docs are English. The interface is English,
-Turkish and French; it starts in the system language. The README exists in English and
-French.
+Turkish and French; on first launch it starts in English and the first-run card asks for the
+language (D21), then remembers it. The README exists in English and French.
 
 **D5. Keyboard layouts are data.** The eight layouts live in `data/keyboards/layouts.json`
 with their layers and dead keys; lessons are generated from the physical keys of the chosen
@@ -95,3 +95,51 @@ an issue first; `pnpm install --frozen-lockfile` must keep working.
 **D18. Versioned storage keys.** Every stored document has a `:v1`-style key and a
 normalizer. A format change bumps the version and migrates the old document; it never reads an
 old document as the new format.
+
+## Process
+
+**D19. Project memory and status (2026-12-17).** `AGENTS.md` holds the working rules;
+`docs/STATUS.md` is the verified snapshot (commands actually run, skipped checks, risks, next
+step); `docs/ARCHITECTURE.md` is the structure; `docs/ROADMAP.md` lists priorities and gaps
+with evidence, P1 then P2; `docs/DECISIONS.md` keeps the reasons. `README.md` and
+`CHANGELOG.md` describe the product and may lag: a contradiction with the code is recorded as
+drift in STATUS and ROADMAP instead of being silently rewritten. One fact lives in one
+document; `CLAUDE.md` only points to `AGENTS.md`.
+
+**D20. Desktop documents live in files (2026-12-17).** On the desktop, settings, history,
+saved texts and arcade bests are JSON files in the app config folder (`settings.json`,
+`history.json`, `texts.json`, `arcade-best.json`). The webview keeps a synchronous cache and
+writes through two Rust commands, `read_store` and `write_store`; the names are whitelisted
+there, writes go through a temporary file and rename (never a half-written document), and a
+document is capped at 32 MB. Existing localStorage values are migrated once at startup when
+the matching file is absent; the file wins on later launches. The browser build (`pnpm
+dev:ui`) keeps using localStorage, so storage stays behind one interface (`appStorage()` in
+`packages/ui/src/storage/`).
+
+**D21. First-run language question (2026-12-17).** A fresh install starts in English
+(`defaultSettings().locale = 'en'`) even when the system language is something else, and the
+first step of the onboarding card asks for the interface language in English — English,
+Türkçe, Français, shown in their own names. Picking one switches the whole interface at once
+and is saved immediately, so closing the card later does not lose the choice. The keyboard is
+still guessed from the system language until the user picks one. This replaces the earlier
+"starts in the system language" behaviour; the language remains editable in Settings.
+
+**D22. The desktop follows the Windows keyboard layout (2026-12-17).** The Rust command
+`active_keyboard_layout` returns the Windows layout id (KLID, low word of the foreground
+window's HKL). Each layout in `data/keyboards/layouts.json` carries its `windowsKlid`
+(e.g. `0000041F` for Turkish Q); `layoutIdForKlid` matches the two.
+`apps/desktop/src/systemKeyboard.ts` polls every 1.5 s and on window focus while
+`settings.keyboardAuto` is true (default), and updates the logical layout (keeping the
+physical geometry) when the catalogue knows the new id. Picking a layout by hand in the
+keyboard picker sets `keyboardAuto: false` and pins it; the "Follow the system keyboard
+layout" switch in Settings turns following back on. Unknown layouts and non-Windows
+platforms are ignored, leaving the current selection.
+
+**D23. Strict CSP and a tagged release workflow (2026-12-17).** `tauri.conf.json` sets a
+strict production `csp` (`default-src 'self'`, scripts from `'self'` only, inline styles
+allowed for React attributes, `connect-src 'self' ipc: http://ipc.localhost`, no objects,
+frames or form posts) and a separate `devCsp` that adds Vite's HMR websocket and dev
+scripts; Tauri's build-time hashing and nonces stay enabled. The release build's policy was
+checked in a real run. `.github/workflows/release.yml` runs tests and `pnpm build` on
+`windows-latest`, uploads the NSIS installer and publishes it to the GitHub release for
+`v*` tags; the installer is unsigned until a certificate is configured.

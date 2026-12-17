@@ -9,6 +9,27 @@ apps/desktop ──► packages/ui ──► packages/core
      └── data/ (JSON, bundled) ───────┘   packages/datagen writes data/practice
 ```
 
+## Entry points and test chain
+
+- **Interface:** `apps/desktop/index.html` → `apps/desktop/src/main.tsx` →
+  `apps/desktop/src/App.tsx` (composition root: settings, rail, dialogs, copy desk). The mode
+  wrappers live in `apps/desktop/src/modes/`; Training is eager, the other modes and Progress
+  are lazy chunks.
+- **Data modules:** `keyboard-data.ts` imports `data/keyboards/layouts.json`;
+  `practice-data.ts` imports the generated JSON under `data/practice/`; `curriculum-data.ts`
+  calls `buildCurriculum` with the selected layout.
+- **Rust shell:** `apps/desktop/src-tauri/src/main.rs` → `lib.rs` (registers commands in
+  `commands.rs`: `app_version`, `desktop_info`, `config_dir`, `read_store` / `write_store`
+  for the application documents, and `active_keyboard_layout` for the Windows keyboard
+  layout). `apps/desktop/src/storeFiles.ts` maps each document key to its file name;
+  `src/main.tsx` installs the file-backed storage and its close-time flush before rendering.
+- **Core surface:** `packages/core/src/index.ts` re-exports the engines; each engine folder
+  has its own `index.ts`.
+- **Checks:** `pnpm test` (Vitest in `packages/{core,ui,datagen}`; core tests in
+  `packages/core/test/<module>/`, UI tests in `packages/ui/test/`), `pnpm typecheck`,
+  `pnpm build:ui`, and `cargo check` / `cargo test` in `apps/desktop/src-tauri`. CI
+  (`.github/workflows/ci.yml`) runs the same checks on Ubuntu and Windows.
+
 ## packages/core
 
 Pure TypeScript, no dependencies, fully unit-tested. Time is injected through a `Clock`
@@ -39,14 +60,19 @@ React 19 components and hooks, styled with plain CSS.
   `Icon`).
 - `hooks/` — `useLessonSession` (React wrapper around `LessonEngine`), `useSettings`,
   `useAutoPause` (pauses on blur, hidden tab or open dialog), `useResultShortcuts`.
+- `storage/` — `appStorage()` is the one place stores ask for storage: the installed backend
+  (the desktop file store) or localStorage. `openFileBackedStorage` builds the synchronous
+  cache over the desktop files, queues writes per file, migrates values left in localStorage
+  by older versions and exposes `flush()` for the close-time wait.
 - `keyboards/` — layout catalogue validation, physical geometries (ISO/ANSI × laptop/TKL/full ×
   Windows/Mac), key highlighting and `useSmartTypingInput`, which turns physical key events into
-  characters of the selected layout, dead keys included.
+  characters of the selected layout, dead keys included. `detect.ts` matches web layout maps
+  and Windows layout ids (KLID) to the catalogue.
 - `practice/`, `survival/`, `zen/`, `progress/` and `arcade/` — the mode views; the arcade and
   the Survival warp field draw on canvases. Survival also renders a bloom layer and an SVG
   displacement filter (`Lens.tsx`) for the fisheye; a requestAnimationFrame loop reads the
   engine's momentum into the `--heat` CSS variable and paces the heartbeat.
-- `history/` — the history and saved-text stores (local storage), track ids and
+- `history/` — the history and saved-text stores (application storage), track ids and
   `recordSession`, which records a finished session with its analysis and ghost.
 - `sound/` — sounds synthesized with the Web Audio API (no audio files). `synth.ts` holds the
   audio context and the master bus (compressor and make-up gain); `typingSfx.ts` builds every
@@ -61,19 +87,31 @@ React 19 components and hooks, styled with plain CSS.
 
 - `src/` — the application shell (`App.tsx`): side rail, dialogs, file drop and paste for the
   copy desk; `modes/` holds one wrapper per mode (Training is loaded eagerly, the others
-  lazily) and the data modules import `data/` JSON at build time.
-- `src-tauri/` — the Rust side. It opens the window and exposes small diagnostic commands
-  (`commands.rs`). The window is restricted to the capabilities in `capabilities/default.json`.
+  lazily) and the data modules import `data/` JSON at build time. `main.tsx` installs the
+  file-backed storage, flushes it on `onCloseRequested` and then mounts React;
+  `systemKeyboard.ts` follows the Windows layout while `keyboardAuto` is on.
+- `src-tauri/` — the Rust side. It opens the window and exposes the document and diagnostic
+  commands (`commands.rs`). The window is restricted to the capabilities in
+  `capabilities/default.json` (`core:default` plus `core:window:allow-destroy` for the
+  close-time flush).
 
-Settings are stored in the webview's local storage under `rafale:settings:v1`, the session
-history under `rafale:history:v1`, kept texts under `rafale:texts:v1` and the arcade records
-under `rafale:arcade:best:v1`. The window has `dragDropEnabled: false` so dropped files reach
-the web view.
+The documents are stored under fixed keys — `rafale:settings:v1`, `rafale:history:v1`,
+`rafale:texts:v1` and `rafale:arcade:best:v1`. On the desktop they are files in the app config
+folder (`app.rafale.desktop` on Windows, e.g.
+`%APPDATA%\app.rafale.desktop\settings.json`): `read_store` / `write_store` accept only the
+whitelisted names `settings`, `history`, `texts` and `arcade-best`, write each document via a
+temporary file and rename, and cap a document at 32 MB. The interface keeps a synchronous
+in-memory cache and persists changes immediately in the background. In the browser build
+(`pnpm dev:ui`) and in tests the same keys live in localStorage; on first desktop launch a
+key missing from the files is seeded from localStorage and written to its file once. The
+window has `dragDropEnabled: false` so dropped files reach the web view. On window close the
+webview awaits the write queue before destroying the window, so a change made just before
+closing still lands in the file.
 
 ## data
 
-- `keyboards/layouts.json` — the eight supported layouts with their layers, dead keys and
-  detection fingerprints.
+- `keyboards/layouts.json` — the eight supported layouts with their layers, dead keys,
+  detection fingerprints and Windows layout ids (`windowsKlid`).
 - `practice/` — word lists, quotes and code snippets, generated by `packages/datagen` from the
   sources in `practice/raw` (`pnpm data:generate`).
 
@@ -81,7 +119,20 @@ the web view.
 
 Vitest runs in every package (`pnpm test`); UI tests use jsdom and Testing Library.
 `pnpm typecheck` runs `tsc --noEmit` everywhere. CI also builds the interface and runs
-`cargo check` on the Tauri shell.
+`cargo check` and `cargo test` on the Tauri shell.
+
+The Rust commands have unit tests in `commands.rs` (`cargo test` in `apps/desktop/src-tauri`,
+run in a temporary folder).
+
+## Release
+
+`pnpm build` compiles the release executable and bundles the NSIS installer under
+`apps/desktop/src-tauri/target/release/bundle/nsis/`. `.github/workflows/release.yml` does the
+same on `windows-latest` for a pushed `v*` tag (or manual dispatch), uploads the installer as
+an artifact and attaches it to the GitHub release. The installer is not code-signed yet.
+`app.security.csp` in `tauri.conf.json` is the strict production policy; `devCsp` adds Vite's
+dev server and HMR websocket for `pnpm dev`; Tauri's build-time asset hashing and nonces stay
+enabled.
 
 Visual QA: with `pnpm dev:ui` running, `node scripts/visual-qa.mjs` drives a headless Edge or
 Chrome over the DevTools protocol, plays each mode for a moment and saves screenshots to

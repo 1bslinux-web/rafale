@@ -1,19 +1,21 @@
 # Roadmap
 
 Ideas and planned work, roughly in priority order. Open an issue before starting on one.
+Verified current state is in [STATUS.md](STATUS.md); evidence paths below may move.
+
+## Now — P1 gaps
+
+- **Code signing.** `.github/workflows/release.yml` builds and publishes the NSIS installer
+  from a `v*` tag, but without a Windows certificate it stays unsigned and SmartScreen warns.
+  Add the certificate and Tauri's signing configuration when one is available.
+- **First CI release run.** The release workflow has only been verified locally with
+  `pnpm build`; push a tag and watch the run (owner approval needed for the push).
 
 ## Next
 
-- **History in a file.** Sessions live in the webview's local storage today; move them to a
-  file in the app data folder through the Tauri file system API so they survive a profile reset.
-- **Lessons from weak keys.** Build a short lesson from the slowest and most missed keys of the
-  Progress heatmap.
-- **Native keyboard detection on Windows.** Read the active keyboard layout from the system
-  and follow layout switches (Win+Space) automatically, unless the user picked a layout by
-  hand.
-- **Release builds.** Signed Windows installer published from CI.
-- **Content Security Policy.** Replace the default `csp: null` in `tauri.conf.json` with a
-  strict policy and verify it in a release build.
+- **Lessons from weak keys.** Build a short lesson from the slowest and most missed keys of
+  the Progress heatmap. The heatmap already marks weak keys
+  (`packages/ui/src/progress/ProgressView.tsx`), but no generator consumes them yet.
 
 ## Later
 
@@ -21,4 +23,35 @@ Ideas and planned work, roughly in priority order. Open an issue before starting
 - More layouts (Spanish, Italian, Portuguese, Dvorak, Colemak) and their practice words.
 - More interface languages.
 - Metronome and optional background music.
-- macOS and Linux builds.
+- macOS and Linux builds (README: Windows is the primary, only tested platform; native
+  keyboard following is Windows-only today).
+
+## Known drift and small gaps — P2
+
+- **Stale remote branch:** `origin/feat/progress-and-new-modes` is already contained in `main`;
+  delete it once the owner agrees (needs a push).
+- **Test placement:** the SurvivalEngine and `cleanText` tests live in
+  `packages/core/test/history/survival-text.test.ts` instead of `test/survival/` and
+  `test/text/`.
+- **Unused diagnostic commands:** `app_version`, `desktop_info` and `config_dir` are registered
+  in `apps/desktop/src-tauri/src/lib.rs` but no interface code invokes them (`read_store`,
+  `write_store` and `active_keyboard_layout` are in use).
+- **Desktop-only features in the browser build:** file storage, close flush and system
+  keyboard following are Tauri-only; `pnpm dev:ui` keeps localStorage and the manual picker.
+
+## Done
+
+- **Desktop documents in files (2026-12-17).** Settings, history, saved texts and arcade
+  bests are JSON files in the app config folder, with one-time migration from localStorage
+  (DECISIONS D20).
+- **Flush on close (2026-12-17).** `main.tsx` waits for queued writes through
+  `onCloseRequested` before the window is destroyed (`core:window:allow-destroy`).
+- **Strict CSP (2026-12-17).** `tauri.conf.json` has a strict production `csp` and a looser
+  `devCsp` for Vite; verified in the release build (DECISIONS D23).
+- **Release workflow (2026-12-17).** `.github/workflows/release.yml` tests, builds the NSIS
+  installer on `windows-latest`, uploads it as an artifact and publishes it to the GitHub
+  release for `v*` tags; CI also runs `cargo test`.
+- **System keyboard following (2026-12-17).** The desktop follows the Windows layout
+  (Win+Space), with a switch in Settings and a manual pick pinning the layout (DECISIONS D22).
+- **First-run language question (2026-12-17).** The onboarding card opens in English and asks
+  for the interface language first (DECISIONS D21).
