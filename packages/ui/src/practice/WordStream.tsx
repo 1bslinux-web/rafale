@@ -11,6 +11,8 @@ export interface WordStreamProps {
   status: PracticeStatus;
   className?: string;
   ariaLabel?: string;
+  /** Position of the ghost (best run); null or undefined hides it. */
+  ghostIndex?: number | null;
 }
 
 interface CaretRect {
@@ -19,12 +21,13 @@ interface CaretRect {
   height: number;
 }
 
-export function WordStream({ targetText, typed, status, className, ariaLabel }: WordStreamProps) {
+export function WordStream({ targetText, typed, status, className, ariaLabel, ghostIndex }: WordStreamProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const textRef = useRef<HTMLDivElement | null>(null);
   const activeRef = useRef<HTMLSpanElement | null>(null);
   const [caret, setCaret] = useState<CaretRect | null>(null);
+  const [ghost, setGhost] = useState<CaretRect | null>(null);
   const [offset, setOffset] = useState(0);
   const { states } = compareChars(targetText, typed);
   const activeIndex = status !== 'finished' && typed.length < targetText.length ? typed.length : -1;
@@ -62,6 +65,25 @@ export function WordStream({ targetText, typed, status, className, ariaLabel }: 
     return () => window.removeEventListener('resize', measure);
   }, [targetText, typed, status]);
 
+  useLayoutEffect(() => {
+    const text = textRef.current;
+    if (ghostIndex === null || ghostIndex === undefined || text === null || status === 'finished') {
+      setGhost(null);
+      return;
+    }
+    const el = text.querySelector<HTMLElement>(`[data-index="${ghostIndex}"]`);
+    if (el === null) {
+      setGhost(null);
+      return;
+    }
+    const elRect = el.getBoundingClientRect();
+    const textRect = text.getBoundingClientRect();
+    const next = { left: elRect.left - textRect.left, top: elRect.top - textRect.top, height: elRect.height };
+    setGhost((prev) =>
+      prev !== null && Math.abs(prev.left - next.left) < 0.1 && Math.abs(prev.top - next.top) < 0.1 ? prev : next,
+    );
+  }, [ghostIndex, targetText, status, offset]);
+
   return (
     <div
       ref={containerRef}
@@ -95,6 +117,13 @@ export function WordStream({ targetText, typed, status, className, ariaLabel }: 
               </span>
             );
           })}
+          {ghost !== null && (
+            <span
+              className="rf-flow-ghost"
+              aria-hidden="true"
+              style={{ left: `${ghost.left}px`, top: `${ghost.top}px`, height: `${ghost.height}px` }}
+            />
+          )}
           {caret !== null && status !== 'finished' && (
             <span
               className="rf-flow-caret"

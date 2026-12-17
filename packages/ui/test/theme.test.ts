@@ -28,7 +28,7 @@ describe('Ultraviolet theme tokens', () => {
       expect(themesCss, token).toContain(`${token}: ${value};`);
     }
     for (const value of [
-      '#08070E', '#13101F', '#1B1630', '#E3D9FC', '#5E537E', '#BF40FA', '#8B6DFF', '#FF5CCB',
+      '#040607', '#13101F', '#1B1630', '#E3D9FC', '#5E537E', '#BF40FA', '#8B6DFF', '#FF5CCB',
       '#FFB86B', '#5BE3A9', '#FF5D7D',
     ]) {
       expect(themesCss.toLowerCase()).toContain(value.toLowerCase());
@@ -68,7 +68,8 @@ describe('Ultraviolet theme tokens', () => {
       '--sp-4', '--sp-5', '--dur-fast', '--dur-med', '--dur-slow', '--ease-out',
       '--t-pending', '--c-text-dim', '--h1', '--h5',
       '--c-on-accent', '--panel-bg', '--panel-shadow',
-      '--mode-training', '--mode-flow', '--mode-arcade',
+      '--mode-training', '--mode-flow', '--mode-arcade', '--mode-survival', '--mode-zen',
+      '--ghost', '--ghost-soft', '--rail-bg',
       '--arc-space', '--arc-laser', '--arc-drone', '--arc-scout', '--arc-zigzag', '--arc-tank',
       '--arc-splitter', '--arc-boss',
     ]) {
@@ -82,6 +83,8 @@ describe('Ultraviolet theme tokens', () => {
     expect(themesCss).toContain(".rf-app[data-mode='training'] { --c-accent: var(--mode-training); }");
     expect(themesCss).toContain(".rf-app[data-mode='flow'] { --c-accent: var(--mode-flow); }");
     expect(themesCss).toContain(".rf-app[data-mode='arcade'] { --c-accent: var(--mode-arcade); }");
+    expect(themesCss).toContain(".rf-app[data-mode='survival'] { --c-accent: var(--mode-survival); }");
+    expect(themesCss).toContain(".rf-app[data-mode='zen'] { --c-accent: var(--mode-zen); }");
     const appBlock = /\.rf-app \{([^}]*)\}/.exec(themesCss)?.[1] ?? '';
     for (const derived of ['--c-accent-soft', '--glow-accent', '--k-next-border', '--hand-active']) {
       expect(appBlock, derived).toContain(`${derived}:`);
@@ -95,7 +98,7 @@ describe('Ultraviolet theme tokens', () => {
       return m[1]!;
     };
     const onAccent = token('--c-on-accent');
-    for (const mode of ['--mode-training', '--mode-flow', '--mode-arcade']) {
+    for (const mode of ['--mode-training', '--mode-flow', '--mode-survival', '--mode-zen', '--mode-arcade', '--ghost']) {
       const accent = token(mode);
       // The accent reads as text on the background and surface (AA).
       expect(contrastRatio(accent, token('--c-bg')), `${mode} on bg`).toBeGreaterThanOrEqual(4.5);

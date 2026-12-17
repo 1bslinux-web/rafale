@@ -1,0 +1,253 @@
+/* shell.css — the program window: a side rail for the modes and a stage for the work.
+ * The window never scrolls; each mode fits the space it is given. */
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+.rf-app {
+  box-sizing: border-box;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  overflow: hidden;
+  color: var(--c-text);
+  font-family: var(--f-ui);
+  font-size: var(--fs-ui);
+  line-height: 1.4;
+  background: var(--c-bg);
+}
+.rf-app *,
+.rf-app *::before,
+.rf-app *::after {
+  box-sizing: border-box;
+}
+
+/* ---- Rail ---- */
+.rf-rail {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 0;
+  padding: 14px 0 12px;
+  background: var(--rail-bg);
+  border-inline-end: 1px solid var(--rail-line);
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.rf-rail-logo {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 18px;
+}
+.rf-logo-mark {
+  width: 34px;
+  height: 34px;
+}
+.rf-logo-mark .rf-logo-cap {
+  fill: color-mix(in srgb, var(--c-accent) 14%, var(--c-surface));
+  stroke: color-mix(in srgb, var(--c-accent) 70%, var(--p-periwinkle));
+  transition: fill var(--dur-slow) var(--ease-out), stroke var(--dur-slow) var(--ease-out);
+}
+.rf-logo-mark .rf-logo-bolt {
+  fill: url(#rf-logo-grad);
+}
+.rf-rail-modes,
+.rf-rail-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rf-rail-sep {
+  height: 1px;
+  margin: 10px 18px;
+  background: var(--rail-line);
+}
+.rf-rail-spacer {
+  flex: 1 1 auto;
+  min-height: 12px;
+}
+.rf-rail-item {
+  --item: var(--c-accent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 60px;
+  padding: 8px 4px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--c-text-muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: color var(--dur-med) var(--ease-out);
+}
+.rf-rail-item::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  width: 3px;
+  height: 30px;
+  border-radius: 0 3px 3px 0;
+  background: var(--item);
+  transform: translateY(-50%) scaleY(0);
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+.rf-rail-item .rf-icon {
+  transition: color var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out);
+}
+.rf-rail-item:hover {
+  color: var(--c-text);
+}
+.rf-rail-item:hover .rf-icon {
+  color: var(--item);
+}
+.rf-rail-item.is-active,
+.rf-rail-item[aria-selected='true'] {
+  color: var(--c-text);
+}
+.rf-rail-item.is-active::before,
+.rf-rail-item[aria-selected='true']::before {
+  transform: translateY(-50%) scaleY(1);
+}
+.rf-rail-item.is-active .rf-icon,
+.rf-rail-item[aria-selected='true'] .rf-icon {
+  color: var(--item);
+}
+.rf-rail-item:focus-visible {
+  outline: 2px solid var(--item);
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+.rf-rail-code {
+  font-family: var(--f-stat);
+  font-stretch: var(--f-num-stretch);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--c-text);
+}
+
+/* ---- Stage ---- */
+.rf-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  isolation: isolate;
+}
+/* The light behind the typing line: Ultrasonic Blue, tinted by the mode. */
+.rf-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(56% 40% at 42% 30%, color-mix(in srgb, var(--p-ultra) 24%, transparent), transparent 72%),
+    radial-gradient(40% 34% at 50% 26%, color-mix(in srgb, var(--c-accent) 8%, transparent), transparent 70%),
+    radial-gradient(70% 40% at 60% 110%, color-mix(in srgb, var(--p-velvet) 28%, transparent), transparent 70%);
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.rf-context {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 1120px;
+  min-height: 62px;
+  margin: 0 auto;
+  padding: 14px clamp(20px, 3vw, 40px) 6px;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.rf-context-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rf-context-note {
+  color: var(--c-text-muted);
+  font-size: 14px;
+}
+.rf-main {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.6vh, 18px);
+  width: 100%;
+  max-width: 1120px;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 3vw, 40px) clamp(12px, 2vh, 22px);
+}
+
+/* ---- Focus: while typing, the rail and the context bar step back ---- */
+.rf-app.rf-focus .rf-rail,
+.rf-app.rf-focus .rf-context {
+  opacity: 0.14;
+}
+.rf-app.rf-focus .rf-rail:hover,
+.rf-app.rf-focus .rf-rail:focus-within,
+.rf-app.rf-focus .rf-context:hover,
+.rf-app.rf-focus .rf-context:focus-within {
+  opacity: 1;
+}
+
+/* ---- Drop zone: a file dragged over the window ---- */
+.rf-dropzone {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--c-bg) 72%, transparent);
+  backdrop-filter: blur(3px);
+}
+.rf-dropzone-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 44px 64px;
+  border: 2px dashed color-mix(in srgb, var(--c-accent) 70%, transparent);
+  border-radius: 18px;
+  color: var(--c-text);
+  font-size: 21px;
+  font-weight: 600;
+}
+.rf-dropzone-frame span {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
+
+@media (max-height: 720px) {
+  .rf-rail {
+    padding-top: 10px;
+  }
+  .rf-rail-logo {
+    margin-bottom: 10px;
+  }
+  .rf-rail-item {
+    min-height: 52px;
+    gap: 3px;
+  }
+  .rf-context {
+    min-height: 52px;
+    padding-top: 10px;
+  }
+}

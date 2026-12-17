@@ -78,9 +78,9 @@ describe('TestConfigBar', () => {
         onRestart={onRestart}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'punctuation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Punctuation' }));
     expect(onChange).toHaveBeenCalledWith({ punctuation: true });
-    fireEvent.click(screen.getByRole('button', { name: 'numbers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Numbers' }));
     expect(onChange).toHaveBeenCalledWith({ numbers: true });
     fireEvent.click(screen.getByRole('button', { name: 'Extended' }));
     expect(onChange).toHaveBeenCalledWith({ wordSet: 'extended' });
@@ -94,7 +94,7 @@ describe('TestConfigBar', () => {
     const { rerender } = render(
       <TestConfigBar {...baseProps} config={{ ...baseProps.config, mode: 'quote' }} />,
     );
-    expect(screen.queryByRole('button', { name: 'punctuation' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Punctuation' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Duration' })).toBeNull();
     rerender(<TestConfigBar {...baseProps} config={{ ...baseProps.config, mode: 'code' }} />);
     expect(screen.getByRole('button', { name: 'Code' })).toBeTruthy();
@@ -127,7 +127,7 @@ describe('WordStream + chart + meter', () => {
     clock.t = 1000;
     const snap = engine.snapshot();
     render(<LiveMeter snapshot={snap} />);
-    expect(screen.getByText('WPM')).toBeTruthy();
+    expect(screen.getAllByText('wpm')[0]).toBeTruthy();
     expect(screen.getByText('Accuracy')).toBeTruthy();
     expect(screen.getByText('0:14')).toBeTruthy();
   });
@@ -160,10 +160,10 @@ describe('PracticeView integration', () => {
     fireEvent.keyDown(root, { key: 'a', code: 'KeyA' });
     expect(container.querySelector('.rf-flow.is-focus')).not.toBeNull();
     expect(onFocusChange).toHaveBeenLastCalledWith(true);
-    expect(onSound).toHaveBeenCalledWith('key');
+    expect(onSound).toHaveBeenCalledWith('key', expect.any(String));
 
     fireEvent.keyDown(root, { key: 'b', code: 'KeyB' });
-    expect(screen.getByText('Test complete')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Test results' })).toBeTruthy();
     expect(onFocusChange).toHaveBeenLastCalledWith(false);
     expect(onSound).toHaveBeenCalledWith('complete');
     expect(screen.getByRole('button', { name: 'New test' })).toBeTruthy();
@@ -332,7 +332,7 @@ describe('PracticeView integration', () => {
         onNext={onNext}
       />,
     );
-    expect(screen.getByText('WPM')).toBeTruthy();
+    expect(screen.getAllByText('wpm')[0]).toBeTruthy();
     expect(screen.getByText('60')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     fireEvent.click(screen.getByRole('button', { name: 'New test' }));

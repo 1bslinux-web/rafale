@@ -51,6 +51,7 @@ export interface SurvivalSnapshot {
   cleanWords: number;
   words: number;
   errors: number;
+  /** Clean words in a row. */
   streak: number;
   bestStreak: number;
   /** 0..1: how fast and how clean the typing is right now. */
@@ -153,8 +154,6 @@ export class SurvivalEngine {
     this.keystrokes++;
     if (ch === expected) {
       this.correct++;
-      this.streak++;
-      this.bestStreak = Math.max(this.bestStreak, this.streak);
       const from = this.pos;
       this.pos++;
       this.log.push({ t, i: from, to: this.pos, expected, typed: ch, ok: true });
@@ -176,6 +175,8 @@ export class SurvivalEngine {
     this.words++;
     if (this.wordErrors === 0) {
       this.cleanWords++;
+      this.streak++;
+      this.bestStreak = Math.max(this.bestStreak, this.streak);
       const bonus = this.bonusAt(now - this.startedAt);
       const before = this.deadline;
       this.deadline = Math.min(this.deadline + bonus, now + this.opts.maxBankMs);
@@ -218,7 +219,7 @@ export class SurvivalEngine {
     const span = Math.max(1000, Math.min(MOMENTUM_WINDOW_MS, t));
     const wpm = wordsPerMinute(chars, span);
     const speed = Math.min(1, Math.max(0, (wpm - 25) / 55));
-    const clean = Math.min(1, this.streak / 30);
+    const clean = Math.min(1, this.streak / 6);
     return speed * (0.35 + 0.65 * clean);
   }
 

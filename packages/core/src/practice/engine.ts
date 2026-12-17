@@ -284,6 +284,11 @@ export class PracticeEngine {
     this.finishAt(now);
   }
 
+  /** Milliseconds since the first key, read live (pauses excluded). */
+  elapsedNow(): number {
+    return this.elapsedMs(this.effectiveNow(this.clock.now()));
+  }
+
   private elapsedMs(now: number): number {
     if (this.status === 'idle' || this.startedAt === null) return 0;
     const end = this.endedAt ?? now;

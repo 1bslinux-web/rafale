@@ -1,13 +1,17 @@
 // ArcadeMode.tsx — Space Defense: start menu settings (difficulty, game mode, language,
 // word set, symbol waves, hints), best score storage and the shared engine/sound/keyboard wiring.
 import { useCallback, useMemo, useState } from 'react';
+import type { ArcadeSnapshot } from '@rafale/core';
 import {
   ArcadeGame,
   Segmented,
   arcadeBestId,
+  arcadeTrack,
   getArcadeBest,
+  historyStore,
   loadArcadeBest,
   recordArcadeScore,
+  recordSession,
 } from '@rafale/ui';
 import type { ArcadeBestTable, KeyboardEngine, ModePrefs, Translator } from '@rafale/ui';
 import { practiceLanguages } from '../practice-data';
@@ -47,11 +51,24 @@ export function ArcadeMode({
   const bestId = arcadeBestId(prefs.arcadeGameMode, prefs.arcadeDifficulty);
   const bestScore = getArcadeBest(bestTable, bestId);
   const handleGameEnd = useCallback(
-    (score: number) => {
+    (score: number, snap: ArcadeSnapshot) => {
       const result = recordArcadeScore(bestId, score);
       if (result.isRecord) setBestTable(result.table);
+      if (snap.correctKeys + snap.wrongKeys === 0) return;
+      recordSession(historyStore(), {
+        mode: 'arcade',
+        track: arcadeTrack(prefs.arcadeDifficulty, prefs.arcadeGameMode),
+        layoutId: keyboard.layout.id,
+        startedAt: Date.now() - snap.elapsedMs,
+        durationMs: snap.elapsedMs,
+        wpm: snap.wpm,
+        accuracy: snap.accuracy,
+        chars: snap.correctKeys,
+        errors: snap.wrongKeys,
+        score,
+      });
     },
-    [bestId],
+    [bestId, prefs.arcadeDifficulty, prefs.arcadeGameMode, keyboard.layout.id],
   );
 
   const menu = (
@@ -85,6 +102,7 @@ export function ArcadeMode({
         <label>
           {t('Language')}
           <select
+            className="rf-select"
             aria-label={t('Arcade language')}
             value={prefs.practiceLanguage}
             onChange={(e) => onChangePrefs({ practiceLanguage: e.target.value })}
@@ -135,6 +153,7 @@ export function ArcadeMode({
   );
 
   return (
+    <main className="rf-main rf-main-arcade">
     <div className="rf-arcade-mode">
       <ArcadeGame
         words={words}
@@ -154,5 +173,6 @@ export function ArcadeMode({
         {...(onToggleMute !== undefined ? { onToggleMute } : {})}
       />
     </div>
+    </main>
   );
 }

@@ -21,6 +21,9 @@ Pure TypeScript, no dependencies, fully unit-tested. Time is injected through a 
 | `keyboard/` | Logical layout model: four layers (normal, Shift, AltGr, Shift+AltGr), dead key composition and `resolveCharacter`, which returns the key steps needed to type a character. |
 | `practice/` | Flow engine: word streams for time, words, quote and code tests, live statistics and consistency. |
 | `arcade/` | Space Defense engine: waves, enemy variants, lock-on, combos, power-ups, boss segments and scoring. |
+| `survival/` | `SurvivalEngine`: the clock that clean words extend and mistakes shorten, streak and momentum (which drives the speed effects). |
+| `history/` | Session records, personal bests and the history document (`records.ts`), keystroke analysis for "where you slowed down" (`analysis.ts`) and ghost runs (`ghost.ts`). |
+| `text/` | `cleanText`: turns a dropped or pasted text into something typable (quotes, dashes, invisible characters, Markdown, characters the layout cannot produce). |
 
 ## packages/ui
 
@@ -29,7 +32,8 @@ React 19 components and hooks, styled with plain CSS.
 - `themes/themes.css` defines every design token (the "Ultraviolet" palette, type scale,
   spacing, key caps, arcade colours). Components never hard-code colours. Each mode sets its
   accent through `.rf-app[data-mode]`.
-- `styles.css` holds the component styles; classes use the `rf-` prefix.
+- `styles.css` imports the component styles from `styles/` (one file per area); classes use the
+  `rf-` prefix.
 - `components/` — typing area, statistics, results, pickers, settings drawer, smart keyboard,
   hand guide and small primitives (`ui/Button`, `Dialog`, `Kbd`, `Segmented`, `StarRating`,
   `Icon`).
@@ -38,7 +42,10 @@ React 19 components and hooks, styled with plain CSS.
 - `keyboards/` — layout catalogue validation, physical geometries (ISO/ANSI × laptop/TKL/full ×
   Windows/Mac), key highlighting and `useSmartTypingInput`, which turns physical key events into
   characters of the selected layout, dead keys included.
-- `practice/` and `arcade/` — the Flow and Arcade views; the arcade draws on a HiDPI canvas.
+- `practice/`, `survival/`, `zen/`, `progress/` and `arcade/` — the mode views; the arcade and
+  the Survival warp field draw on canvases.
+- `history/` — the history and saved-text stores (local storage), track ids and
+  `recordSession`, which records a finished session with its analysis and ghost.
 - `sound/` — sounds synthesized with the Web Audio API (no audio files).
 - `i18n/` — English source strings with Turkish and French dictionaries. `msg()` marks
   constant strings; a test checks that every string has a translation.
@@ -46,13 +53,16 @@ React 19 components and hooks, styled with plain CSS.
 
 ## apps/desktop
 
-- `src/` — the application shell (`App.tsx`): header, mode tabs, training screen, lazy-loaded
-  Flow and Arcade modes, and the data modules that import `data/` JSON at build time.
+- `src/` — the application shell (`App.tsx`): side rail, dialogs, file drop and paste for the
+  copy desk; `modes/` holds one wrapper per mode (Training is loaded eagerly, the others
+  lazily) and the data modules import `data/` JSON at build time.
 - `src-tauri/` — the Rust side. It opens the window and exposes small diagnostic commands
   (`commands.rs`). The window is restricted to the capabilities in `capabilities/default.json`.
 
-Settings are stored in the webview's local storage under `rafale:settings:v1` and the arcade
-records under `rafale:arcade:best:v1`.
+Settings are stored in the webview's local storage under `rafale:settings:v1`, the session
+history under `rafale:history:v1`, kept texts under `rafale:texts:v1` and the arcade records
+under `rafale:arcade:best:v1`. The window has `dragDropEnabled: false` so dropped files reach
+the web view.
 
 ## data
 

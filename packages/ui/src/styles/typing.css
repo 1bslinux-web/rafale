@@ -1,0 +1,344 @@
+/* typing.css — the line you type (Training), its caret and ghost, the live readout under it,
+ * the hint line, the lesson picker and the keyboard area. The text has no box around it. */
+
+/* ---- Lesson picker (context bar) ---- */
+.rf-picker {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.rf-picker-course {
+  max-width: min(300px, 32vw);
+  font-size: 16px;
+  font-weight: 600;
+}
+.rf-picker-lesson {
+  max-width: min(340px, 34vw);
+  color: var(--c-text-muted);
+}
+.rf-context-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+/* ---- Training stage: text, readout, hint ---- */
+.rf-train {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: clamp(4px, 4vh, 44px);
+}
+
+.rf-typing {
+  --rf-speed: 0;
+  position: relative;
+  box-sizing: border-box;
+  min-height: calc(1.7em * 2 + 8px);
+  padding: 4px 0;
+  font-family: var(--f-type);
+  line-height: 1.7;
+  letter-spacing: 0.005em;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--t-pending);
+  background: none;
+  border: 0;
+  outline: none;
+  cursor: text;
+}
+/* Keyboard focus: a hairline in the margin, the caret itself shows that typing goes here. */
+.rf-typing::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: -18px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--c-accent);
+  opacity: 0;
+  transition: opacity var(--dur-med) var(--ease-out);
+}
+.rf-typing:focus-visible::after {
+  opacity: 0.6;
+}
+.rf-typing-text {
+  position: relative;
+  width: 100%;
+}
+.rf-char {
+  border-radius: 3px;
+  transition: color var(--dur-fast) linear;
+}
+.rf-char-pending {
+  color: var(--t-pending);
+}
+.rf-char-correct {
+  color: var(--t-correct);
+}
+.rf-char-wrong {
+  color: var(--t-wrong);
+  background: var(--t-wrong-bg);
+}
+.rf-char-corrected {
+  color: var(--t-correct);
+  text-decoration: underline dotted color-mix(in srgb, var(--t-wrong) 70%, transparent);
+  text-underline-offset: 6px;
+}
+.rf-char-ellipsis {
+  color: var(--c-text-dim);
+}
+.rf-char-space {
+  position: relative;
+}
+.rf-char-space.rf-char-wrong::before,
+.rf-char-space.rf-char-active.rf-char-pending::before {
+  content: '·';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -52%);
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+.rf-char-space.rf-char-wrong::before {
+  color: var(--t-wrong);
+}
+.rf-char-space.rf-char-active.rf-char-pending::before {
+  color: var(--c-accent);
+  opacity: 0.85;
+}
+
+/* The caret, with a gust behind it that grows with speed (--rf-speed, 0..1). */
+.rf-typing-caret {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--c-accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c-accent) 70%, transparent);
+  transition: transform var(--dur-fast) var(--ease-out);
+  pointer-events: none;
+  will-change: transform;
+}
+.rf-typing-caret::before {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 18%;
+  bottom: 18%;
+  width: calc(var(--rf-speed) * 120px);
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c-accent) 55%, transparent));
+  opacity: calc(0.25 + var(--rf-speed) * 0.6);
+  transition: width 240ms var(--ease-out), opacity 240ms var(--ease-out);
+}
+.rf-ghost-caret,
+.rf-flow-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--ghost);
+  opacity: 0.55;
+  box-shadow: 0 0 10px var(--ghost-soft);
+  transition: transform 120ms linear, left 120ms linear, top 120ms linear;
+  pointer-events: none;
+}
+.rf-typing-shake {
+  animation: rf-typing-shake 140ms ease-out;
+}
+@keyframes rf-typing-shake {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  55% { transform: translateX(3px); }
+  80% { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+
+.rf-typing-overlay {
+  position: absolute;
+  inset: -8px -12px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-2);
+  font-family: var(--f-ui);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--c-text);
+  background: color-mix(in srgb, var(--c-bg) 70%, transparent);
+  backdrop-filter: blur(3px);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.rf-typing-overlay:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
+}
+
+/* ---- Live readout: numbers set large, labels small after them ---- */
+.rf-stats {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 28px;
+  padding-bottom: 12px;
+}
+.rf-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.rf-stat b {
+  font-family: var(--f-stat);
+  font-stretch: var(--f-num-stretch);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text);
+}
+.rf-stat i {
+  font-style: normal;
+  font-size: 13px;
+  color: var(--c-text-muted);
+}
+.rf-stat-speed b {
+  font-size: 36px;
+  color: var(--c-accent);
+}
+.rf-stat-ghost b {
+  color: var(--ghost);
+}
+.rf-stat-progress {
+  margin-inline-start: auto;
+}
+.rf-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--p-periwinkle) 10%, transparent);
+}
+.rf-progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--c-accent);
+  transition: width 0.2s ease;
+}
+.rf-progress-ghost {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ghost);
+  transition: left 120ms linear;
+}
+
+/* ---- Hint line and key combination ---- */
+.rf-hintbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-height: 28px;
+  font-size: 14px;
+  color: var(--c-text-muted);
+}
+.rf-hintbar-state {
+  color: var(--c-text);
+  font-weight: 600;
+}
+.rf-hintbar-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.rf-hintbar-home-label {
+  white-space: nowrap;
+}
+.rf-hintbar-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.rf-hintbar-keys kbd {
+  min-width: 22px;
+  padding: 1px 5px;
+  font-family: var(--f-type);
+  font-size: 13px;
+  text-align: center;
+  color: var(--c-text);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+}
+.rf-hintbar-gap {
+  width: 10px;
+}
+.rf-combo-row {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+}
+
+/* ---- Keyboard area: takes the space that is left ---- */
+.rf-lower {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+}
+.rf-lower-kbd {
+  flex: 1 1 100%;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: clamp(220px, 44vh, 470px);
+}
+
+@media (max-height: 720px) {
+  .rf-train {
+    padding-top: 0;
+    gap: 10px;
+  }
+  .rf-stat-speed b {
+    font-size: 30px;
+  }
+  .rf-lower-kbd {
+    height: clamp(190px, 40vh, 300px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rf-typing-shake {
+    animation: none;
+  }
+  .rf-typing-caret,
+  .rf-typing-caret::before,
+  .rf-ghost-caret,
+  .rf-flow-ghost {
+    transition: none;
+  }
+  .rf-typing-caret::before {
+    display: none;
+  }
+}

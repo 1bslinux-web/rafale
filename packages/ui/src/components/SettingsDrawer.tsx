@@ -4,8 +4,8 @@
 import type { ErrorMode } from '@rafale/core';
 import { LOCALE_IDS, localeLabel } from '../i18n/i18n';
 import type { LocaleId, Translator } from '../i18n/i18n';
-import { SPEED_UNITS } from '../settings';
-import type { AppSettings, SpeedUnit } from '../settings';
+import { KEY_SOUND_PROFILES, SPEED_UNITS } from '../settings';
+import type { AppSettings, KeySoundProfile, SpeedUnit } from '../settings';
 import { speedUnitLabel } from '../utils/format';
 import { Dialog } from './ui/Dialog';
 import { Icon } from './ui/Icon';
@@ -70,6 +70,20 @@ export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSou
             <input type="checkbox" checked={settings.backspace} onChange={(e) => onChange({ backspace: e.target.checked })} />
             <span>{t('Allow backspace')}</span>
           </label>
+
+          <label className="rf-field rf-field-check">
+            <input type="checkbox" checked={settings.ghost} onChange={(e) => onChange({ ghost: e.target.checked })} />
+            <span>{t('Race the ghost of your best run')}</span>
+          </label>
+
+          <label className="rf-field rf-field-check">
+            <input
+              type="checkbox"
+              checked={settings.modePrefs.focusMode}
+              onChange={(e) => onChange({ modePrefs: { ...settings.modePrefs, focusMode: e.target.checked } })}
+            />
+            <span>{t('Dim the rail while typing')}</span>
+          </label>
         </section>
 
         <section className="rf-settings-group" aria-label={t('Sound')}>
@@ -90,6 +104,21 @@ export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSou
           <label className="rf-field rf-field-check">
             <input type="checkbox" checked={settings.keySounds} onChange={(e) => onChange({ keySounds: e.target.checked })} />
             <span>{t('Key sounds')}</span>
+          </label>
+
+          <label className="rf-field">
+            <span>{t('Key sound')}</span>
+            <select
+              value={settings.keySoundProfile}
+              disabled={!settings.keySounds}
+              onChange={(e) => onChange({ keySoundProfile: e.target.value as KeySoundProfile })}
+            >
+              {KEY_SOUND_PROFILES.map((p) => (
+                <option key={p} value={p}>
+                  {p === 'soft' ? t('Soft') : p === 'thock' ? t('Thock') : t('Clicky')}
+                </option>
+              ))}
+            </select>
           </label>
 
           <label className="rf-field rf-field-check">
@@ -120,6 +149,16 @@ export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSou
             />
             <span>{t('Finger zone colors')}</span>
           </label>
+
+          <label className="rf-field rf-field-check">
+            <input
+              type="checkbox"
+              checked={settings.survivalEffects}
+              onChange={(e) => onChange({ survivalEffects: e.target.checked })}
+            />
+            <span>{t('Speed effects in Survival')}</span>
+          </label>
+          <p className="rf-field-hint">{t('Streaks, blur and colour shifts that grow with your speed. Off when your system asks for less motion.')}</p>
         </section>
       </div>
     </Dialog>

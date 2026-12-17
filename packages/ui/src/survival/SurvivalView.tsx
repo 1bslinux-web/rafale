@@ -1,0 +1,415 @@
+// SurvivalView.tsx — "Buy time": the clock starts with six seconds, every clean word buys more,
+// every mistake costs a second. The words run past a fixed caret like a tape. The faster and
+// cleaner you type, the hotter the screen gets: streaks fly out of the tunnel, the edges blur,
+// the line grows and colours split. A mistake cools it down at once.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SurvivalEngine, analyzeKeystrokes } from '@rafale/core';
+import type { KeyInput, LogicalLayout, PersonalBest, SurvivalSnapshot } from '@rafale/core';
+import type { Translator } from '../i18n/i18n';
+import { useAutoPause } from '../hooks/useAutoPause';
+import { useResultShortcuts } from '../hooks/useResultShortcuts';
+import { useSmartTypingInput } from '../keyboards/useSmartTypingInput';
+import { keyVariantOf } from '../sound/typingSfx';
+import type { KeyVariant, TypingSfxKind } from '../sound/typingSfx';
+import { Button } from '../components/ui/Button';
+import { StumbleList } from '../components/StumbleList';
+import { formatClock, formatPercent } from '../utils/format';
+import { useReducedMotion } from '../utils/useReducedMotion';
+import { createWordPicker } from '../utils/words';
+import { WarpField } from './WarpField';
+
+export interface SurvivalLanguage {
+  id: string;
+  label: string;
+}
+
+export interface SurvivalFinishInfo {
+  previousBest?: PersonalBest;
+  isBest: boolean;
+}
+
+export interface SurvivalViewProps {
+  words: readonly string[];
+  layout: LogicalLayout;
+  t: Translator;
+  /** Speed effects (off as well when the system asks for reduced motion). */
+  effects: boolean;
+  /** Best score on this language before this round. */
+  best?: PersonalBest;
+  languages: readonly SurvivalLanguage[];
+  language: string;
+  onLanguageChange: (id: string) => void;
+  onSound?: (kind: TypingSfxKind, variant?: KeyVariant) => void;
+  /** Called once per round; returns the comparison with the previous best. */
+  onFinished?: (snapshot: SurvivalSnapshot) => SurvivalFinishInfo | void;
+  onFocusChange?: (focused: boolean) => void;
+  /** A dialog is open: pause and do not take focus. */
+  blocked?: boolean;
+  autoFocusOnMount?: boolean;
+}
+
+/** Characters kept on the tape before the caret, and after it. */
+const TAPE_BEFORE = 28;
+const TAPE_AFTER = 90;
+const LOW_TIME_MS = 3000;
+
+function seconds(ms: number): string {
+  return (Math.max(0, ms) / 1000).toFixed(1);
+}
+
+function signedSeconds(ms: number): string {
+  const v = (Math.abs(ms) / 1000).toFixed(1);
+  return ms >= 0 ? `+${v} s` : `\u2212${v} s`;
+}
+
+export function SurvivalView({
+  words,
+  layout,
+  t,
+  effects,
+  best,
+  languages,
+  language,
+  onLanguageChange,
+  onSound,
+  onFinished,
+  onFocusChange,
+  blocked = false,
+  autoFocusOnMount = true,
+}: SurvivalViewProps) {
+  const reduced = useReducedMotion();
+  const fx = effects && !reduced;
+  const [round, setRound] = useState(0);
+  const engine = useMemo(
+    () => new SurvivalEngine(createWordPicker(words)),
+    // A new round builds a new engine.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [words, round],
+  );
+  const [snap, setSnap] = useState<SurvivalSnapshot>(() => engine.snapshot());
+  const refresh = useCallback(() => setSnap(engine.snapshot()), [engine]);
+  useEffect(() => {
+    setSnap(engine.snapshot());
+  }, [engine]);
+
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const clockRef = useRef<HTMLElement | null>(null);
+  const heatRef = useRef(0);
+  const [hit, setHit] = useState(0);
+  const running = snap.status === 'running' && !snap.paused;
+
+  const focusRoot = useCallback(() => {
+    requestAnimationFrame(() => rootRef.current?.focus());
+  }, []);
+  useEffect(() => {
+    if (autoFocusOnMount && !blocked) focusRoot();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine]);
+
+  // ---- The frame loop: clock, heat and the end of the round ----
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!running) {
+      heatRef.current = 0;
+      root?.style.setProperty('--heat', '0');
+      root?.style.setProperty('--chroma', '0');
+      return;
+    }
+    let raf = 0;
+    let last = performance.now();
+    let shownHeat = -1;
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      engine.tick();
+      const s = engine.snapshot();
+      if (clockRef.current !== null) clockRef.current.textContent = seconds(s.remainingMs);
+      root?.classList.toggle('is-low', s.remainingMs < LOW_TIME_MS);
+      const target = fx ? s.momentum : 0;
+      const rate = target > heatRef.current ? 1.6 : 4;
+      heatRef.current += (target - heatRef.current) * Math.min(1, dt * rate);
+      const q = Math.round(heatRef.current * 50) / 50;
+      if (q !== shownHeat && root !== null) {
+        shownHeat = q;
+        root.style.setProperty('--heat', q.toFixed(2));
+        root.style.setProperty('--chroma', Math.max(0, (q - 0.45) / 0.55).toFixed(2));
+      }
+      if (s.status !== 'running') setSnap(s);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [running, engine, fx]);
+
+  // ---- Round over: record once ----
+  const [finish, setFinish] = useState<SurvivalFinishInfo | null>(null);
+  const finishedRound = useRef(-1);
+  const onFinishedRef = useRef(onFinished);
+  onFinishedRef.current = onFinished;
+  useEffect(() => {
+    if (snap.status !== 'over' || finishedRound.current === round) return;
+    finishedRound.current = round;
+    onSound?.('complete');
+    const info = snap.keystrokes.length > 0 ? onFinishedRef.current?.(snap) : undefined;
+    setFinish(info ?? { isBest: false });
+  }, [snap, round, onSound]);
+  const report = useMemo(
+    () => (snap.status === 'over' ? analyzeKeystrokes(snap.keystrokes) : null),
+    [snap.status, snap.keystrokes],
+  );
+
+  // ---- Pause: focus lost, window hidden or a dialog ----
+  const pause = useCallback(() => {
+    if (engine.state !== 'running') return;
+    engine.pause();
+    refresh();
+  }, [engine, refresh]);
+  useAutoPause({ active: running, blocked, onPause: pause });
+  useEffect(() => {
+    onFocusChange?.(snap.status === 'running' && !snap.paused);
+  }, [snap.status, snap.paused, onFocusChange]);
+  useEffect(() => () => onFocusChange?.(false), [onFocusChange]);
+
+  // ---- Keys ----
+  const lastEventId = useRef(0);
+  const handleInput = useCallback(
+    (input: KeyInput) => {
+      if (input.kind === 'backspace' || engine.state === 'over') return;
+      const ch = input.char ?? '';
+      if (ch.length !== 1) return;
+      const before = engine.snapshot();
+      if (before.paused) {
+        // The first key after a pause only resumes; it is not typed.
+        engine.resume();
+        refresh();
+        return;
+      }
+      const result = engine.pressChar(ch);
+      const after = engine.snapshot();
+      if (result === 'correct') onSound?.('key', keyVariantOf(ch));
+      else if (result === 'wrong') {
+        onSound?.('penalty');
+        heatRef.current *= 0.3;
+        setHit((h) => h + 1);
+      }
+      if (after.lastEvent !== null && after.lastEvent.id !== lastEventId.current) {
+        lastEventId.current = after.lastEvent.id;
+        if (after.lastEvent.kind === 'bonus') onSound?.('bonus');
+      }
+      setSnap(after);
+    },
+    [engine, onSound, refresh],
+  );
+  const smartInput = useSmartTypingInput({ layout, onKey: handleInput });
+
+  const restart = useCallback(() => {
+    smartInput.reset();
+    setFinish(null);
+    lastEventId.current = 0;
+    setRound((r) => r + 1);
+    focusRoot();
+  }, [smartInput, focusRoot]);
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (snap.status === 'over') return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (snap.status === 'running' && !snap.paused) pause();
+      return;
+    }
+    if (e.key === 'Tab') return;
+    smartInput.handleKeyDown(e);
+  };
+
+  // Shake class for 220 ms after a mistake.
+  const [shaking, setShaking] = useState(false);
+  useEffect(() => {
+    if (hit === 0) return;
+    setShaking(true);
+    const id = window.setTimeout(() => setShaking(false), 220);
+    return () => window.clearTimeout(id);
+  }, [hit]);
+
+  // ---- Tape ----
+  const start = Math.max(0, snap.position - TAPE_BEFORE);
+  const end = Math.min(snap.target.length, snap.position + TAPE_AFTER);
+  const wordStart = snap.target.lastIndexOf(' ', snap.position - 1) + 1;
+  const nextSpace = snap.target.indexOf(' ', snap.position);
+  const wordEnd = nextSpace < 0 ? snap.target.length : nextSpace;
+  const chars = [];
+  for (let i = start; i < end; i++) {
+    const ch = snap.target[i]!;
+    const cls = ['rf-surv-ch'];
+    if (i < snap.position) cls.push('is-done');
+    else if (i >= wordStart && i < wordEnd) cls.push('is-word');
+    chars.push(
+      <span key={i} className={cls.join(' ')} style={i === start ? { marginLeft: `${start}ch` } : undefined}>
+        {ch === ' ' ? '\u00a0' : ch}
+      </span>,
+    );
+  }
+
+  const ev = snap.status === 'running' ? snap.lastEvent : null;
+  const isBestRound = finish?.isBest === true && best !== undefined;
+
+  return (
+    <>
+      <header className="rf-context">
+        <h2 className="rf-context-title">{t('Survival')}</h2>
+        <select
+          className="rf-select"
+          aria-label={t('Practice language')}
+          value={language}
+          disabled={snap.status === 'running'}
+          onChange={(e) => onLanguageChange(e.target.value)}
+        >
+          {languages.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.label}
+            </option>
+          ))}
+        </select>
+        <span className="rf-spacer" />
+        {best?.score !== undefined && (
+          <span className="rf-context-note">
+            {t('Your best')} <b className="rf-num">{best.score}</b> {t('clean words')}
+          </span>
+        )}
+      </header>
+      <main className="rf-main rf-main-survival">
+        <div
+          ref={rootRef}
+          className={`rf-surv${shaking ? ' is-hit' : ''}${fx ? ' has-fx' : ''}`}
+          data-status={snap.paused ? 'paused' : snap.status}
+          tabIndex={0}
+          aria-label={t('Survival')}
+          onKeyDown={onKeyDown}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) pause();
+          }}
+          onMouseDown={(e) => {
+            if ((e.target as HTMLElement).closest('button, select, a') === null) focusRoot();
+          }}
+        >
+          {fx && <WarpField heatRef={heatRef} focusY={0.56} />}
+          {fx && <div className="rf-surv-blur" aria-hidden="true" />}
+          <div className="rf-surv-vignette" aria-hidden="true" />
+
+          {snap.status === 'over' ? (
+            <section className="rf-results rf-surv-results" aria-label={t('Round over')}>
+              <SurvivalResults
+                snap={snap}
+                t={t}
+                best={best}
+                isBest={isBestRound}
+                onRetry={restart}
+              />
+              {report !== null && <StumbleList report={report} layout={layout} t={t} />}
+            </section>
+          ) : (
+            <>
+              <div className="rf-surv-clock" aria-live="off">
+                <b ref={clockRef} className="rf-num">
+                  {seconds(snap.remainingMs)}
+                </b>
+                <i>s</i>
+                {ev !== null && (
+                  <span key={ev.id} className={`rf-surv-pop is-${ev.kind}`} aria-hidden="true">
+                    {signedSeconds(ev.deltaMs)}
+                  </span>
+                )}
+              </div>
+              <div className="rf-surv-meta">
+                <span>
+                  <b className="rf-num">{snap.cleanWords}</b> {t('clean words')}
+                </span>
+                <span>
+                  <b className="rf-num">{snap.streak}</b> {t('in a row')}
+                </span>
+                <span>
+                  {t('A clean word buys')} <b className="rf-num">{seconds(snap.currentBonusMs)} s</b>
+                </span>
+              </div>
+              <div className="rf-surv-strip" aria-label={t('Words')}>
+                <div className="rf-surv-tape" style={{ transform: `translateX(-${snap.position}ch)` }}>
+                  {chars}
+                </div>
+                <span className="rf-surv-caret" aria-hidden="true" />
+              </div>
+              {snap.status === 'idle' && (
+                <div className="rf-surv-intro">
+                  <p>
+                    {t('You start with 6 seconds. Every word typed without a mistake buys more time; every mistake costs a second.')}
+                  </p>
+                  <p className="rf-surv-intro-go">{t('Type the first word to start')}</p>
+                </div>
+              )}
+              {snap.paused && (
+                <button type="button" className="rf-surv-paused" onClick={() => { engine.resume(); refresh(); focusRoot(); }}>
+                  {t('Paused. Press any key to continue')}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </main>
+    </>
+  );
+}
+
+interface SurvivalResultsProps {
+  snap: SurvivalSnapshot;
+  t: Translator;
+  best: PersonalBest | undefined;
+  isBest: boolean;
+  onRetry: () => void;
+}
+
+function SurvivalResults({ snap, t, best, isBest, onRetry }: SurvivalResultsProps) {
+  const primaryRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    primaryRef.current?.focus();
+  }, []);
+  useResultShortcuts({ onRetry, onNext: onRetry });
+  let bestLine: string | null = null;
+  if (isBest) bestLine = t('New personal best');
+  else if (best?.score !== undefined) bestLine = `${t('Your best')} ${best.score} ${t('clean words')}`;
+  return (
+    <div className="rf-results-main">
+      <div className="rf-results-verdict">
+        <h2 className="rf-results-title">{t('Time is up')}</h2>
+        <p className="rf-results-hint">
+          {t('You kept the clock running for')} {formatClock(snap.elapsedMs)}
+        </p>
+      </div>
+      <div className="rf-results-hero">
+        <b className="rf-results-speed">{snap.cleanWords}</b>
+        <span className="rf-results-unit">{t('clean words')}</span>
+        {bestLine !== null && <em className={`rf-results-best${isBest ? ' is-new' : ''}`}>{bestLine}</em>}
+      </div>
+      <dl className="rf-results-facts">
+        <div>
+          <dt>{t('Speed')}</dt>
+          <dd>{Math.round(snap.wpm)} wpm</dd>
+        </div>
+        <div>
+          <dt>{t('Accuracy')}</dt>
+          <dd>{formatPercent(snap.accuracy)}%</dd>
+        </div>
+        <div>
+          <dt>{t('Longest run')}</dt>
+          <dd>{snap.bestStreak}</dd>
+        </div>
+        <div>
+          <dt>{t('Errors')}</dt>
+          <dd>{snap.errors}</dd>
+        </div>
+      </dl>
+      <div className="rf-results-actions">
+        <Button ref={primaryRef} variant="primary" onClick={onRetry} kbd="Enter">
+          {t('Play again')}
+        </Button>
+      </div>
+    </div>
+  );
+}

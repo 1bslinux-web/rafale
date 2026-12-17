@@ -1,11 +1,13 @@
-// PracticeResults.tsx — test result screen with consistency chart and retry / new test.
-// Kbd hints and Enter (new test) / R (retry) / Esc (close) shortcuts.
+// PracticeResults.tsx — test result screen: the speed set large, the comparison with your best,
+// the facts, the speed over the test and where you slowed down.
+// Enter (new test) / R (retry) / Esc (close) shortcuts.
 import { useEffect, useRef } from 'react';
-import type { PracticeSnapshot } from '@rafale/core';
+import type { LogicalLayout, PersonalBest, PracticeSnapshot, StumbleReport } from '@rafale/core';
 import { ConsistencyChart } from './ConsistencyChart';
 import { identityTranslator, type Translator } from '../i18n/i18n';
 import { useResultShortcuts } from '../hooks/useResultShortcuts';
 import { Button } from '../components/ui/Button';
+import { StumbleList } from '../components/StumbleList';
 
 export interface PracticeResultsProps {
   snapshot: PracticeSnapshot;
@@ -14,9 +16,23 @@ export interface PracticeResultsProps {
   /** Esc or close: defaults to onRetry. */
   onClose?: () => void;
   t?: Translator;
+  report?: StumbleReport;
+  layout?: LogicalLayout;
+  previousBest?: PersonalBest;
+  isBest?: boolean;
 }
 
-export function PracticeResults({ snapshot, onRetry, onNext, onClose, t = identityTranslator }: PracticeResultsProps) {
+export function PracticeResults({
+  snapshot,
+  onRetry,
+  onNext,
+  onClose,
+  t = identityTranslator,
+  report,
+  layout,
+  previousBest,
+  isBest = false,
+}: PracticeResultsProps) {
   const { stats, quote, code } = snapshot;
   const seconds = (stats.elapsedMs / 1000).toFixed(1);
   const primaryRef = useRef<HTMLButtonElement | null>(null);
@@ -25,53 +41,62 @@ export function PracticeResults({ snapshot, onRetry, onNext, onClose, t = identi
   }, []);
   useResultShortcuts({ onRetry, onNext, onClose });
 
+  let bestLine: string | null = null;
+  if (isBest && previousBest !== undefined) bestLine = t('New personal best');
+  else if (previousBest !== undefined) bestLine = `${t('Your best')} ${Math.round(previousBest.wpm)} wpm`;
+
   return (
     <section className="rf-flow-results" aria-label={t('Test results')}>
-      <div className="rf-flow-results-badge">{t('Test complete')}</div>
-      <div className="rf-flow-results-hero">
-        <span>WPM</span>
-        <b>{Math.round(stats.wpm)}</b>
+      <div className="rf-flow-results-main">
+        <div className="rf-results-hero">
+          <b className="rf-results-speed">{Math.round(stats.wpm)}</b>
+          <span className="rf-results-unit">wpm</span>
+          {bestLine !== null && <em className={`rf-results-best${isBest ? ' is-new' : ''}`}>{bestLine}</em>}
+        </div>
+        <dl className="rf-results-facts">
+          <div>
+            <dt>{t('Accuracy')}</dt>
+            <dd>{stats.accuracy.toFixed(1)}%</dd>
+          </div>
+          <div>
+            <dt>{t('Raw WPM')}</dt>
+            <dd>{Math.round(stats.rawWpm)}</dd>
+          </div>
+          <div>
+            <dt>{t('Consistency')}</dt>
+            <dd>{Math.round(stats.consistency)}%</dd>
+          </div>
+          <div>
+            <dt>{t('Time')}</dt>
+            <dd>{seconds} s</dd>
+          </div>
+          <div>
+            <dt>{t('Correct')}</dt>
+            <dd>{stats.correctChars}</dd>
+          </div>
+          <div>
+            <dt>{t('Errors')}</dt>
+            <dd>{stats.wrongChars}</dd>
+          </div>
+        </dl>
+        <ConsistencyChart samples={snapshot.samples} />
+        {quote !== undefined && (
+          <blockquote className="rf-flow-quote">
+            {quote.text}
+            <cite>{quote.source}</cite>
+          </blockquote>
+        )}
+        {code !== undefined && <div className="rf-flow-result-code-title">{code.title}</div>}
+        <div className="rf-flow-results-actions">
+          <Button onClick={onRetry} kbd="R">
+            {t('Try again')}
+          </Button>
+          <Button ref={primaryRef} variant="primary" onClick={onNext} kbd="Enter">
+            {t('New test')}
+          </Button>
+        </div>
       </div>
-      <div className="rf-flow-results-grid">
-        <div>
-          <span>{t('Accuracy')}</span>
-          <b>{stats.accuracy.toFixed(1)}%</b>
-        </div>
-        <div>
-          <span>{t('Raw WPM')}</span>
-          <b>{Math.round(stats.rawWpm)}</b>
-        </div>
-        <div>
-          <span>{t('Consistency')}</span>
-          <b>{Math.round(stats.consistency)}%</b>
-        </div>
-        <div>
-          <span>{t('Time')}</span>
-          <b>{seconds}s</b>
-        </div>
-        <div>
-          <span>{t('Characters')}</span>
-          <b>
-            {stats.correctChars}/{stats.wrongChars}/{stats.typedChars}
-          </b>
-        </div>
-      </div>
-      <ConsistencyChart samples={snapshot.samples} />
-      {quote !== undefined && (
-        <blockquote className="rf-flow-quote">
-          &ldquo;{quote.text}&rdquo;
-          <cite>— {quote.source}</cite>
-        </blockquote>
-      )}
-      {code !== undefined && <div className="rf-flow-result-code-title">{code.title}</div>}
-      <div className="rf-flow-results-actions">
-        <Button onClick={onRetry} kbd="R">
-          {t('Try again')}
-        </Button>
-        <Button ref={primaryRef} variant="primary" onClick={onNext} kbd="Enter">
-          {t('New test')}
-        </Button>
-      </div>
+      {report !== undefined && layout !== undefined && <StumbleList report={report} layout={layout} t={t} />}
     </section>
   );
 }

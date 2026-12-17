@@ -73,15 +73,15 @@
   /* "Ultraviolet": Periwinkle, Hyper Magenta, Ultrasonic Blue, Velvet Purple and Black,
    * with nearby tones. Status colours (correct, wrong, warning) stay green, rose and amber
    * for meaning, softened to sit with the palette. */
-  /* Kaynak palet */
+  /* Source palette */
   --p-periwinkle: #E3D9FC;
   --p-magenta: #BF40FA;
   --p-ultra: #4928C2;
   --p-velvet: #5B2A62;
   --p-black: #040607;
   /* Surfaces and text (purple-tinted black layers) */
-  --c-bg: #08070E;
-  --c-bg-2: #0D0B16;
+  --c-bg: #040607;
+  --c-bg-2: #0A0911;
   --c-surface: #13101F;
   --c-surface-2: #1B1630;
   --c-surface-hover: #251E40;
@@ -106,7 +106,15 @@
   /* Mode identity: each mode's accent colour (applied through .rf-app[data-mode]) */
   --mode-training: #BF40FA;
   --mode-flow: #8B6DFF;
+  --mode-survival: #FF7A59;
+  --mode-zen: #B9A8FF;
   --mode-arcade: #FF5CCB;
+  /* The ghost of your best run: amber, used for nothing else */
+  --ghost: #F59E0B;
+  --ghost-soft: rgba(245, 158, 11, 0.16);
+  /* The rail: Velvet Purple mixed into Night */
+  --rail-bg: #0B0811;
+  --rail-line: rgba(91, 42, 98, 0.55);
   /* App background: blurred light spots from the palette (Ultrasonic Blue, Hyper Magenta, Velvet) */
   --app-glow-a: rgba(73, 40, 194, 0.30);
   --app-glow-b: rgba(191, 64, 250, 0.14);
@@ -158,13 +166,15 @@
   --h3: #C6A3EC;
   --h4: #E08AC4;
   --h5: #9A7BE0;
-  /* Tipografi */
-  --f-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --f-type: 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Code', ui-monospace, monospace;
-  --f-stat: 'Inter', system-ui, sans-serif;
+  /* Type: Bahnschrift (DIN, ships with Windows) for the interface and numbers, JetBrains Mono
+   * for typed text. Inter is the bundled fallback where Bahnschrift is missing. */
+  --f-ui: 'Bahnschrift', 'Inter', system-ui, 'Segoe UI', sans-serif;
+  --f-type: 'JetBrains Mono', 'Cascadia Mono', ui-monospace, monospace;
+  --f-stat: 'Bahnschrift', 'Inter', system-ui, sans-serif;
+  --f-num-stretch: 87.5%;
   --fs-ui: 14px;
   --fs-stat: 15px;
-  --fs-type-base: 34px;
+  --fs-type-base: 32px;
   /* Type scale (unitless use; the older em-based sizes are kept too) */
   --fs-2xs: 0.68rem;
   --fs-xs: 0.75rem;
@@ -185,7 +195,7 @@
   --sp-3: 20px;
   --sp-4: 32px;
   --sp-5: 48px;
-  /* Hareket */
+  /* Motion */
   --dur-fast: 80ms;
   --dur-med: 160ms;
   --dur-slow: 280ms;
@@ -211,7 +221,10 @@
 /* Mode identity: the accent changes with the mode; derived tokens are recomputed on the same element. */
 .rf-app[data-mode='training'] { --c-accent: var(--mode-training); }
 .rf-app[data-mode='flow'] { --c-accent: var(--mode-flow); }
+.rf-app[data-mode='survival'] { --c-accent: var(--mode-survival); }
+.rf-app[data-mode='zen'] { --c-accent: var(--mode-zen); }
 .rf-app[data-mode='arcade'] { --c-accent: var(--mode-arcade); }
+.rf-app[data-mode='progress'] { --c-accent: var(--mode-training); }
 .rf-app {
   --c-accent-soft: color-mix(in srgb, var(--c-accent) 16%, transparent);
   --glow-accent: color-mix(in srgb, var(--c-accent) 38%, transparent);

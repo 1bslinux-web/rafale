@@ -1,0 +1,132 @@
+/* keyboard-picker.css — the keyboard layout picker dialog. */
+.rf-kpicker-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-3);
+  background: var(--c-overlay-backdrop);
+  backdrop-filter: blur(4px);
+}
+.rf-kpicker {
+  width: min(1040px, 96vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+}
+.rf-kpicker-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--c-border);
+}
+.rf-kpicker-head h2 { margin: 0; font-size: 1.05em; }
+.rf-kpicker-steps {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  font-size: 0.78em;
+  color: var(--c-text-muted);
+}
+.rf-kpicker-steps span {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+.rf-kpicker-steps span.active {
+  color: var(--c-accent);
+  border-color: color-mix(in srgb, var(--c-accent) 45%, transparent);
+  background: var(--c-accent-soft);
+}
+.rf-kpicker-body {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  overflow: auto;
+}
+.rf-kpicker-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.rf-kpicker-search {
+  font: inherit;
+  color: var(--c-text);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  padding: 7px 10px;
+  outline: none;
+}
+.rf-kpicker-search:focus { border-color: var(--c-accent); }
+.rf-kpicker-list { display: flex; flex-direction: column; gap: 4px; }
+.rf-kpicker-item {
+  text-align: left;
+  font: inherit;
+  color: var(--c-text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.rf-kpicker-item:hover { background: var(--c-surface-2); }
+.rf-kpicker-item.active {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+}
+.rf-kpicker-options { display: flex; flex-direction: column; gap: var(--sp-2); }
+.rf-kpicker-actions {
+  display: flex;
+  gap: var(--sp-1);
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: var(--sp-2);
+}
+.rf-kpicker-msg { margin: 0; font-size: 0.82em; color: var(--c-text-muted); }
+.rf-linkbtn {
+  align-self: flex-start;
+  font: inherit;
+  font-size: 0.82em;
+  color: var(--c-text-muted);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.rf-linkbtn:hover { color: var(--c-text); }
+.rf-kpicker-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  min-width: 0;
+  justify-content: center;
+}
+.rf-kpicker-preview-label { font-weight: 600; }
+.rf-kpicker-preview-meta { color: var(--c-text-muted); font-size: 0.82em; text-align: center; }
+.rf-head-kbd {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rf-combo-row {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+}
+

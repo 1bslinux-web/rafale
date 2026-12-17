@@ -1,0 +1,204 @@
+/* copydesk.css — the copy desk dialog: the raw text, the cleaned preview, the report and the
+ * texts kept for later. */
+
+.rf-desk {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(1000px, 94vw);
+  max-height: min(760px, 92vh);
+  padding: 18px 24px 20px;
+  overflow-y: auto;
+  background: var(--c-bg-2);
+  border: 1px solid var(--rail-line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-2);
+}
+.rf-desk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rf-desk-head h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+}
+.rf-desk-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px;
+}
+.rf-desk-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.rf-desk-label {
+  font-size: 13px;
+  color: var(--c-text-muted);
+}
+.rf-desk-raw,
+.rf-desk-preview {
+  box-sizing: border-box;
+  height: clamp(180px, 34vh, 300px);
+  margin: 0;
+  padding: 12px 14px;
+  font-family: var(--f-type);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--c-text);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+}
+.rf-desk-raw {
+  resize: none;
+}
+.rf-desk-raw:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
+}
+.rf-desk-preview {
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: color-mix(in srgb, var(--c-accent) 5%, var(--c-bg));
+}
+.rf-desk-preview.is-code {
+  white-space: pre;
+}
+.rf-desk-placeholder {
+  color: var(--c-text-dim);
+}
+.rf-desk-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+.rf-desk-report {
+  margin: 0;
+  font-size: 13px;
+  color: var(--c-text-muted);
+}
+.rf-desk-warn {
+  margin: 0;
+  font-size: 13px;
+  color: var(--c-text-muted);
+}
+.rf-desk-chars {
+  font-family: var(--f-type);
+  color: var(--c-err);
+}
+.rf-desk-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding-top: 4px;
+}
+.rf-desk-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--c-text-muted);
+}
+.rf-desk-title input {
+  width: 220px;
+  min-height: 34px;
+  padding: 6px 10px;
+  font: inherit;
+  color: var(--c-text);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+}
+.rf-desk-title input:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
+}
+.rf-desk-saved {
+  padding-top: 14px;
+  border-top: 1px solid var(--c-border);
+}
+.rf-desk-saved h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.rf-desk-saved ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rf-desk-saved li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.rf-desk-saved-open {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 6px 8px;
+  font: inherit;
+  text-align: start;
+  color: var(--c-text);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.rf-desk-saved-open b {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rf-desk-saved-open span {
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+.rf-desk-saved-open:hover {
+  background: var(--c-surface);
+}
+.rf-desk-saved-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  color: var(--c-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.rf-desk-saved-remove:hover {
+  color: var(--c-err);
+  background: var(--c-surface);
+}
+.rf-desk-saved-open:focus-visible,
+.rf-desk-saved-remove:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
+}
+
+@media (max-width: 1100px) {
+  .rf-desk-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rf-desk-raw,
+  .rf-desk-preview {
+    height: clamp(120px, 22vh, 200px);
+  }
+}

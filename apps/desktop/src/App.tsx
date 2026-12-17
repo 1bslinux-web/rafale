@@ -1,59 +1,65 @@
-// App.tsx — composition root: settings, translations, sounds, the keyboard engine, the
-// generated curriculum and the three modes (training, flow, arcade).
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { rateLesson } from '@rafale/core';
-import type { PressOutcome } from '@rafale/core';
+// App.tsx — composition root: settings, translations, sounds, the keyboard engine, the history,
+// the side rail with the five modes and Progress, the copy desk (dropped or pasted text) and the
+// dialogs. Each mode renders its own context bar and stage.
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ComboHint,
+  CopyDesk,
   FirstRunCard,
-  HintBar,
   Icon,
   KeyboardPicker,
-  LessonPicker,
-  ResultsPanel,
+  Rail,
   SettingsDrawer,
-  SmartKeyboard,
-  StatsBar,
-  TypingArea,
   applyTheme,
-  comboHighlightKeys,
   createTypingSfx,
-  findCourse,
-  findLesson,
-  keyboardShortLabel,
+  keyboardCode,
   msg,
-  nextLessonRef,
-  resolveLessonRef,
-  tipsForKeys,
   translatorFor,
-  useAutoPause,
   useKeyboardEngine,
-  useLessonSession,
   useSettings,
-  useSmartTypingInput,
 } from '@rafale/ui';
-import type { KeyboardSelection, LessonRef, ModeId, ModePrefs, TypingSfx, TypingSfxKind } from '@rafale/ui';
+import type {
+  CopyDeskSource,
+  CopyDeskTarget,
+  KeyboardSelection,
+  KeyVariant,
+  LessonRef,
+  ModeId,
+  ModePrefs,
+  RailItem,
+  TypingSfx,
+  TypingSfxKind,
+} from '@rafale/ui';
 import { curriculumFor } from './curriculum-data';
 import { keyboardLayouts } from './keyboard-data';
 import { ErrorBoundary } from './ErrorBoundary';
+import { TrainingMode } from './modes/TrainingMode';
+import type { CustomLesson } from './modes/TrainingMode';
+import { readDroppedText } from './modes/dropText';
 
-// Flow and Arcade live in their own chunks, loaded on first use.
+// The other modes live in their own chunks, loaded on first use.
 const FlowMode = lazy(() => import('./modes/FlowMode').then((m) => ({ default: m.FlowMode })));
+const SurvivalMode = lazy(() => import('./modes/SurvivalMode').then((m) => ({ default: m.SurvivalMode })));
+const ZenMode = lazy(() => import('./modes/ZenMode').then((m) => ({ default: m.ZenMode })));
 const ArcadeMode = lazy(() => import('./modes/ArcadeMode').then((m) => ({ default: m.ArcadeMode })));
+const ProgressMode = lazy(() => import('./modes/ProgressMode').then((m) => ({ default: m.ProgressMode })));
 
-const MODE_TABS: ReadonlyArray<{ id: ModeId; label: string; color: string }> = [
-  { id: 'training', label: msg('Training'), color: 'var(--mode-training)' },
-  { id: 'flow', label: msg('Flow'), color: 'var(--mode-flow)' },
-  { id: 'arcade', label: msg('Arcade'), color: 'var(--mode-arcade)' },
+type Screen = ModeId | 'progress';
+
+const MODE_ITEMS: readonly RailItem<Screen>[] = [
+  { id: 'training', label: msg('Training'), icon: 'target', color: 'var(--mode-training)' },
+  { id: 'flow', label: msg('Flow'), icon: 'flow', color: 'var(--mode-flow)' },
+  { id: 'survival', label: msg('Survival'), icon: 'stopwatch', color: 'var(--mode-survival)' },
+  { id: 'zen', label: msg('Zen'), icon: 'zen', color: 'var(--mode-zen)' },
+  { id: 'arcade', label: msg('Arcade'), icon: 'ship', color: 'var(--mode-arcade)' },
 ];
-
-const HOME_ROW_CODES = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'] as const;
+const EXTRA_ITEMS: readonly RailItem<Screen>[] = [
+  { id: 'progress', label: msg('Progress'), icon: 'chart', color: 'var(--mode-training)' },
+];
 
 /** Logo: a keycap with a lightning bolt, in the brand gradient. */
 function LogoMark() {
   return (
-    <svg className="rf-logo-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+    <svg className="rf-logo-mark" viewBox="0 0 32 32" role="img" aria-label="Rafale" focusable="false">
       <defs>
         <linearGradient id="rf-logo-grad" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#E3D9FC" />
@@ -67,33 +73,11 @@ function LogoMark() {
   );
 }
 
-/** Measures the active tab and exposes its position to the sliding indicator. */
-function useTabIndicator(activeKey: string, labelKey: string) {
-  const navRef = useRef<HTMLElement | null>(null);
-  const [style, setStyle] = useState<CSSProperties>({});
-  const [ready, setReady] = useState(false);
-  useLayoutEffect(() => {
-    const nav = navRef.current;
-    if (nav === null) return;
-    const measure = () => {
-      const active = nav.querySelector<HTMLElement>('[aria-selected="true"]');
-      if (active === null || active.offsetWidth === 0) return;
-      setStyle({ ['--ind-x' as string]: `${active.offsetLeft}px`, ['--ind-w' as string]: `${active.offsetWidth}px` });
-      setReady(true);
-    };
-    measure();
-    let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(measure);
-      ro.observe(nav);
-    }
-    window.addEventListener('resize', measure);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [activeKey, labelKey]);
-  return { navRef, style, ready };
+/** Is the event target a place where pasting means editing text? */
+function isEditable(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  if (el === null) return false;
+  return el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT';
 }
 
 export function App() {
@@ -111,211 +95,146 @@ export function App() {
     selection: settings.keyboard,
     onChange: (next: KeyboardSelection) => updateSettings({ keyboard: next }),
   });
+  const curriculum = useMemo(() => curriculumFor(keyboard.layout), [keyboard.layout]);
+
+  // ---- Dialogs ----
   const [keyboardPickerOpen, setKeyboardPickerOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [onboardingHidden, setOnboardingHidden] = useState(false);
-  // The first-run card can be dismissed for good (setting) or just for this session.
-  const onboardingOpen = !settings.onboardingDismissed && !onboardingHidden && !drawerOpen && !keyboardPickerOpen;
-  // While a dialog or card is open, typing areas must not steal focus.
-  const modalBlocking = drawerOpen || keyboardPickerOpen || onboardingOpen;
-  const homeChars = useMemo(
-    () => HOME_ROW_CODES.map((code) => keyboard.layout.keys[code]?.normal ?? ''),
-    [keyboard.layout],
-  );
-
-  // ---- Curriculum and lesson selection (remembered in settings) ----
-  const curriculum = useMemo(() => curriculumFor(keyboard.layout), [keyboard.layout]);
-  const selection = resolveLessonRef(
-    curriculum,
-    settings.modePrefs.lastCourseId,
-    settings.modePrefs.lastLessonId,
-  );
-  const course = selection !== null ? findCourse(curriculum, selection.courseId) : undefined;
-  const lesson = selection !== null ? findLesson(course, selection.lessonId) : undefined;
-
-  const selectLesson = useCallback(
-    (ref: LessonRef) => {
-      updateSettings({
-        modePrefs: { ...settings.modePrefs, lastCourseId: ref.courseId, lastLessonId: ref.lessonId },
-      });
-    },
-    [settings.modePrefs, updateSettings],
-  );
+  const [desk, setDesk] = useState<{ open: boolean; source: CopyDeskSource | null }>({ open: false, source: null });
+  const onboardingOpen =
+    !settings.onboardingDismissed && !onboardingHidden && !drawerOpen && !keyboardPickerOpen && !desk.open;
+  const dialogOpen = drawerOpen || keyboardPickerOpen || desk.open;
+  const modalBlocking = dialogOpen || onboardingOpen;
 
   // ---- Sounds: synthesized on demand, nothing to preload ----
   const sfxRef = useRef<TypingSfx | null>(null);
-  if (sfxRef.current === null) sfxRef.current = createTypingSfx({ volume: settings.volume, muted: settings.muted });
+  if (sfxRef.current === null) {
+    sfxRef.current = createTypingSfx({ volume: settings.volume, muted: settings.muted, profile: settings.keySoundProfile });
+  }
   useEffect(() => {
     sfxRef.current?.setVolume(settings.volume);
     sfxRef.current?.setMuted(settings.muted);
-  }, [settings.volume, settings.muted]);
+    sfxRef.current?.setProfile(settings.keySoundProfile);
+  }, [settings.volume, settings.muted, settings.keySoundProfile]);
   useEffect(() => () => sfxRef.current?.dispose(), []);
   const keySoundsRef = useRef(settings.keySounds);
   keySoundsRef.current = settings.keySounds;
-  const playSound = useCallback((kind: TypingSfxKind) => {
+  const playSound = useCallback((kind: TypingSfxKind, variant?: KeyVariant) => {
     if (kind === 'key' && !keySoundsRef.current) return;
-    sfxRef.current?.play(kind);
+    sfxRef.current?.play(kind, variant);
   }, []);
   const toggleMute = useCallback(() => updateSettings({ muted: !settings.muted }), [settings.muted, updateSettings]);
 
-  // ---- Modes ----
+  // ---- Screens ----
   const activeMode = settings.modePrefs.activeMode;
-  const tabs = useTabIndicator(activeMode, settings.locale);
-  const [flowFocus, setFlowFocus] = useState(false);
-  // When the mode is switched from the tab bar with arrow keys, the new mode must not take focus.
+  const [showProgress, setShowProgress] = useState(false);
+  const screen: Screen = showProgress ? 'progress' : activeMode;
+  const [focus, setFocus] = useState(false);
+  // A mode reached with the arrow keys must not take the focus away from the rail.
   const autoFocusModeOnMount = useRef(true);
   const updateModePrefs = useCallback(
     (patch: Partial<ModePrefs>) => updateSettings({ modePrefs: { ...settings.modePrefs, ...patch } }),
     [settings.modePrefs, updateSettings],
   );
-  const changeMode = useCallback(
-    (mode: ModeId) => {
-      setFlowFocus(false);
-      updateSettings({ modePrefs: { ...settings.modePrefs, activeMode: mode } });
+  const select = useCallback(
+    (next: Screen, byKeyboard = false) => {
+      autoFocusModeOnMount.current = !byKeyboard;
+      setFocus(false);
+      if (next === 'progress') {
+        setShowProgress(true);
+        return;
+      }
+      setShowProgress(false);
+      if (next !== activeMode) updateSettings({ modePrefs: { ...settings.modePrefs, activeMode: next } });
     },
-    [settings.modePrefs, updateSettings],
+    [activeMode, settings.modePrefs, updateSettings],
+  );
+  const selectLesson = useCallback(
+    (ref: LessonRef) => updateModePrefs({ lastCourseId: ref.courseId, lastLessonId: ref.lessonId }),
+    [updateModePrefs],
   );
 
-  const handleModeKeys = useCallback(
-    (e: ReactKeyboardEvent<HTMLElement>) => {
-      const i = MODE_TABS.findIndex((m) => m.id === activeMode);
-      if (i < 0) return;
-      let next = -1;
-      if (e.key === 'ArrowRight') next = (i + 1) % MODE_TABS.length;
-      else if (e.key === 'ArrowLeft') next = (i - 1 + MODE_TABS.length) % MODE_TABS.length;
-      else if (e.key === 'Home') next = 0;
-      else if (e.key === 'End') next = MODE_TABS.length - 1;
-      if (next < 0) return;
+  // ---- Your own text: one per mode that can take it ----
+  const [custom, setCustom] = useState<{ target: CopyDeskTarget; lesson: CustomLesson } | null>(null);
+  const customFor = (target: CopyDeskTarget) => (custom !== null && custom.target === target ? custom.lesson : null);
+  const clearCustom = useCallback(() => setCustom(null), []);
+  const openText = useCallback(
+    (target: CopyDeskTarget, text: CustomLesson) => {
+      setCustom({ target, lesson: text });
+      setDesk({ open: false, source: null });
+      select(target);
+    },
+    [select],
+  );
+
+  // Files dropped on the window and text pasted outside a field open the copy desk.
+  const [dragging, setDragging] = useState(false);
+  const [dropError, setDropError] = useState<string | null>(null);
+  useEffect(() => {
+    let depth = 0;
+    const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
+    const enter = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
       e.preventDefault();
-      const target = MODE_TABS[next]!;
-      autoFocusModeOnMount.current = false;
-      changeMode(target.id);
-      // Keep focus on the tab bar once the new mode has mounted.
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => document.getElementById(`rf-mode-${target.id}`)?.focus());
-      });
-    },
-    [activeMode, changeMode],
-  );
-
-  // ---- Lesson session ----
-  const text = lesson?.text ?? '';
-  const onFeedback = useCallback(
-    (event: PressOutcome | 'finished') => {
-      if (event === 'correct') playSound('key');
-      else if (event === 'wrong') playSound('error');
-      else if (event === 'finished') playSound('complete');
-    },
-    [playSound],
-  );
-  const session = useLessonSession({
-    text,
-    errorMode: settings.errorMode,
-    allowBackspace: settings.backspace,
-    onFeedback,
-  });
-  const rating = course !== undefined ? rateLesson(session.stats, course.goals) : null;
-
-  // Auto-pause while a dialog is open, when the window loses focus or the app is hidden.
-  useAutoPause({
-    active: activeMode === 'training' && session.state === 'active',
-    blocked: modalBlocking,
-    onPause: session.pause,
-  });
-  // Leaving the training mode pauses the lesson; it resumes where it stopped.
-  useEffect(() => {
-    if (activeMode !== 'training' && session.state === 'active') session.pause();
-  }, [activeMode, session.state, session.pause]);
-
-  // Screen readers only hear state changes, never every key.
-  const [announcement, setAnnouncement] = useState('');
-  const prevSessionState = useRef(session.state);
-  useEffect(() => {
-    const prev = prevSessionState.current;
-    if (prev !== session.state) {
-      if (session.state === 'active' && prev === 'idle') setAnnouncement(t('Lesson started'));
-      else if (session.state === 'active' && prev === 'paused') setAnnouncement(t('Resumed'));
-      else if (session.state === 'paused') setAnnouncement(t('Paused'));
-      else if (session.state === 'finished') setAnnouncement(t('Lesson finished'));
-      prevSessionState.current = session.state;
-    }
-  }, [session.state, t]);
-
-  // ---- Layout-aware input (physical key → selected layout, dead keys) ----
-  const smartInput = useSmartTypingInput({ layout: keyboard.layout, onKey: session.press });
-  const resetSmartInput = smartInput.reset;
-  useEffect(() => {
-    resetSmartInput();
-  }, [text, resetSmartInput]);
-
-  // Physical keys held down → key press animation on the on-screen keyboard.
-  const [pressedKeys, setPressedKeys] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (e.repeat) return;
-      setPressedKeys((prev) => {
-        if (prev.has(e.code)) return prev;
-        const next = new Set(prev);
-        next.add(e.code);
-        return next;
+      depth++;
+      setDragging(true);
+    };
+    const over = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer !== null) e.dataTransfer.dropEffect = 'copy';
+    };
+    const leave = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setDragging(false);
+    };
+    const drop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      depth = 0;
+      setDragging(false);
+      const file = e.dataTransfer?.files?.[0];
+      if (file === undefined) return;
+      void readDroppedText(file).then((result) => {
+        if (result.ok) {
+          setDropError(null);
+          setDesk({ open: true, source: { text: result.text, fileName: file.name } });
+        } else setDropError(result.reason);
       });
     };
-    const up = (e: KeyboardEvent) => {
-      setPressedKeys((prev) => {
-        if (!prev.has(e.code)) return prev;
-        const next = new Set(prev);
-        next.delete(e.code);
-        return next;
-      });
+    const paste = (e: ClipboardEvent) => {
+      if (isEditable(e.target) || document.querySelector('.rf-dialog-overlay') !== null) return;
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      if (text.trim().length < 3) return;
+      e.preventDefault();
+      setDesk({ open: true, source: { text } });
     };
-    const clear = () => setPressedKeys(new Set());
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    window.addEventListener('blur', clear);
+    window.addEventListener('dragenter', enter);
+    window.addEventListener('dragover', over);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('drop', drop);
+    window.addEventListener('paste', paste);
     return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-      window.removeEventListener('blur', clear);
+      window.removeEventListener('dragenter', enter);
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('drop', drop);
+      window.removeEventListener('paste', paste);
     };
   }, []);
-
-  // ---- Target key highlight and finger hints ----
-  const combo = keyboard.comboFor(session.expectedChar);
-  let activeStep = 0;
-  if (smartInput.pendingDead !== null && combo !== null && combo.length > 1) {
-    const first = combo[0];
-    if (first !== undefined && 'dead' in first && first.dead === smartInput.pendingDead) activeStep = 1;
-  }
-  const comboNeedsHint = combo !== null && combo.some((step) => step.modifiers.length > 0 || 'dead' in step);
-  const activeKeys = combo === null ? [] : [...comboHighlightKeys(keyboard.geometry, combo, activeStep).keys()];
-  const activeTips = tipsForKeys(keyboard.geometry, activeKeys);
-
-  // ---- Focus and actions ----
-  const mainRef = useRef<HTMLElement | null>(null);
-  const focusTyping = useCallback(() => {
-    requestAnimationFrame(() => {
-      mainRef.current?.querySelector<HTMLElement>('.rf-typing')?.focus();
-    });
-  }, []);
-  // After a dialog closes, give focus back to a paused lesson so "press any key" works. Only on
-  // the open → closed transition, so a lesson paused by focus loss is not grabbed back.
-  const wasModalOpenRef = useRef(false);
   useEffect(() => {
-    const modalOpen = drawerOpen || keyboardPickerOpen;
-    if (wasModalOpenRef.current && !modalOpen && activeMode === 'training' && session.state === 'paused') {
-      focusTyping();
-    }
-    wasModalOpenRef.current = modalOpen;
-  }, [drawerOpen, keyboardPickerOpen, activeMode, session.state, focusTyping]);
-  const pauseOnTypingFocusLoss = useCallback(() => {
-    if (session.state === 'active') session.pause();
-  }, [session.state, session.pause]);
+    if (dropError === null) return;
+    const id = window.setTimeout(() => setDropError(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [dropError]);
+
   const focusActiveArea = useCallback(() => {
     requestAnimationFrame(() => {
-      const selector = activeMode === 'training' ? '.rf-typing' : activeMode === 'flow' ? '.rf-flow' : '.rf-arcade';
-      mainRef.current?.querySelector<HTMLElement>(selector)?.focus();
+      document.querySelector<HTMLElement>('.rf-typing, .rf-flow, .rf-surv, .rf-zen, .rf-arcade')?.focus();
     });
-  }, [activeMode]);
+  }, []);
   const finishOnboarding = useCallback(
     (dontShowAgain: boolean) => {
       if (dontShowAgain) updateSettings({ onboardingDismissed: true });
@@ -324,227 +243,151 @@ export function App() {
     },
     [updateSettings, focusActiveArea],
   );
-  const resumeSession = useCallback(() => {
-    session.resume();
-    focusTyping();
-  }, [session, focusTyping]);
-  const restart = useCallback(() => {
-    resetSmartInput();
-    session.restart();
-    focusTyping();
-  }, [session, focusTyping, resetSmartInput]);
-  const next = selection !== null ? nextLessonRef(curriculum, selection) : null;
-  const goNext =
-    next !== null
-      ? () => {
-          selectLesson(next);
-          focusTyping();
-        }
-      : null;
 
-  if (selection === null || lesson === undefined || course === undefined) {
-    return (
-      <div className="rf-app">
-        <p>{t('No lessons available.')}</p>
-      </div>
+  const autoFocus = autoFocusModeOnMount.current && !onboardingOpen;
+  const loading = (
+    <div className="rf-loading" role="status">
+      {t('Loading…')}
+    </div>
+  );
+
+  let stage;
+  if (screen === 'training') {
+    stage = (
+      <TrainingMode
+        settings={settings}
+        keyboard={keyboard}
+        curriculum={curriculum}
+        onSelectLesson={(ref) => {
+          clearCustom();
+          selectLesson(ref);
+        }}
+        onSound={playSound}
+        t={t}
+        modalBlocking={modalBlocking}
+        dialogOpen={dialogOpen}
+        onFocusChange={setFocus}
+        custom={customFor('training')}
+        onClearCustom={clearCustom}
+        autoFocusOnMount={autoFocus}
+      />
+    );
+  } else {
+    stage = (
+      <Suspense fallback={loading}>
+        <ErrorBoundary key={screen} title={t('Mode failed to load')} retryLabel={t('Reload mode')}>
+          {screen === 'flow' ? (
+            <FlowMode
+              prefs={settings.modePrefs}
+              onChangePrefs={updateModePrefs}
+              keyboard={keyboard}
+              onFocusChange={setFocus}
+              onSound={playSound}
+              t={t}
+              autoFocusOnMount={autoFocus}
+              ghostEnabled={settings.ghost}
+              custom={customFor('flow')}
+              onClearCustom={clearCustom}
+            />
+          ) : screen === 'survival' ? (
+            <SurvivalMode
+              prefs={settings.modePrefs}
+              onChangePrefs={updateModePrefs}
+              keyboard={keyboard}
+              effects={settings.survivalEffects}
+              onFocusChange={setFocus}
+              onSound={playSound}
+              t={t}
+              blocked={modalBlocking}
+              autoFocusOnMount={autoFocus}
+            />
+          ) : screen === 'zen' ? (
+            <ZenMode
+              prefs={settings.modePrefs}
+              onChangePrefs={updateModePrefs}
+              keyboard={keyboard}
+              soundProfile={settings.keySoundProfile}
+              onSoundProfile={(p) => updateSettings({ keySoundProfile: p, keySounds: true })}
+              onFocusChange={setFocus}
+              onSound={playSound}
+              t={t}
+              blocked={modalBlocking}
+              autoFocusOnMount={autoFocus}
+              custom={customFor('zen')}
+              onClearCustom={clearCustom}
+            />
+          ) : screen === 'arcade' ? (
+            <ArcadeMode
+              prefs={settings.modePrefs}
+              onChangePrefs={updateModePrefs}
+              keyboard={keyboard}
+              volume={settings.volume}
+              muted={settings.muted}
+              onToggleMute={toggleMute}
+              t={t}
+              autoFocusOnMount={autoFocus}
+            />
+          ) : (
+            <ProgressMode
+              keyboard={keyboard}
+              curriculum={curriculum}
+              speedUnit={settings.speedUnit}
+              locale={settings.locale}
+              t={t}
+              onOpenLesson={(ref) => {
+                clearCustom();
+                selectLesson(ref);
+                select('training');
+              }}
+            />
+          )}
+        </ErrorBoundary>
+      </Suspense>
     );
   }
 
   return (
-    <div className={`rf-app${flowFocus ? ' rf-focus' : ''}`} data-mode={activeMode}>
-      <header className="rf-head">
-        <h1 className="rf-logo">
-          <LogoMark />
-          <span className="rf-logo-text">Rafale</span>
-        </h1>
-        <nav
-          ref={tabs.navRef}
-          className="rf-modes"
-          role="tablist"
-          aria-label={t('Modes')}
-          onKeyDown={handleModeKeys}
-          style={tabs.style}
-          data-ready={tabs.ready ? 'true' : 'false'}
-        >
-          {MODE_TABS.map((m) => (
-            <button
-              key={m.id}
-              id={`rf-mode-${m.id}`}
-              type="button"
-              role="tab"
-              className={`rf-mode-tab${activeMode === m.id ? ' is-active' : ''}`}
-              aria-selected={activeMode === m.id}
-              tabIndex={activeMode === m.id ? 0 : -1}
-              style={{ ['--tab-color' as string]: m.color }}
-              onClick={() => {
-                autoFocusModeOnMount.current = true;
-                changeMode(m.id);
-              }}
-            >
-              <span className="rf-mode-tab-dot" aria-hidden="true" />
-              {t(m.label)}
-            </button>
-          ))}
-        </nav>
-        {activeMode === 'training' && (
-          <div className="rf-course-slot">
-            <LessonPicker
-              curriculum={curriculum}
-              courseId={selection.courseId}
-              lessonId={selection.lessonId}
-              onSelect={selectLesson}
-              t={t}
-            />
+    <div className={`rf-app${focus ? ' rf-focus' : ''}`} data-mode={screen}>
+      <Rail
+        items={MODE_ITEMS}
+        extraItems={EXTRA_ITEMS}
+        active={screen}
+        onSelect={select}
+        keyboardCode={keyboardCode(keyboard.layout)}
+        keyboardName={keyboard.label}
+        onKeyboard={() => setKeyboardPickerOpen(true)}
+        onSettings={() => setDrawerOpen(true)}
+        onText={() => setDesk({ open: true, source: null })}
+        t={t}
+        logo={<LogoMark />}
+      />
+      <div className="rf-stage">{stage}</div>
+
+      {dragging && (
+        <div className="rf-dropzone" aria-hidden="true">
+          <div className="rf-dropzone-frame">
+            <Icon name="file" size={36} />
+            {t('Drop to type this text')}
+            <span>{t('Text, Markdown and code files')}</span>
           </div>
-        )}
-        <div className="rf-head-actions">
-          <button
-            type="button"
-            className="rf-btn rf-head-kbd"
-            onClick={() => setKeyboardPickerOpen(true)}
-            aria-label={t('Select keyboard')}
-            title={keyboard.label}
-          >
-            <Icon name="keyboard" size={16} />
-            <span className="rf-head-kbd-label">{keyboardShortLabel(keyboard.layout)}</span>
-          </button>
-          {activeMode === 'training' && (
-            <>
-              <button
-                type="button"
-                className="rf-btn rf-head-pause"
-                disabled={session.state === 'idle' || session.state === 'finished'}
-                onClick={session.state === 'paused' ? resumeSession : session.pause}
-                aria-label={session.state === 'paused' ? t('Resume') : t('Pause')}
-              >
-                <Icon name={session.state === 'paused' ? 'play' : 'pause'} size={16} />
-                <span className="rf-btn-label">{session.state === 'paused' ? t('Resume') : t('Pause')}</span>
-              </button>
-              <button type="button" className="rf-btn rf-head-restart" onClick={restart} aria-label={t('Restart')}>
-                <Icon name="restart" size={16} />
-                <span className="rf-btn-label">{t('Restart')}</span>
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            className="rf-btn rf-btn-icon"
-            onClick={() => setDrawerOpen(true)}
-            aria-label={t('Settings')}
-            title={t('Settings')}
-          >
-            <Icon name="settings" />
-          </button>
         </div>
-      </header>
-
-      <span className="rf-sr-only" role="status" aria-live="polite">
-        {announcement}
-      </span>
-
-      <main className="rf-main" ref={mainRef}>
-        {activeMode === 'training' ? (
-          session.state === 'finished' && rating !== null ? (
-            <ResultsPanel
-              stats={session.stats}
-              rating={rating}
-              goals={course.goals}
-              speedUnit={settings.speedUnit}
-              t={t}
-              onRetry={restart}
-              onNext={goNext}
-              onClose={restart}
-            />
-          ) : (
-            <>
-              <TypingArea
-                text={text}
-                results={session.results}
-                position={session.position}
-                paused={session.state === 'paused'}
-                pausedHint={t('Paused — press any key to resume')}
-                focusLostHint={t('Click or press any key to continue')}
-                onFocusLost={pauseOnTypingFocusLoss}
-                onResume={resumeSession}
-                wrongTick={session.wrongTick}
-                autoFocus={!modalBlocking}
-                ariaLabel={t('Typing area')}
-                onKey={session.press}
-                onKeyEvent={smartInput.handleKeyDown}
-              />
-              <StatsBar stats={session.stats} speedUnit={settings.speedUnit} t={t} />
-              <HintBar
-                state={session.state}
-                idleHint={msg('Start by pressing any key')}
-                pausedHint={msg('Paused')}
-                homeChars={homeChars}
-                t={t}
-              />
-              {comboNeedsHint && (
-                <div className="rf-combo-row">
-                  <ComboHint steps={combo} activeStep={activeStep} layout={keyboard.layout} />
-                </div>
-              )}
-              <div className="rf-lower">
-                <div className="rf-lower-kbd">
-                  <SmartKeyboard
-                    layout={keyboard.layout}
-                    geometry={keyboard.geometry}
-                    combo={combo}
-                    activeStep={activeStep}
-                    pressedKeys={pressedKeys}
-                    showFingerColors={settings.fingerColors}
-                    showHands={settings.handGuide}
-                    activeTips={activeTips}
-                    fit
-                    t={t}
-                  />
-                </div>
-              </div>
-            </>
-          )
-        ) : (
-          <Suspense
-            fallback={
-              <div className="rf-loading" role="status">
-                {t('Loading…')}
-              </div>
-            }
-          >
-            <ErrorBoundary key={activeMode} title={t('Mode failed to load')} retryLabel={t('Reload mode')}>
-              {activeMode === 'flow' ? (
-                <FlowMode
-                  prefs={settings.modePrefs}
-                  onChangePrefs={updateModePrefs}
-                  keyboard={keyboard}
-                  onFocusChange={setFlowFocus}
-                  onSound={playSound}
-                  t={t}
-                  autoFocusOnMount={autoFocusModeOnMount.current && !onboardingOpen}
-                />
-              ) : (
-                <ArcadeMode
-                  prefs={settings.modePrefs}
-                  onChangePrefs={updateModePrefs}
-                  keyboard={keyboard}
-                  volume={settings.volume}
-                  muted={settings.muted}
-                  onToggleMute={toggleMute}
-                  t={t}
-                  autoFocusOnMount={autoFocusModeOnMount.current && !onboardingOpen}
-                />
-              )}
-            </ErrorBoundary>
-          </Suspense>
-        )}
-      </main>
+      )}
+      {dropError !== null && (
+        <p className="rf-toast" role="alert">
+          {t(dropError)}
+        </p>
+      )}
 
       <SettingsDrawer
         open={drawerOpen}
         settings={settings}
         onChange={updateSettings}
         onClose={() => setDrawerOpen(false)}
-        onTestSound={() => sfxRef.current?.play('complete')}
+        onTestSound={() => {
+          sfxRef.current?.play('key');
+          window.setTimeout(() => sfxRef.current?.play('key', 'space'), 140);
+          window.setTimeout(() => sfxRef.current?.play('complete'), 320);
+        }}
         t={t}
       />
 
@@ -557,14 +400,20 @@ export function App() {
         t={t}
       />
 
+      <CopyDesk
+        open={desk.open}
+        source={desk.source}
+        layout={keyboard.layout}
+        t={t}
+        onClose={() => setDesk({ open: false, source: null })}
+        onUse={openText}
+      />
+
       <FirstRunCard
         open={onboardingOpen}
         keyboardLabel={keyboard.layout.name}
         mode={activeMode}
-        onModeChange={(mode) => {
-          autoFocusModeOnMount.current = true;
-          changeMode(mode);
-        }}
+        onModeChange={(mode) => select(mode)}
         onChooseKeyboard={() => setKeyboardPickerOpen(true)}
         onFinish={finishOnboarding}
         onClose={() => {

@@ -30,6 +30,10 @@ export interface TypingAreaProps {
   autoFocus?: boolean;
   /** External focus management (focus back after a restart). */
   containerRef?: React.RefObject<HTMLDivElement | null>;
+  /** Position of the ghost (best run); null or undefined hides it. */
+  ghostIndex?: number | null;
+  /** 0..1: current speed, drawn as the trail behind the caret. */
+  speed?: number;
 }
 
 interface CaretPos {
@@ -50,7 +54,7 @@ function isModalOpen(): boolean {
 export function TypingArea(props: TypingAreaProps) {
   const {
     text, results, position, fontScale = 1, paused, pausedHint, focusLostHint, onFocusLost, onResume,
-    ariaLabel, wrongTick, onKey, onKeyEvent, autoFocus = true, containerRef,
+    ariaLabel, wrongTick, onKey, onKeyEvent, autoFocus = true, containerRef, ghostIndex, speed = 0,
   } = props;
   const innerRef = useRef<HTMLDivElement | null>(null);
   const activeRef = useRef<HTMLSpanElement | null>(null);
@@ -58,6 +62,7 @@ export function TypingArea(props: TypingAreaProps) {
   const [focusLost, setFocusLost] = useState(false);
   const [shaking, setShaking] = useState(false);
   const [caret, setCaret] = useState<CaretPos | null>(null);
+  const [ghostCaret, setGhostCaret] = useState<CaretPos | null>(null);
   const lastWrongRef = useRef(wrongTick);
 
   const autoFocusRef = useRef(autoFocus);
@@ -97,6 +102,29 @@ export function TypingArea(props: TypingAreaProps) {
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, [ref, position, text, fontScale]);
+
+  // Ghost caret: the character the best run had reached at this point in time.
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (ghostIndex === null || ghostIndex === undefined || !box) {
+      setGhostCaret(null);
+      return;
+    }
+    const el = box.querySelector<HTMLElement>(`[data-i="${ghostIndex}"]`);
+    if (!el) {
+      setGhostCaret(null);
+      return;
+    }
+    const elRect = el.getBoundingClientRect();
+    const boxRect = box.getBoundingClientRect();
+    const cs = typeof getComputedStyle === 'function' ? getComputedStyle(box) : null;
+    const borderLeft = cs ? Number.parseFloat(cs.borderLeftWidth) || 0 : 0;
+    const borderTop = cs ? Number.parseFloat(cs.borderTopWidth) || 0 : 0;
+    const next = { x: elRect.left - boxRect.left - borderLeft, y: elRect.top - boxRect.top - borderTop, height: elRect.height };
+    setGhostCaret((prev) =>
+      prev !== null && Math.abs(prev.x - next.x) < 0.1 && Math.abs(prev.y - next.y) < 0.1 ? prev : next,
+    );
+  }, [ref, ghostIndex, position, text, fontScale]);
 
   // 140 ms shake on a wrong key (the CSS animation is off with reduced motion).
   useEffect(() => {
@@ -161,7 +189,7 @@ export function TypingArea(props: TypingAreaProps) {
     onFocusLost?.();
   };
 
-  const start = Math.max(0, position - WIN_BEFORE);
+  const start = Math.max(0, Math.min(position, ghostIndex ?? position) - WIN_BEFORE);
   const end = Math.min(text.length, position + WIN_AFTER);
   const chars = [];
   for (let i = start; i < end; i++) {
@@ -175,6 +203,7 @@ export function TypingArea(props: TypingAreaProps) {
         key={i}
         ref={i === position ? activeRef : undefined}
         className={cls.join(' ')}
+        data-i={i}
       >
         {ch === '\n' ? '⏎' : ch}
       </span>,
@@ -197,8 +226,18 @@ export function TypingArea(props: TypingAreaProps) {
       onKeyDown={handleKey}
       onFocus={() => setFocusLost(false)}
       onBlur={handleBlur}
-      style={{ fontSize: `calc(var(--fs-type-base) * ${fontScale})` }}
+      style={{
+        fontSize: `calc(var(--fs-type-base) * ${fontScale})`,
+        ['--rf-speed' as string]: Math.min(1, Math.max(0, speed)).toFixed(2),
+      }}
     >
+      {ghostCaret !== null && (
+        <span
+          className="rf-ghost-caret"
+          aria-hidden="true"
+          style={{ height: `${ghostCaret.height}px`, transform: `translate(${ghostCaret.x}px, ${ghostCaret.y}px)` }}
+        />
+      )}
       {caret !== null && (
         <span
           className="rf-typing-caret"

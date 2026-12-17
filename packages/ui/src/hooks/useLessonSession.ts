@@ -8,6 +8,7 @@ import type {
   Clock,
   ErrorMode,
   KeyInput,
+  Keystroke,
   LessonState,
   LessonStats,
   PressOutcome,
@@ -32,6 +33,10 @@ export interface LessonSession {
   wrongTick: number;
   /** Character under the cursor (keyboard highlight); null once finished. */
   expectedChar: string | null;
+  /** Every key press of this attempt (ghost and analysis). */
+  keyLog: readonly Keystroke[];
+  /** Milliseconds since the first key, read live (pauses excluded). */
+  elapsed: () => number;
   press(input: KeyInput): void;
   pause(): void;
   resume(): void;
@@ -80,6 +85,7 @@ export function useLessonSession(options: UseLessonSessionOptions): LessonSessio
     bump();
   }, [engine, bump]);
   const restart = useCallback(() => setEpoch((e) => e + 1), []);
+  const elapsed = useCallback(() => engine.elapsedMs(), [engine]);
 
   return {
     state,
@@ -89,6 +95,8 @@ export function useLessonSession(options: UseLessonSessionOptions): LessonSessio
     stats: engine.stats(),
     wrongTick,
     expectedChar: engine.expectedChar,
+    keyLog: engine.keyLog(),
+    elapsed,
     press,
     pause,
     resume,

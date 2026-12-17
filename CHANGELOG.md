@@ -18,3 +18,18 @@ All notable changes to this project are documented here. The format follows
   hints for eight layouts and twelve physical keyboard shapes.
 - Interface in English, French and Turkish, following the system language by default.
 - Synthesized sound effects with key sounds, volume and mute settings.
+- Side rail navigation with five modes and a Progress screen.
+- Survival mode: start with six seconds, buy time with every clean word, lose a second per
+  mistake; streaks, edge blur and colour shifts grow with speed (optional, off with reduced
+  motion).
+- Zen mode: no clock and no score, the caret waits for the right key, three mechanical key
+  sound profiles (soft, thock, clicky).
+- Ghost replay: race the amber caret of your best run in Training and Flow; per-keystroke
+  timestamps are stored with each session.
+- "Where you slowed down" after every run: the slowest and most missed keys, with the AltGr or
+  dead-key combination they need.
+- Copy desk: drop a .txt, .md or code file on the window, or paste text, to clean it and type
+  it in Flow, as a lesson or in Zen; texts can be kept for later.
+- Local progress history: every lesson, test and round is recorded; the Progress screen shows
+  totals, a speed chart, a key heatmap, a lesson map and recent sessions, with JSON export and
+  import.

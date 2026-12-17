@@ -71,3 +71,6 @@ line in place, so the eye does not have to travel.
 - The previous look used rounded cards with glows around every block; it read as a generic
   dashboard. Keep surfaces flat and let spacing do the grouping.
 - Avoid all-caps eyebrow labels, `A · B` meta strings and monospace for small labels.
+- Results and the Flow line sit in the middle of the free height (a little above centre), not
+  at the top: an empty lower half read as unfinished.
+- Zen never moves the caret on a wrong key; one slip must not throw the rest of the line off.

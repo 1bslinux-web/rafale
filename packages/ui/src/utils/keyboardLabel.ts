@@ -1,4 +1,4 @@
-// keyboardLabel.ts — short label for the keyboard button in the header ("FR-CH · QWERTZ").
+// keyboardLabel.ts — short labels for the keyboard button: "FR-CH" in the rail, "FR-CH (QWERTZ)" in tooltips.
 export interface KeyboardLabelSource {
   id: string;
   name: string;
@@ -26,9 +26,14 @@ function familyOf(id: string, name: string): string {
   return '';
 }
 
-/** A short label that fits ("FR-CH · QWERTZ") instead of the full name ("Français (Suisse - QWERTZ)"). */
+/** A short label that fits ("FR-CH (QWERTZ)") instead of the full name ("Français (Suisse - QWERTZ)"). */
 export function keyboardShortLabel(layout: KeyboardLabelSource): string {
-  const id = layout.id.toUpperCase();
+  const id = keyboardCode(layout);
   const family = familyOf(layout.id, layout.name);
-  return family.length > 0 ? `${id} · ${family}` : id;
+  return family.length > 0 && !id.endsWith(`-${family}`) ? `${id} (${family})` : id;
+}
+
+/** The layout code alone, for the narrow rail: "FR-CH", "TR-Q". */
+export function keyboardCode(layout: KeyboardLabelSource): string {
+  return layout.id.toUpperCase();
 }

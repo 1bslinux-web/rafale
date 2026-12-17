@@ -12,6 +12,8 @@ export {
   ARCADE_DIFFICULTY_IDS,
   ARCADE_GAME_MODE_IDS,
   ERROR_MODES,
+  KEY_SOUND_PROFILES,
+  MODE_IDS,
   PRACTICE_LANGUAGE_IDS,
   SPEED_UNITS,
   STORAGE_KEY,
@@ -23,6 +25,7 @@ export {
 } from './settings';
 export type {
   AppSettings,
+  KeySoundProfile,
   KeyboardSelection,
   ModeId,
   ModePrefs,
@@ -49,8 +52,8 @@ export type { LocaleId, Translator } from './i18n/i18n';
 // Sound
 export { createSynth } from './sound/synth';
 export type { Synth, SynthOptions } from './sound/synth';
-export { createTypingSfx } from './sound/typingSfx';
-export type { TypingSfx, TypingSfxKind } from './sound/typingSfx';
+export { createTypingSfx, keyVariantOf } from './sound/typingSfx';
+export type { KeyVariant, TypingSfx, TypingSfxKind, TypingSfxOptions } from './sound/typingSfx';
 
 // Lessons
 export { useLessonSession } from './hooks/useLessonSession';
@@ -68,14 +71,24 @@ export type { LessonRef } from './utils/lessons';
 
 // Utilities
 export { keyInputFromEvent } from './utils/keys';
-export { formatClock, formatPercent, formatSpeed, speedUnitLabel, speedValue } from './utils/format';
+export {
+  formatClock,
+  formatDuration,
+  formatLead,
+  formatMs,
+  formatPercent,
+  formatSpeed,
+  speedUnitLabel,
+  speedValue,
+} from './utils/format';
+export { charLabel, comboText } from './utils/combo';
 export { contrastRatio, meetsContrast, parseHexColor, relativeLuminance } from './utils/contrast';
 export { fitKeyUnit, KEY_UNIT_MIN, KEY_UNIT_MAX } from './utils/fit';
 export { useAutoPause } from './hooks/useAutoPause';
 export type { UseAutoPauseOptions } from './hooks/useAutoPause';
 export { useResultShortcuts } from './hooks/useResultShortcuts';
 export type { ResultShortcutOptions } from './hooks/useResultShortcuts';
-export { keyboardShortLabel } from './utils/keyboardLabel';
+export { keyboardCode, keyboardShortLabel } from './utils/keyboardLabel';
 export type { KeyboardLabelSource } from './utils/keyboardLabel';
 
 // UI primitives
@@ -138,8 +151,12 @@ export type { HintBarProps } from './components/HintBar';
 export { StatsBar } from './components/StatsBar';
 export type { StatsBarProps } from './components/StatsBar';
 export { ResultsPanel } from './components/ResultsPanel';
+export { StumbleList, stumbleRows } from './components/StumbleList';
+export type { StumbleListProps } from './components/StumbleList';
 export type { ResultsPanelProps } from './components/ResultsPanel';
-export { LessonPicker } from './components/LessonPicker';
+export { LessonPicker, starText } from './components/LessonPicker';
+export { Rail, railTabId } from './components/Rail';
+export type { RailItem, RailProps } from './components/Rail';
 export type { LessonPickerProps } from './components/LessonPicker';
 export { SettingsDrawer } from './components/SettingsDrawer';
 export type { SettingsDrawerProps } from './components/SettingsDrawer';
@@ -160,6 +177,7 @@ export {
 } from './practice';
 export type {
   PracticeViewProps,
+  PracticeFinishInfo,
   TestConfigBarProps,
   PracticeConfigLanguage,
   WordStreamProps,
@@ -217,3 +235,21 @@ export {
   survivalTrack,
   trainingTrack,
 } from './history/tracks';
+export { recordSession } from './history/recorders';
+export type { FinishedSession, RecordedSession } from './history/recorders';
+
+// ---- New modes, progress and the copy desk ----
+export { SurvivalView } from './survival/SurvivalView';
+export type { SurvivalViewProps, SurvivalFinishInfo, SurvivalLanguage } from './survival/SurvivalView';
+export { WarpField } from './survival/WarpField';
+export { ZenView } from './zen/ZenView';
+export type { ZenViewProps, ZenSummary } from './zen/ZenView';
+export { ProgressView, heatStep } from './progress/ProgressView';
+export type { ProgressViewProps, ProgressPeriod } from './progress/ProgressView';
+export { SpeedChart } from './progress/SpeedChart';
+export { CopyDesk, canTypeOn } from './components/CopyDesk';
+export type { CopyDeskProps, CopyDeskSource, CopyDeskTarget } from './components/CopyDesk';
+export { MAX_SAVED_TEXTS, TEXTS_KEY, createTextStore, normalizeTexts, textStore, titleFor, useSavedTexts } from './history/texts';
+export type { SavedText, TextStore } from './history/texts';
+export { createWordPicker } from './utils/words';
+export { useReducedMotion } from './utils/useReducedMotion';

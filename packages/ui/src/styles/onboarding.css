@@ -1,0 +1,175 @@
+/* onboarding.css — the first-run card. */
+.rf-onboard {
+  width: min(560px, 94vw);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+}
+.rf-onboard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.rf-onboard-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.rf-onboard-step {
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.rf-onboard-step.is-active {
+  color: var(--c-accent);
+  background: var(--c-accent-soft);
+  border-color: color-mix(in srgb, var(--c-accent) 45%, transparent);
+  font-weight: 600;
+}
+.rf-onboard-step.is-done {
+  color: var(--c-ok);
+}
+.rf-onboard-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-height: 150px;
+}
+.rf-onboard-body h2 {
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+.rf-onboard-label {
+  margin: 0;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+  color: var(--c-text-muted);
+}
+.rf-onboard-keyboard {
+  margin: 0;
+  font-family: var(--f-type);
+  font-size: var(--fs-lg);
+  color: var(--c-text);
+}
+.rf-onboard-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.rf-onboard-hint {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--c-text-muted);
+}
+.rf-onboard-summary {
+  margin: 0;
+  font-family: var(--f-type);
+  font-size: var(--fs-md);
+  color: var(--c-text);
+}
+.rf-onboard-check {
+  margin-top: 4px;
+}
+.rf-onboard-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1);
+}
+
+/* ---- First-run card: wider, illustrated steps ---- */
+.rf-onboard {
+  width: min(640px, 94vw);
+}
+.rf-onboard-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.rf-onboard-badge {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  color: var(--c-accent);
+  background: var(--c-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--c-accent) 40%, transparent);
+  box-shadow: 0 10px 26px -12px var(--glow-accent);
+}
+.rf-onboard-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.rf-onboard-mode {
+  --tab-color: var(--c-accent);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px;
+  font: inherit;
+  text-align: start;
+  color: var(--c-text);
+  background: var(--c-bg-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: border-color var(--dur-med) var(--ease-out), transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-med) var(--ease-out);
+}
+.rf-onboard-mode:hover {
+  border-color: color-mix(in srgb, var(--tab-color) 45%, transparent);
+}
+.rf-onboard-mode:focus-visible {
+  outline: 2px solid var(--tab-color);
+  outline-offset: 2px;
+}
+.rf-onboard-mode.is-active {
+  border-color: var(--tab-color);
+  box-shadow: 0 0 0 1px var(--tab-color), 0 14px 30px -18px var(--tab-color);
+}
+.rf-onboard-mode-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--tab-color);
+  background: color-mix(in srgb, var(--tab-color) 14%, transparent);
+}
+.rf-onboard-mode b {
+  font-size: var(--fs-md);
+}
+.rf-onboard-mode span {
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--c-text-muted);
+}
+@media (max-width: 640px) {
+  .rf-onboard-modes {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-height: 640px) {
+  .rf-onboard {
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+  }
+  .rf-onboard-body {
+    min-height: 132px;
+  }
+}
