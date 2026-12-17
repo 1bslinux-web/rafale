@@ -4,9 +4,10 @@ Ideas and planned work, roughly in priority order. Open an issue before starting
 
 ## Next
 
-- **Progress history.** Store finished lessons, Flow tests and arcade games in a local file
-  through the Tauri file system API, and show totals, best speed, average accuracy and recent
-  sessions.
+- **History in a file.** Sessions live in the webview's local storage today; move them to a
+  file in the app data folder through the Tauri file system API so they survive a profile reset.
+- **Lessons from weak keys.** Build a short lesson from the slowest and most missed keys of the
+  Progress heatmap.
 - **Native keyboard detection on Windows.** Read the active keyboard layout from the system
   and follow layout switches (Win+Space) automatically, unless the user picked a layout by
   hand.
@@ -20,5 +21,4 @@ Ideas and planned work, roughly in priority order. Open an issue before starting
 - More layouts (Spanish, Italian, Portuguese, Dvorak, Colemak) and their practice words.
 - More interface languages.
 - Metronome and optional background music.
-- Per-key error statistics and lessons targeting weak keys.
 - macOS and Linux builds.

@@ -18,6 +18,8 @@ export interface PracticeTestController {
   /** Freezes or resumes the clock (focus-lost overlay). */
   pause(): void;
   resume(): void;
+  /** Milliseconds since the first key, read live. */
+  elapsed(): number;
 }
 
 export function usePracticeTest({ source, config, seed }: UsePracticeTestOptions): PracticeTestController {
@@ -35,6 +37,7 @@ export function usePracticeTest({ source, config, seed }: UsePracticeTestOptions
       config.wordSet,
       config.quoteId,
       config.codeId,
+      config.customText,
       seed,
     ],
   );
@@ -85,5 +88,7 @@ export function usePracticeTest({ source, config, seed }: UsePracticeTestOptions
     bump();
   }, [engine]);
 
-  return { snapshot, pressChar, backspace, restart, finish, pause, resume };
+  const elapsed = useCallback(() => engine.elapsedNow(), [engine]);
+
+  return { snapshot, pressChar, backspace, restart, finish, pause, resume, elapsed };
 }

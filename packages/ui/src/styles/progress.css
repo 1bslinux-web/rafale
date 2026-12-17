@@ -1,0 +1,331 @@
+/* progress.css — the Progress screen: summary figures, the speed chart, the key heatmap, the
+ * lesson map and the recent sessions. This screen may scroll inside the stage. */
+
+.rf-main-progress {
+  overflow-y: auto;
+  gap: 22px;
+  padding-top: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-surface-hover) transparent;
+}
+.rf-progress-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 44px;
+  margin: 0;
+}
+.rf-progress-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rf-progress-summary dt {
+  font-size: 13px;
+  color: var(--c-text-muted);
+}
+.rf-progress-summary dd {
+  margin: 0;
+  font-family: var(--f-stat);
+  font-stretch: var(--f-num-stretch);
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.05;
+}
+.rf-progress-summary dd small {
+  font-family: var(--f-ui);
+  font-stretch: normal;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
+.rf-progress-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 28px 44px;
+  padding-bottom: 12px;
+}
+.rf-progress-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.rf-progress-block h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.rf-progress-empty {
+  max-width: 560px;
+  padding-top: 8vh;
+}
+.rf-progress-empty h3 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 600;
+}
+.rf-progress-empty p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--c-text-muted);
+}
+.rf-progress-error {
+  margin: 0;
+  font-size: 14px;
+  color: var(--c-err);
+}
+
+/* ---- Speed chart ---- */
+.rf-chart {
+  position: relative;
+}
+.rf-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  outline: none;
+}
+.rf-chart svg:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.rf-chart-grid {
+  stroke: color-mix(in srgb, var(--p-periwinkle) 9%, transparent);
+  stroke-width: 1;
+}
+.rf-chart-tick,
+.rf-chart-ref-label {
+  font-family: var(--f-stat);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--c-text-muted);
+}
+.rf-chart-area {
+  fill: color-mix(in srgb, var(--c-accent) 10%, transparent);
+}
+.rf-chart-line {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.rf-chart-ref {
+  stroke: var(--c-text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.rf-chart-dot {
+  fill: var(--c-accent);
+  stroke: var(--c-bg);
+  stroke-width: 2;
+}
+.rf-chart-end {
+  font-family: var(--f-stat);
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--c-text);
+}
+.rf-chart-cross {
+  stroke: color-mix(in srgb, var(--p-periwinkle) 40%, transparent);
+  stroke-width: 1;
+}
+.rf-chart-tip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--c-text-muted);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border-strong);
+  border-radius: 8px;
+  pointer-events: none;
+}
+.rf-chart-tip b {
+  font-family: var(--f-stat);
+  font-size: 15px;
+  color: var(--c-text);
+}
+.rf-chart-empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--c-text-muted);
+}
+
+/* ---- Key heatmap: one hue, five steps ---- */
+.rf-heat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rf-heat-board {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rf-heat-row {
+  display: flex;
+  gap: 4px;
+}
+.rf-heat-key {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(24px, 2.3vw, 32px);
+  height: clamp(24px, 2.3vw, 32px);
+  font-family: var(--f-type);
+  font-size: 13px;
+  color: var(--c-text-dim);
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+  outline: none;
+  cursor: default;
+}
+.rf-heat-key[data-step='0'] { background: color-mix(in srgb, var(--c-accent) 10%, transparent); color: var(--c-text-muted); border-color: transparent; }
+.rf-heat-key[data-step='1'] { background: color-mix(in srgb, var(--c-accent) 24%, transparent); color: var(--c-text); border-color: transparent; }
+.rf-heat-key[data-step='2'] { background: color-mix(in srgb, var(--c-accent) 40%, transparent); color: var(--c-text); border-color: transparent; }
+.rf-heat-key[data-step='3'] { background: color-mix(in srgb, var(--c-accent) 62%, transparent); color: var(--c-text); border-color: transparent; }
+.rf-heat-key[data-step='4'] { background: color-mix(in srgb, var(--c-accent) 88%, transparent); color: var(--c-on-accent); border-color: transparent; }
+.rf-heat-key.is-weak::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--c-err);
+  box-shadow: 0 0 0 1.5px var(--c-bg);
+}
+.rf-heat-key:hover,
+.rf-heat-key:focus-visible {
+  outline: 2px solid var(--c-text);
+  outline-offset: 1px;
+}
+.rf-heat-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.rf-heat-readout {
+  margin: 0;
+  min-height: 20px;
+  font-size: 13px;
+  color: var(--c-text-muted);
+}
+.rf-heat-readout b {
+  color: var(--c-text);
+  font-family: var(--f-type);
+}
+.rf-heat-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--f-stat);
+  font-size: 11px;
+  color: var(--c-text-muted);
+}
+.rf-heat-legend i {
+  width: 14px;
+  height: 8px;
+  border-radius: 2px;
+}
+.rf-heat-legend i:first-of-type {
+  margin-inline-start: 4px;
+}
+.rf-heat-legend i:last-of-type {
+  margin-inline-end: 4px;
+}
+.rf-heat-legend i[data-step='0'] { background: color-mix(in srgb, var(--c-accent) 10%, transparent); }
+.rf-heat-legend i[data-step='1'] { background: color-mix(in srgb, var(--c-accent) 24%, transparent); }
+.rf-heat-legend i[data-step='2'] { background: color-mix(in srgb, var(--c-accent) 40%, transparent); }
+.rf-heat-legend i[data-step='3'] { background: color-mix(in srgb, var(--c-accent) 62%, transparent); }
+.rf-heat-legend i[data-step='4'] { background: color-mix(in srgb, var(--c-accent) 88%, transparent); }
+
+/* ---- Lesson map ---- */
+.rf-lessonmap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rf-lessonmap-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 150px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.rf-lessonmap-course {
+  overflow: hidden;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--c-text-muted);
+}
+.rf-lessonmap-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.rf-lessonmap-cell {
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+}
+.rf-lessonmap-cell[data-stars='0'] { background: color-mix(in srgb, var(--c-err) 30%, transparent); border-color: transparent; }
+.rf-lessonmap-cell[data-stars='1'] { background: color-mix(in srgb, var(--c-accent) 30%, transparent); border-color: transparent; }
+.rf-lessonmap-cell[data-stars='2'] { background: color-mix(in srgb, var(--c-accent) 60%, transparent); border-color: transparent; }
+.rf-lessonmap-cell[data-stars='3'] { background: var(--c-accent); border-color: transparent; }
+.rf-lessonmap-cell:hover,
+.rf-lessonmap-cell:focus-visible {
+  outline: 2px solid var(--c-text);
+  outline-offset: 1px;
+}
+.rf-lessonmap-count {
+  font-family: var(--f-stat);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-muted);
+}
+
+/* ---- Recent sessions ---- */
+.rf-recent {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.rf-recent th {
+  padding: 0 8px 6px 0;
+  font-weight: 400;
+  text-align: start;
+  color: var(--c-text-muted);
+  border-bottom: 1px solid var(--c-border);
+}
+.rf-recent td {
+  padding: 7px 8px 7px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-border) 60%, transparent);
+}
+.rf-recent .is-num {
+  text-align: end;
+  font-family: var(--f-stat);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1180px) {
+  .rf-progress-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

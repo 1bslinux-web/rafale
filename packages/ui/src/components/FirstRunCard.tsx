@@ -35,6 +35,8 @@ const MODE_OPTIONS: readonly {
 }[] = [
   { id: 'training', label: msg('Training'), description: msg('Training mode: follow structured lessons.'), icon: 'target', color: 'var(--mode-training)' },
   { id: 'flow', label: msg('Flow'), description: msg('Flow mode: free typing tests.'), icon: 'flow', color: 'var(--mode-flow)' },
+  { id: 'survival', label: msg('Survival'), description: msg('Survival: every clean word buys time on the clock.'), icon: 'stopwatch', color: 'var(--mode-survival)' },
+  { id: 'zen', label: msg('Zen'), description: msg('Zen: no clock, no score, just typing.'), icon: 'zen', color: 'var(--mode-zen)' },
   { id: 'arcade', label: msg('Arcade'), description: msg('Arcade mode: defend the base by typing.'), icon: 'ship', color: 'var(--mode-arcade)' },
 ];
 
@@ -89,7 +91,7 @@ export function FirstRunCard({
             <div className="rf-onboard-row">
               <Button onClick={onChooseKeyboard}>{t('Select keyboard')}</Button>
             </div>
-            <p className="rf-onboard-hint">{t('You can change it later from the header.')}</p>
+            <p className="rf-onboard-hint">{t('You can change it later from the side rail.')}</p>
           </>
         )}
 

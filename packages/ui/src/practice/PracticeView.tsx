@@ -1,13 +1,13 @@
 // PracticeView.tsx — the complete Flow view: config bar, live metrics, smart input
 // (selected layout + dead keys), combination hint, mini keyboard and results.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   FocusEvent as ReactFocusEvent,
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
 } from 'react';
-import { resolveCharacter } from '@rafale/core';
-import type { KeyInput, LogicalLayout, PracticeConfig } from '@rafale/core';
+import { analyzeKeystrokes, ghostLeadMs, ghostPosition, resolveCharacter } from '@rafale/core';
+import type { GhostRun, KeyInput, LogicalLayout, PersonalBest, PracticeConfig, PracticeSnapshot } from '@rafale/core';
 import { ComboHint } from '../components/ComboHint';
 import type { PhysicalGeometry } from '../keyboards/types';
 import { useSmartTypingInput } from '../keyboards/useSmartTypingInput';
@@ -20,7 +20,8 @@ import { WordStream } from './WordStream';
 import { usePracticeTest } from './usePracticeTest';
 import { EMPTY_PRACTICE_SOURCE } from './types';
 import type { PracticeLanguageSource } from './types';
-import type { TypingSfxKind } from '../sound/typingSfx';
+import { keyVariantOf } from '../sound/typingSfx';
+import type { KeyVariant, TypingSfxKind } from '../sound/typingSfx';
 
 export interface PracticeViewProps {
   sources: readonly PracticeLanguageSource[];
@@ -32,10 +33,22 @@ export interface PracticeViewProps {
   geometry: PhysicalGeometry;
   focusMode?: boolean;
   onFocusChange?: (focused: boolean) => void;
-  onSound?: (kind: TypingSfxKind) => void;
+  onSound?: (kind: TypingSfxKind, variant?: KeyVariant) => void;
   t?: (key: string) => string;
   /** false: do not focus the typing area on mount (when arriving from the tab bar by keyboard). */
   autoFocusOnMount?: boolean;
+  /** Ghost of the best run on this track; shown while typing. */
+  ghost?: GhostRun | null;
+  /** Called once when a test ends; returns the comparison with the previous best. */
+  onFinished?: (snapshot: PracticeSnapshot) => PracticeFinishInfo | void;
+  /** Title of your own text (custom mode). */
+  customTitle?: string;
+  onClearCustom?: () => void;
+}
+
+export interface PracticeFinishInfo {
+  previousBest?: PersonalBest;
+  isBest: boolean;
 }
 
 export function PracticeView({
@@ -51,6 +64,10 @@ export function PracticeView({
   onSound,
   t = (s) => s,
   autoFocusOnMount = true,
+  ghost = null,
+  onFinished,
+  customTitle,
+  onClearCustom,
 }: PracticeViewProps) {
   const activeSource =
     sources.find((s) => s.id === language) ??
@@ -83,6 +100,7 @@ export function PracticeView({
     config.wordSet,
     config.quoteId,
     config.codeId,
+    config.customText,
     refocus,
   ]);
 
@@ -97,19 +115,59 @@ export function PracticeView({
       const expected = snapshot.targetText[snapshot.typed.length];
       if (snapshot.status === 'finished') return;
       test.pressChar(ch);
-      onSound?.(expected === ch ? 'key' : 'error');
+      onSound?.(expected === ch ? 'key' : 'error', keyVariantOf(ch));
     },
     [test, snapshot, onSound],
   );
 
   const smartInput = useSmartTypingInput({ layout, onKey: handleInput });
 
-  // Result sound when the test ends.
+  // Result sound and recording when the test ends (once per test).
   const prevStatus = useRef(snapshot.status);
+  const [finishInfo, setFinishInfo] = useState<PracticeFinishInfo | null>(null);
+  const onFinishedRef = useRef(onFinished);
+  onFinishedRef.current = onFinished;
   useEffect(() => {
-    if (prevStatus.current !== 'finished' && snapshot.status === 'finished') onSound?.('complete');
+    if (prevStatus.current !== 'finished' && snapshot.status === 'finished') {
+      onSound?.('complete');
+      const info = snapshot.stats.typedChars > 0 ? onFinishedRef.current?.(snapshot) : undefined;
+      setFinishInfo(info ?? null);
+    }
+    if (snapshot.status !== 'finished') setFinishInfo(null);
     prevStatus.current = snapshot.status;
-  }, [snapshot.status, onSound]);
+  }, [snapshot, onSound]);
+  const report = useMemo(
+    () => (snapshot.status === 'finished' ? analyzeKeystrokes(snapshot.keystrokes) : null),
+    [snapshot.status, snapshot.keystrokes],
+  );
+
+  // Ghost: where the best run was at this moment, updated every frame while the test runs.
+  const [ghostIndex, setGhostIndex] = useState<number | null>(null);
+  const showGhost = ghost !== null && ghost.marks.length > 0 && snapshot.status !== 'finished';
+  const elapsedNow = test.elapsed;
+  useEffect(() => {
+    if (!showGhost || ghost === null) {
+      setGhostIndex(null);
+      return;
+    }
+    if (snapshot.status !== 'running' || snapshot.paused) {
+      setGhostIndex((prev) => (snapshot.status === 'idle' ? 0 : prev));
+      return;
+    }
+    let raf = 0;
+    const loop = () => {
+      const i = ghostPosition(ghost.marks, elapsedNow());
+      setGhostIndex((prev) => (prev === i ? prev : i));
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [showGhost, ghost, snapshot.status, snapshot.paused, elapsedNow]);
+  const lead = showGhost && ghost !== null ? ghostLeadMs(ghost.marks, snapshot.typed.length, snapshot.elapsedMs) : null;
+  const ghostProgress =
+    showGhost && ghostIndex !== null && snapshot.mode !== 'time' && snapshot.targetText.length > 0
+      ? ghostIndex / snapshot.targetText.length
+      : null;
 
   const focusActive = focusMode && snapshot.status === 'running';
   useEffect(() => {
@@ -214,17 +272,29 @@ export function PracticeView({
           onLanguageChange={onLanguageChange}
           onRestart={restart}
           t={t}
+          customTitle={customTitle}
+          onClearCustom={onClearCustom}
         />
       </div>
 
       <div className="rf-flow-stage">
         {snapshot.status === 'finished' ? (
-          <PracticeResults snapshot={snapshot} onRetry={retry} onNext={next} onClose={retry} t={t} />
+          <PracticeResults
+            snapshot={snapshot}
+            onRetry={retry}
+            onNext={next}
+            onClose={retry}
+            t={t}
+            report={report ?? undefined}
+            layout={layout}
+            previousBest={finishInfo?.previousBest}
+            isBest={finishInfo?.isBest ?? false}
+          />
         ) : (
           <>
-            <LiveMeter snapshot={snapshot} t={t} />
+            <LiveMeter snapshot={snapshot} t={t} ghostLeadMs={lead} ghostProgress={ghostProgress} />
             {snapshot.quote !== undefined && (
-              <div className="rf-flow-source">— {snapshot.quote.source}</div>
+              <div className="rf-flow-source">{snapshot.quote.source}</div>
             )}
             {snapshot.code !== undefined && (
               <div className="rf-flow-source">{snapshot.code.title}</div>
@@ -234,6 +304,7 @@ export function PracticeView({
               typed={snapshot.typed}
               status={snapshot.status}
               ariaLabel={t('Test text')}
+              ghostIndex={showGhost ? ghostIndex : null}
             />
             {comboNeedsHint && combo !== null && (
               <div className="rf-flow-combo">

@@ -12,6 +12,7 @@ import type {
   ArcadeVariant,
   KeyInput,
   LogicalLayout,
+  ArcadeSnapshot,
 } from '@rafale/core';
 import type { PhysicalGeometry } from '../keyboards/types';
 import type { ComboSteps } from '../keyboards/useKeyboardEngine';
@@ -55,7 +56,7 @@ export interface ArcadeGameProps {
   /** Stored best score for this mode and difficulty. */
   bestScore?: number;
   /** Final score when the game ends (victory or defeat); the parent stores it. */
-  onGameEnd?: (score: number) => void;
+  onGameEnd?: (score: number, snapshot: ArcadeSnapshot) => void;
   /** Setting controls shown on the start screen. */
   menu?: ReactNode;
 }
@@ -546,7 +547,7 @@ export function ArcadeGame({
             if (ev.type === 'game-over' && !still) fx.shake = Math.max(fx.shake, 12);
             const score = ev.type === 'victory' ? ev.summary.score : ev.score;
             setRecord(score > 0 && score > bestAtStartRef.current);
-            onGameEndRef.current?.(score);
+            onGameEndRef.current?.(score, engine.snapshot());
             statusChanged = true;
             break;
           }

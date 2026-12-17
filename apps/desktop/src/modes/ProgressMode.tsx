@@ -1,0 +1,44 @@
+// ProgressMode.tsx — Progress: the history of this computer, with export (a JSON file), import
+// and clear.
+import { useCallback } from 'react';
+import type { Curriculum } from '@rafale/core';
+import { ProgressView, historyStore, useHistory } from '@rafale/ui';
+import type { KeyboardEngine, LessonRef, SpeedUnit, Translator } from '@rafale/ui';
+
+export interface ProgressModeProps {
+  keyboard: KeyboardEngine;
+  curriculum: Curriculum;
+  speedUnit: SpeedUnit;
+  locale: string;
+  t: Translator;
+  onOpenLesson: (ref: LessonRef) => void;
+}
+
+export function ProgressMode({ keyboard, curriculum, speedUnit, locale, t, onOpenLesson }: ProgressModeProps) {
+  const history = useHistory();
+  const onExport = useCallback(() => {
+    const blob = new Blob([historyStore().exportJson()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rafale-history-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, []);
+  return (
+    <ProgressView
+      history={history}
+      curriculum={curriculum}
+      layout={keyboard.layout}
+      speedUnit={speedUnit}
+      locale={locale}
+      t={t}
+      onOpenLesson={onOpenLesson}
+      onExport={onExport}
+      onImport={(json) => historyStore().importJson(json)}
+      onClear={() => historyStore().clear()}
+    />
+  );
+}

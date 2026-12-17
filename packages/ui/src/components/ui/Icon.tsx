@@ -18,7 +18,14 @@ export type IconName =
   | 'star'
   | 'trophy'
   | 'bolt'
-  | 'menu';
+  | 'menu'
+  | 'stopwatch'
+  | 'zen'
+  | 'chart'
+  | 'ghost'
+  | 'file'
+  | 'upload'
+  | 'trash';
 
 export interface IconProps {
   name: IconName;
@@ -62,6 +69,25 @@ const PATHS: Readonly<Record<IconName, readonly string[]>> = {
   ],
   bolt: ['M13 2.8 5.5 13.5H11l-1 7.7 7.5-10.7H12l1-7.7Z'],
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
+  stopwatch: [
+    'M12 21a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15Z',
+    'M12 10v3.8l2.6 1.6',
+    'M9.5 2.5h5M12 2.5V6',
+    'M18.4 7.1l1.4-1.4',
+  ],
+  zen: ['M18.8 8.6A8 8 0 1 0 17.2 18', 'M18.8 8.6c.5 1 .8 2.2.8 3.4'],
+  chart: ['M3.5 20.5h17', 'M5.5 16l4-4.5 3.5 3 6-7', 'M15.5 7.5h3.5V11'],
+  ghost: [
+    'M6 20.5V11a6 6 0 1 1 12 0v9.5l-2-1.6-2 1.6-2-1.6-2 1.6-2-1.6-2 1.6Z',
+    'M9.5 11h.01M14.5 11h.01',
+  ],
+  file: [
+    'M6.5 3h7.5l4.5 4.5V20a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z',
+    'M13.5 3v5h5',
+    'M8.5 13h7M8.5 16.5h5',
+  ],
+  upload: ['M12 15.5V4', 'M7.5 8.5 12 4l4.5 4.5', 'M4.5 15v4a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-4'],
+  trash: ['M4.5 6.5h15', 'M9.5 6.5V4.5h5v2', 'M6.5 6.5l1 13a1.5 1.5 0 0 0 1.5 1.5h6a1.5 1.5 0 0 0 1.5-1.5l1-13'],
 };
 
 export function Icon({ name, label, size = 18, className, style }: IconProps) {

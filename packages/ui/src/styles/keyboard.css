@@ -1,0 +1,273 @@
+/* keyboard.css — the on-screen keyboard (SmartKeyboard), the hand guide and the key combination badges. */
+.rf-sk {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.rf-sk-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 4px;
+  scrollbar-width: thin;
+}
+.rf-sk-board {
+  --sk-u: clamp(26px, 4.1vh, 38px);
+  position: relative;
+  width: calc(var(--sk-w) * var(--sk-u));
+  height: calc(var(--sk-h) * var(--sk-u));
+  margin: 0 auto;
+}
+.rf-sk--compact .rf-sk-board { --sk-u: 18px; }
+.rf-sk-key {
+  position: absolute;
+  left: calc(var(--kx) * var(--sk-u));
+  top: calc(var(--ky) * var(--sk-u));
+  width: calc(var(--kw) * var(--sk-u) - 4px);
+  height: calc(var(--kh) * var(--sk-u) - 4px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--k-bg);
+  color: var(--k-text);
+  border: 1px solid var(--k-border);
+  border-bottom: 3px solid transparent;
+  border-radius: var(--k-radius);
+  box-shadow: var(--k-shadow);
+  font-family: var(--f-type);
+  font-size: calc(var(--sk-u) * 0.4);
+  font-weight: var(--k-font-weight);
+  line-height: 1;
+  user-select: none;
+  transition: transform 0.06s ease, box-shadow 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+.rf-sk--compact .rf-sk-key {
+  border-radius: 4px;
+  border-bottom-width: 2px;
+  font-size: calc(var(--sk-u) * 0.52);
+}
+.rf-sk-key[data-finger^='5'] { --zone-color: var(--h1); }
+.rf-sk-key[data-finger^='4'] { --zone-color: var(--h2); }
+.rf-sk-key[data-finger^='3'] { --zone-color: var(--h3); }
+.rf-sk-key[data-finger^='2'] { --zone-color: var(--h4); }
+.rf-sk-key[data-finger^='1'] { --zone-color: var(--h5); }
+.rf-sk--zones .rf-sk-key { border-bottom-color: var(--zone-color, transparent); }
+.rf-sk-key-dead { border-style: dashed; }
+.rf-sk-key-dead::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--k-dead-color);
+  opacity: 0.9;
+}
+.rf-sk-key-next {
+  background: var(--k-next-bg);
+  border-color: var(--k-next-border);
+  box-shadow: var(--k-next-glow);
+  z-index: 2;
+}
+.rf-sk-key-mod {
+  background: var(--k-mod-bg);
+  border-color: var(--k-mod-border);
+  box-shadow: 0 0 0 1px var(--k-mod-border), 0 0 16px var(--glow-amber);
+  z-index: 3;
+}
+.rf-sk-key-pressed {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+.rf-k-cap-n { font-size: 1em; }
+.rf-k-cap-s,
+.rf-k-cap-g,
+.rf-k-cap-sg {
+  position: absolute;
+  font-size: 0.58em;
+  font-weight: 500;
+  color: var(--c-text-muted);
+  line-height: 1;
+}
+.rf-k-cap-s { top: 4px; left: 5px; }
+.rf-k-cap-g { top: 4px; right: 5px; }
+.rf-k-cap-sg { bottom: 4px; right: 5px; }
+.rf-sk-key-next .rf-k-cap-s,
+.rf-sk-key-next .rf-k-cap-g,
+.rf-sk-key-next .rf-k-cap-sg { color: var(--c-text); }
+.rf-k-label {
+  font-family: var(--f-ui);
+  font-size: 0.62em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.rf-sk-hands-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  margin-top: 2px;
+}
+.rf-sk .rf-hands { max-width: 190px; }
+.rf-sk-finger-labels {
+  margin: 2px 0 0;
+  font-size: 0.74em;
+  font-weight: 600;
+  color: var(--c-accent);
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+.rf-sk-hands-credit {
+  margin: 0;
+  font-size: 0.64em;
+  color: var(--c-text-muted);
+  opacity: 0.75;
+}
+
+/* ---- Hand guide SVG ---- */
+.rf-hands {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+.rf-hand-body {
+  fill: var(--hand-fill);
+  stroke: var(--hand-outline);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+.rf-hand-body-line {
+  fill: none;
+  stroke: var(--hand-line);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+.rf-hand-crease {
+  fill: none;
+  stroke: var(--hand-line);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+.rf-hand-thumb {
+  fill: var(--hand-fill);
+  stroke: var(--hand-line);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.9;
+  transition: fill 0.12s ease, stroke 0.12s ease, filter 0.12s ease;
+}
+.rf-hand-thumb.is-active {
+  fill: color-mix(in srgb, var(--hand-active) 28%, transparent);
+  stroke: var(--hand-active);
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 6px var(--glow-accent));
+}
+.rf-hand-tip-halo {
+  fill: var(--hand-active);
+  opacity: 0.22;
+  animation: rf-hand-pulse 1.2s ease-in-out infinite;
+}
+@keyframes rf-hand-pulse {
+  0%, 100% { opacity: 0.14; }
+  50% { opacity: 0.32; }
+}
+.rf-hand-tip-active {
+  fill: var(--hand-active);
+  opacity: 0.95;
+  stroke: var(--k-text);
+  stroke-width: 1.4;
+  filter: drop-shadow(0 0 6px var(--glow-accent));
+}
+
+/* ---- Kombinasyon ipucu (ComboHint) ---- */
+.rf-combo {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.9em;
+  color: var(--c-text);
+}
+.rf-combo-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 8px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface-2);
+  opacity: 0.56;
+}
+.rf-combo-step-active {
+  opacity: 1;
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  box-shadow: 0 0 14px var(--glow-accent);
+}
+.rf-combo-mods { display: inline-flex; align-items: center; gap: 1px; }
+.rf-combo-mod { color: var(--c-amber); font-weight: 600; }
+.rf-combo-plus { color: var(--c-text-muted); padding: 0 1px; }
+.rf-combo-key {
+  font-family: var(--f-type);
+  font-weight: 600;
+  color: var(--c-text);
+}
+.rf-combo-dead { color: var(--c-amber); }
+.rf-combo-arrow { color: var(--c-text-muted); }
+
+
+/* ---- Fitting the keyboard into the space left by the stage ---- */
+.rf-sk--fit {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+.rf-sk--fit .rf-sk-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0;
+}
+.rf-sk--fit .rf-sk-board {
+  --sk-u: inherit;
+  margin: 0 auto;
+}
+.rf-sk--fit .rf-sk-hands-wrap {
+  flex: 0 0 auto;
+}
+@media (min-width: 1024px) {
+  .rf-sk--fit {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+  }
+  .rf-sk--fit .rf-sk-hands-wrap {
+    flex: 0 0 170px;
+  }
+  .rf-sk--fit .rf-sk-hands-wrap .rf-hands {
+    max-width: 170px;
+  }
+  .rf-sk--fit .rf-sk-hands-credit {
+    display: none;
+  }
+}
+@media (max-height: 720px) {
+  .rf-sk .rf-hands {
+    max-width: 140px;
+  }
+  .rf-sk-hands-credit {
+    display: none;
+  }
+}

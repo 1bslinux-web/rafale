@@ -15,6 +15,10 @@ export interface TestConfigBarProps {
   onLanguageChange: (language: string) => void;
   onRestart: () => void;
   t?: Translator;
+  /** Title of your own text in custom mode. */
+  customTitle?: string;
+  /** Leaves custom mode (back to the last test mode). */
+  onClearCustom?: () => void;
 }
 
 const MODES: ReadonlyArray<{ id: PracticeMode; label: string }> = [
@@ -34,6 +38,8 @@ export function TestConfigBar({
   onLanguageChange,
   onRestart,
   t = identityTranslator,
+  customTitle,
+  onClearCustom,
 }: TestConfigBarProps) {
   const mode = config.mode ?? 'time';
   const duration = config.durationSec ?? 30;
@@ -45,6 +51,18 @@ export function TestConfigBar({
 
   return (
     <div className="rf-flow-configbar">
+      {mode === 'custom' && (
+        <div className="rf-custom-chip" role="group" aria-label={t('Your text')}>
+          <span className="rf-custom-chip-title" title={customTitle}>
+            {customTitle ?? t('Your text')}
+          </span>
+          {onClearCustom !== undefined && (
+            <button type="button" className="rf-custom-chip-close" onClick={onClearCustom} aria-label={t('Close your text')}>
+              ×
+            </button>
+          )}
+        </div>
+      )}
       <div className="rf-flow-config-group" role="group" aria-label={t('Test mode')}>
         {MODES.map((m) => (
           <button
@@ -118,7 +136,7 @@ export function TestConfigBar({
               aria-pressed={punctuation}
               onClick={() => onChange({ punctuation: !punctuation })}
             >
-              {t('punctuation')}
+              {t('Punctuation')}
             </button>
             <button
               type="button"
@@ -126,15 +144,16 @@ export function TestConfigBar({
               aria-pressed={numbers}
               onClick={() => onChange({ numbers: !numbers })}
             >
-              {t('numbers')}
+              {t('Numbers')}
             </button>
           </div>
         </>
       )}
 
+      {mode !== 'custom' && (
       <label className="rf-flow-config-lang">
-        <span>{t('Language')}</span>
         <select
+          className="rf-select"
           aria-label={t('Practice language')}
           value={language}
           onChange={(e) => onLanguageChange(e.target.value)}
@@ -146,6 +165,7 @@ export function TestConfigBar({
           ))}
         </select>
       </label>
+      )}
 
       <span className="rf-spacer" />
       <button type="button" className="rf-btn rf-flow-restart" onClick={onRestart}>

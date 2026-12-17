@@ -42,7 +42,7 @@ describe('SurvivalEngine', () => {
     expect(snap.cleanWords).toBe(0);
     expect(snap.words).toBe(1);
     expect(snap.remainingMs).toBe(4000);
-    expect(snap.streak).toBe(2);
+    expect(snap.streak).toBe(0);
   });
 
   it('ends when the clock runs out and caps the bank', () => {

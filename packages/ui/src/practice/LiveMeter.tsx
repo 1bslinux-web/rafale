@@ -1,20 +1,19 @@
-// LiveMeter.tsx — Flow live metric bar (time or words, WPM, accuracy, raw, consistency).
+// LiveMeter.tsx — Flow live readout: time left or words done, speed, accuracy, raw speed,
+// consistency, the lead over the ghost and a progress line with the ghost's position.
 import type { PracticeSnapshot } from '@rafale/core';
 import { identityTranslator, type Translator } from '../i18n/i18n';
+import { formatClock, formatLead } from '../utils/format';
 
 export interface LiveMeterProps {
   snapshot: PracticeSnapshot;
   t?: Translator;
+  /** Lead over the ghost in milliseconds (positive: ahead). */
+  ghostLeadMs?: number | null;
+  /** The ghost's progress, 0..1. */
+  ghostProgress?: number | null;
 }
 
-function fmtClock(ms: number): string {
-  const totalSec = Math.max(0, Math.ceil(ms / 1000));
-  const m = Math.floor(totalSec / 60);
-  const s = totalSec % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
-
-export function LiveMeter({ snapshot, t = identityTranslator }: LiveMeterProps) {
+export function LiveMeter({ snapshot, t = identityTranslator, ghostLeadMs, ghostProgress }: LiveMeterProps) {
   const { stats, mode, config, typed, targetText, remainingMs, elapsedMs } = snapshot;
   const completedWords = (typed.match(/ /g) ?? []).length;
   const progress =
@@ -27,32 +26,45 @@ export function LiveMeter({ snapshot, t = identityTranslator }: LiveMeterProps) 
         : 0;
   const leftLabel =
     mode === 'time'
-      ? fmtClock(remainingMs ?? 0)
+      ? formatClock(remainingMs ?? 0)
       : mode === 'words'
-        ? `${Math.min(completedWords, config.wordCount)}/${config.wordCount} ${t('words')}`
-        : fmtClock(elapsedMs);
+        ? `${Math.min(completedWords, config.wordCount)}/${config.wordCount}`
+        : formatClock(elapsedMs);
+  const started = snapshot.status !== 'idle';
 
   return (
     <div className="rf-flow-live">
-      <div className="rf-flow-live-clock">{leftLabel}</div>
-      <div className="rf-flow-metric">
-        <span>WPM</span>
-        <b>{Math.round(stats.wpm)}</b>
+      <div className="rf-flow-live-clock">
+        <b>{leftLabel}</b>
+        {mode === 'words' && <i>{t('words')}</i>}
+      </div>
+      <div className="rf-flow-metric rf-flow-metric-speed">
+        <b>{started ? Math.round(stats.wpm) : '—'}</b>
+        <i>wpm</i>
       </div>
       <div className="rf-flow-metric">
-        <span>{t('Accuracy')}</span>
-        <b>{stats.accuracy.toFixed(0)}%</b>
+        <b>{started ? `${stats.accuracy.toFixed(0)}%` : '—'}</b>
+        <i>{t('Accuracy')}</i>
       </div>
       <div className="rf-flow-metric">
-        <span>{t('Raw')}</span>
-        <b>{Math.round(stats.rawWpm)}</b>
+        <b>{started ? Math.round(stats.rawWpm) : '—'}</b>
+        <i>{t('Raw')}</i>
       </div>
       <div className="rf-flow-metric">
-        <span>{t('Consistency')}</span>
-        <b>{Math.round(stats.consistency)}%</b>
+        <b>{started ? `${Math.round(stats.consistency)}%` : '—'}</b>
+        <i>{t('Consistency')}</i>
       </div>
+      {ghostLeadMs !== null && ghostLeadMs !== undefined && (
+        <div className={`rf-flow-metric rf-flow-metric-ghost${ghostLeadMs >= 0 ? ' is-ahead' : ' is-behind'}`}>
+          <b>{formatLead(ghostLeadMs)}</b>
+          <i>{ghostLeadMs >= 0 ? t('Ahead of your ghost') : t('Behind your ghost')}</i>
+        </div>
+      )}
       <div className="rf-flow-live-bar" aria-hidden="true">
         <i style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} />
+        {ghostProgress !== null && ghostProgress !== undefined && (
+          <em style={{ left: `${Math.round(Math.min(1, Math.max(0, ghostProgress)) * 1000) / 10}%` }} />
+        )}
       </div>
     </div>
   );

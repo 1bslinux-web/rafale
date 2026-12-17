@@ -269,7 +269,7 @@ describe('StatsBar', () => {
     render(<StatsBar stats={makeStats()} speedUnit="wpm" t={t} />);
     const text = screen.getByRole('group', { name: 'Live statistics' }).textContent ?? '';
     expect(text).toContain('18');
-    expect(text).toContain('WPM');
+    expect(text).toContain('wpm');
     expect(text).toContain('90%');
     expect(text).toContain('1:05');
     expect(text).toContain('43%');
@@ -278,7 +278,7 @@ describe('StatsBar', () => {
   it('converts to characters per minute', () => {
     const { container } = render(<StatsBar stats={makeStats({ wpm: 20 })} speedUnit="cpm" t={t} />);
     expect(container.querySelector('.rf-stat-speed b')?.textContent).toBe('100');
-    expect(container.querySelector('.rf-stat-speed i')?.textContent).toBe('CPM');
+    expect(container.querySelector('.rf-stat-speed i')?.textContent).toBe('cpm');
   });
 
   it('hides speed, accuracy and errors until 2 s or 5 correct characters', () => {
@@ -307,12 +307,12 @@ describe('ResultsPanel', () => {
     expect(screen.getByRole('dialog', { name: 'Lesson result' })).toBeTruthy();
     expect(screen.getByText('Well done!')).toBeTruthy();
     expect(screen.getByText('Meet the speed goal to earn the third star.')).toBeTruthy();
-    expect(document.querySelectorAll('.rf-card')).toHaveLength(6);
+    expect(document.querySelectorAll('.rf-results-facts dt')).toHaveLength(5);
     const goalItems = screen.getByRole('list', { name: 'Goals' }).querySelectorAll('li');
     expect(goalItems[0]!.className).toBe('is-met');
     expect(goalItems[0]!.textContent).toContain('92%');
     expect(goalItems[1]!.className).toBe('');
-    expect(goalItems[1]!.textContent).toContain('12 WPM');
+    expect(goalItems[1]!.textContent).toContain('12 wpm');
     expect(document.querySelectorAll('.rf-star.is-on')).toHaveLength(2);
   });
 
@@ -367,7 +367,7 @@ describe('ResultsPanel', () => {
     );
     expect(screen.queryByRole('button', { name: /Next lesson/ })).toBeNull();
     expect(screen.getByRole('button', { name: /Retry/ }).className).toContain('rf-btn-primary');
-    expect(document.querySelector('.rf-results-cards')?.textContent).toContain('CPM');
+    expect(document.querySelector('.rf-results-hero')?.textContent).toContain('cpm');
   });
 });
 

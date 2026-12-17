@@ -7,7 +7,10 @@ import { KNOWN_LAYOUT_LANGUAGES } from './keyboards/catalog';
 import { LOCALE_IDS, detectLocale } from './i18n/i18n';
 import type { LocaleId } from './i18n/i18n';
 
-export type ModeId = 'training' | 'flow' | 'arcade';
+export type ModeId = 'training' | 'flow' | 'survival' | 'zen' | 'arcade';
+export type KeySoundProfile = 'soft' | 'thock' | 'clicky';
+export const KEY_SOUND_PROFILES: readonly KeySoundProfile[] = ['soft', 'thock', 'clicky'];
+export type ZenSource = 'words' | 'text';
 export type SpeedUnit = 'wpm' | 'cpm';
 export type PracticeMode = 'time' | 'words' | 'quote' | 'code';
 export type PracticeWordSet = 'common' | 'extended';
@@ -45,6 +48,9 @@ export interface ModePrefs {
   lastCourseId: string;
   /** Last selected lesson; null means the first lesson of the course. */
   lastLessonId: number | null;
+  /** Word language of Survival and Zen. */
+  survivalLanguage: string;
+  zenLanguage: string;
 }
 
 export interface AppSettings {
@@ -57,6 +63,12 @@ export interface AppSettings {
   volume: number;
   muted: boolean;
   keySounds: boolean;
+  /** Character of the key sounds: soft clicks, deep "thock" or clicky switches. */
+  keySoundProfile: KeySoundProfile;
+  /** Race against the ghost of your best run in Training and Flow. */
+  ghost: boolean;
+  /** Speed effects in Survival (blur, tunnel, streaks). */
+  survivalEffects: boolean;
   handGuide: boolean;
   fingerColors: boolean;
   /** Hide the first-run card for good. */
@@ -106,6 +118,8 @@ export const DEFAULT_MODE_PREFS: ModePrefs = {
   arcadeGameMode: 'campaign',
   lastCourseId: '',
   lastLessonId: null,
+  survivalLanguage: 'en',
+  zenLanguage: 'en',
 };
 
 /** Defaults; the interface language and keyboard follow the system language. */
@@ -118,12 +132,20 @@ export function defaultSettings(): AppSettings {
     locale: detectLocale(systemLanguageTag()),
     keyboard,
     speedUnit: 'wpm',
-    modePrefs: { ...DEFAULT_MODE_PREFS, practiceLanguage },
+    modePrefs: {
+      ...DEFAULT_MODE_PREFS,
+      practiceLanguage,
+      survivalLanguage: practiceLanguage,
+      zenLanguage: practiceLanguage,
+    },
     backspace: true,
     errorMode: 'stop',
     volume: 0.7,
     muted: false,
     keySounds: true,
+    keySoundProfile: 'thock',
+    ghost: true,
+    survivalEffects: true,
     handGuide: true,
     fingerColors: true,
     onboardingDismissed: false,
@@ -133,7 +155,8 @@ export function defaultSettings(): AppSettings {
 const ENTER_VALUES: readonly EnterStyle[] = ['ansi', 'iso'];
 const FORM_FACTORS: readonly FormFactor[] = ['laptop', 'tkl', 'full'];
 const PLATFORMS: readonly PlatformStyle[] = ['windows', 'mac'];
-const MODES: readonly ModeId[] = ['training', 'flow', 'arcade'];
+const MODES: readonly ModeId[] = ['training', 'flow', 'survival', 'zen', 'arcade'];
+export const MODE_IDS = MODES;
 const PRACTICE_MODES: readonly PracticeMode[] = ['time', 'words', 'quote', 'code'];
 const DURATIONS: readonly number[] = [15, 30, 60, 120];
 const WORD_COUNTS: readonly number[] = [10, 25, 50, 100];
@@ -198,6 +221,8 @@ function normalizeModePrefs(raw: unknown, fallback: ModePrefs): ModePrefs {
     lastCourseId: typeof src.lastCourseId === 'string' ? src.lastCourseId : '',
     lastLessonId:
       typeof src.lastLessonId === 'number' && Number.isFinite(src.lastLessonId) ? Math.trunc(src.lastLessonId) : null,
+    survivalLanguage: oneOf(src.survivalLanguage, PRACTICE_LANGUAGE_IDS, fallback.survivalLanguage as PracticeLanguageId),
+    zenLanguage: oneOf(src.zenLanguage, PRACTICE_LANGUAGE_IDS, fallback.zenLanguage as PracticeLanguageId),
   };
 }
 
@@ -215,6 +240,9 @@ export function normalizeSettings(raw: unknown): AppSettings {
     volume: Math.min(1, Math.max(0, numOr(src.volume, base.volume))),
     muted: boolOr(src.muted, base.muted),
     keySounds: boolOr(src.keySounds, base.keySounds),
+    keySoundProfile: oneOf(src.keySoundProfile, KEY_SOUND_PROFILES, base.keySoundProfile),
+    ghost: boolOr(src.ghost, base.ghost),
+    survivalEffects: boolOr(src.survivalEffects, base.survivalEffects),
     handGuide: boolOr(src.handGuide, base.handGuide),
     fingerColors: boolOr(src.fingerColors, base.fingerColors),
     onboardingDismissed: boolOr(src.onboardingDismissed, base.onboardingDismissed),

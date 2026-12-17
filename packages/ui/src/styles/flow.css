@@ -1,0 +1,308 @@
+/* flow.css — Flow typing tests: the options row, the live readout, the three-line text
+ * viewport with the caret and the ghost, the mini keyboard and the focus-lost layer. */
+
+.rf-flow {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  min-height: 0;
+  outline: none;
+}
+
+/* Options row: same height and rhythm as the training context bar. */
+.rf-flow-config {
+  flex: 0 0 auto;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.rf-flow.is-focus .rf-flow-config {
+  opacity: 0;
+  pointer-events: none;
+}
+.rf-flow-configbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px 14px;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.rf-flow-configbar::-webkit-scrollbar {
+  display: none;
+}
+.rf-flow-config-group {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 0;
+}
+.rf-flow-config-group + .rf-flow-config-group {
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid var(--c-border);
+}
+.rf-flow-config-lang {
+  flex: 0 0 auto;
+}
+.rf-flow-config-lang .rf-select {
+  max-width: 150px;
+}
+.rf-flow-restart {
+  flex: 0 0 auto;
+}
+.rf-custom-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 280px;
+  min-height: 32px;
+  padding: 0 4px 0 12px;
+  color: var(--c-text);
+  background: var(--c-accent-soft);
+  border-radius: 8px;
+}
+.rf-custom-chip-title {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rf-custom-chip-close {
+  width: 26px;
+  height: 26px;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--c-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.rf-custom-chip-close:hover {
+  color: var(--c-text);
+  background: var(--c-surface-2);
+}
+.rf-custom-chip-close:focus-visible {
+  outline: 2px solid var(--c-accent);
+}
+
+.rf-flow-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding-top: 0;
+}
+
+/* Live readout */
+.rf-flow-live {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 28px;
+  padding-bottom: 12px;
+}
+.rf-flow-live-clock,
+.rf-flow-metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.rf-flow-live-clock b,
+.rf-flow-metric b {
+  font-family: var(--f-stat);
+  font-stretch: var(--f-num-stretch);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.rf-flow-live-clock b {
+  min-width: 2.6em;
+  font-size: 36px;
+  color: var(--c-accent);
+}
+.rf-flow-metric b {
+  font-size: 24px;
+}
+.rf-flow-metric-speed b {
+  font-size: 30px;
+}
+.rf-flow-live-clock i,
+.rf-flow-metric i {
+  font-style: normal;
+  font-size: 13px;
+  color: var(--c-text-muted);
+}
+.rf-flow-metric-ghost b {
+  color: var(--ghost);
+}
+.rf-flow-live-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--p-periwinkle) 10%, transparent);
+}
+.rf-flow-live-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--c-accent);
+  transition: width 0.2s linear;
+}
+.rf-flow-live-bar em {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  background: var(--ghost);
+  transition: left 120ms linear;
+}
+.rf-flow-source {
+  margin-top: -6px;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--c-text-muted);
+}
+
+/* Text: three lines, no box. */
+.rf-flow-stream {
+  --flow-line: 1.7;
+  position: relative;
+  font-family: var(--f-type);
+  font-size: clamp(22px, 2.3vw, 32px);
+  line-height: var(--flow-line);
+  white-space: pre-wrap;
+  word-break: break-word;
+  cursor: text;
+}
+.rf-flow-stream-view {
+  height: calc(var(--flow-line) * 3 * 1em);
+  overflow: hidden;
+}
+.rf-flow-stream-text {
+  position: relative;
+  transition: transform var(--dur-med) var(--ease-out);
+  will-change: transform;
+}
+.rf-flow-char {
+  color: var(--t-pending);
+  transition: color var(--dur-fast) linear;
+}
+.rf-flow-char.is-correct {
+  color: var(--t-correct);
+}
+.rf-flow-char.is-wrong {
+  color: var(--t-wrong);
+  background: var(--t-wrong-bg);
+  border-radius: 3px;
+}
+.rf-flow-caret {
+  position: absolute;
+  z-index: 2;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--c-accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c-accent) 70%, transparent);
+  transition: left 0.07s linear, top 0.07s linear;
+  pointer-events: none;
+}
+.rf-flow:not(.is-typing) .rf-flow-caret {
+  animation: rf-caret-breathe 1.2s ease-in-out infinite;
+}
+@keyframes rf-caret-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.rf-flow-combo {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+}
+.rf-flow-footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: auto;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.rf-flow.is-focus .rf-flow-footer {
+  opacity: 0;
+  pointer-events: none;
+}
+.rf-flow-tip {
+  padding-top: 8px;
+  font-size: 14px;
+  color: var(--c-text-muted);
+}
+.rf-flow-minidock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rf-flow-minidock-toggle {
+  align-self: flex-start;
+}
+.rf-flow-minidock-body {
+  padding: 10px 0 0;
+}
+
+.rf-flow-focus-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-3);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--c-text);
+  background: color-mix(in srgb, var(--c-bg) 66%, transparent);
+  backdrop-filter: blur(3px);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.rf-flow-focus-overlay:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
+}
+
+@media (max-height: 720px) {
+  .rf-flow-stage {
+    padding-top: 0;
+  }
+  .rf-flow-stream {
+    font-size: clamp(19px, 2.1vw, 26px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rf-flow-stream-text,
+  .rf-flow-caret {
+    transition: none;
+  }
+  .rf-flow-caret {
+    animation: none !important;
+  }
+}
+
+/* The config row stays at the top; the typing block sits in the middle of the rest. */
+.rf-flow > .rf-flow-stage {
+  margin-block: auto;
+  padding-bottom: clamp(0px, 10vh, 100px);
+}
