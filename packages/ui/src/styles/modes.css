@@ -18,29 +18,31 @@
   outline: none;
   isolation: isolate;
 }
+/* The effect layers cover the whole window, so the speed never stops at a box edge. */
 .rf-surv-warp,
 .rf-surv-blur,
-.rf-surv-vignette {
-  position: absolute;
-  inset: -40px calc(-1 * clamp(20px, 3vw, 40px)) 0;
+.rf-surv-vignette,
+.rf-surv-bloom {
+  position: fixed;
+  inset: 0;
   pointer-events: none;
 }
 .rf-surv-warp {
   z-index: -2;
-  width: calc(100% + 2 * clamp(20px, 3vw, 40px));
-  height: calc(100% + 40px);
+  width: 100vw;
+  height: 100vh;
 }
 /* Edge blur: sharp in the middle, blurred towards the edges, stronger with heat. */
 .rf-surv-blur {
   z-index: 1;
   backdrop-filter: blur(calc(var(--heat) * 7px));
-  -webkit-mask-image: radial-gradient(ellipse 58% 52% at 50% 52%, transparent 62%, black 100%);
-  mask-image: radial-gradient(ellipse 58% 52% at 50% 52%, transparent 62%, black 100%);
+  -webkit-mask-image: radial-gradient(ellipse 52% 46% at 52% 42%, transparent 64%, black 100%);
+  mask-image: radial-gradient(ellipse 52% 46% at 52% 42%, transparent 64%, black 100%);
 }
 .rf-surv-vignette {
   z-index: -1;
   background: radial-gradient(
-    ellipse 70% 62% at 50% 52%,
+    ellipse 72% 64% at 52% 42%,
     transparent 40%,
     color-mix(in srgb, var(--p-black) calc(30% + var(--heat) * 55%), transparent) 100%
   );
@@ -118,6 +120,38 @@
   font-size: 18px;
   font-weight: 600;
   color: var(--c-text);
+}
+
+/* The lens wraps the clock and the tape: fisheye and heartbeat apply to it. */
+.rf-surv-lens {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 12px 0 28px;
+  transform-origin: 50% 60%;
+}
+.rf-surv.has-lens .rf-surv-lens {
+  filter: url(#rf-surv-lens);
+}
+/* Bloom: a soft light behind the text that brightens with the heat (screen blend). */
+.rf-surv-bloom {
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 34% 12% at 52% 44%, color-mix(in srgb, var(--c-accent) 42%, transparent), transparent 75%),
+    radial-gradient(ellipse 18% 12% at 52% 18%, color-mix(in srgb, #FFD2A8 32%, transparent), transparent 70%);
+  mix-blend-mode: screen;
+  opacity: calc(var(--heat) * var(--heat) * 0.75);
+  filter: blur(18px);
+}
+.rf-surv.has-fx .rf-surv-tape {
+  filter: brightness(calc(1 + var(--heat) * 0.45))
+    drop-shadow(0 0 calc(var(--heat) * 12px) color-mix(in srgb, var(--c-accent) 75%, transparent));
+}
+.rf-surv.has-fx .rf-surv-clock b {
+  text-shadow: 0 0 calc(var(--heat) * 34px) color-mix(in srgb, var(--c-accent) 85%, transparent);
 }
 
 /* The tape: words run right to left under a fixed caret. Monospace, so 1ch is one character. */

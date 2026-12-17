@@ -5,7 +5,7 @@ import type { ErrorMode } from '@rafale/core';
 import { LOCALE_IDS, localeLabel } from '../i18n/i18n';
 import type { LocaleId, Translator } from '../i18n/i18n';
 import { KEY_SOUND_PROFILES, SPEED_UNITS } from '../settings';
-import type { AppSettings, KeySoundProfile, SpeedUnit } from '../settings';
+import type { AppSettings, EffectsMode, KeySoundProfile, SpeedUnit } from '../settings';
 import { speedUnitLabel } from '../utils/format';
 import { Dialog } from './ui/Dialog';
 import { Icon } from './ui/Icon';
@@ -150,15 +150,18 @@ export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSou
             <span>{t('Finger zone colors')}</span>
           </label>
 
-          <label className="rf-field rf-field-check">
-            <input
-              type="checkbox"
-              checked={settings.survivalEffects}
-              onChange={(e) => onChange({ survivalEffects: e.target.checked })}
-            />
+          <label className="rf-field">
             <span>{t('Speed effects in Survival')}</span>
+            <select
+              value={settings.survivalEffects}
+              onChange={(e) => onChange({ survivalEffects: e.target.value as EffectsMode })}
+            >
+              <option value="auto">{t('Follow the system')}</option>
+              <option value="on">{t('Always on')}</option>
+              <option value="off">{t('Off')}</option>
+            </select>
           </label>
-          <p className="rf-field-hint">{t('Streaks, blur and colour shifts that grow with your speed. Off when your system asks for less motion.')}</p>
+          <p className="rf-field-hint">{t('Bloom, fisheye, a heartbeat and streaks that grow with your speed. Following the system turns them off when Windows animation effects are off.')}</p>
         </section>
       </div>
     </Dialog>

@@ -7,7 +7,7 @@ import { createSynth } from './synth';
 import type { Synth, SynthOptions } from './synth';
 import type { KeySoundProfile } from '../settings';
 
-export type TypingSfxKind = 'key' | 'error' | 'complete' | 'star' | 'bonus' | 'penalty';
+export type TypingSfxKind = 'key' | 'error' | 'complete' | 'star' | 'bonus' | 'penalty' | 'heart';
 
 /** Which key was pressed, for keys that sound different. */
 export type KeyVariant = 'normal' | 'space' | 'enter' | 'back';
@@ -17,7 +17,8 @@ export interface TypingSfxOptions extends SynthOptions {
 }
 
 export interface TypingSfx {
-  play(kind: TypingSfxKind, variant?: KeyVariant): void;
+  /** `level` (0..1) colours some sounds: the Survival bonus rises in pitch, the heartbeat grows. */
+  play(kind: TypingSfxKind, variant?: KeyVariant, level?: number): void;
   setVolume(volume: number): void;
   setMuted(muted: boolean): void;
   setProfile(profile: KeySoundProfile): void;
@@ -36,57 +37,74 @@ export function keyVariantOf(ch: string | null | undefined): KeyVariant {
   return 'normal';
 }
 
+const clampLevel = (v: number): number => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
+
 /** ±spread around 1, for natural variation between presses. */
 function jitter(spread: number): number {
   return 1 + (Math.random() * 2 - 1) * spread;
 }
 
 function playSoft(synth: Synth, variant: KeyVariant, flip: boolean): void {
+  const j = jitter(0.05);
+  const g = jitter(0.1);
   const big = variant === 'space' || variant === 'enter';
-  synth.noise(big ? 0.04 : 0.028, big ? 0.06 : 0.05, 'bandpass', flip ? 3400 : 3000, 1800);
-  synth.tone('sine', (flip ? 1500 : 1380) * (big ? 0.6 : 1), 900, 0.03, 0.012);
+  // A muted membrane press: rounded noise and a soft low body.
+  synth.noise(big ? 0.05 : 0.035, 0.32 * g, 'bandpass', (flip ? 2600 : 2300) * j, 1100);
+  synth.tone('sine', (big ? 170 : 240) * j, (big ? 120 : 170) * j, big ? 0.07 : 0.045, 0.22 * g);
+  synth.noise(0.012, 0.1 * g, 'bandpass', 1600 * j, 1200, big ? 0.075 : 0.06);
 }
 
 function playThock(synth: Synth, variant: KeyVariant): void {
   const j = jitter(0.05);
   const g = jitter(0.1);
-  const body = variant === 'space' ? 92 : variant === 'enter' ? 118 : variant === 'back' ? 168 : 150;
-  const len = variant === 'space' ? 0.085 : variant === 'enter' ? 0.075 : 0.055;
-  // Bottom-out: a dull, low-passed knock with a short body resonance.
-  synth.noise(0.03 * (variant === 'space' ? 1.4 : 1), 0.16 * g, 'lowpass', 1400 * j, 260);
-  synth.tone('sine', body * 1.35 * j, body * j, len, 0.11 * g);
-  // A faint top-end tick keeps the sound crisp at speed.
-  synth.noise(0.006, 0.035 * g, 'bandpass', 2600 * j, 2200);
+  const big = variant === 'space' || variant === 'enter';
+  const body = variant === 'space' ? 88 : variant === 'enter' ? 112 : variant === 'back' ? 170 : 145;
+  const len = variant === 'space' ? 0.11 : variant === 'enter' ? 0.09 : 0.065;
+  // Bottom-out: a deep, rounded knock with a body resonance under it.
+  synth.noise(big ? 0.05 : 0.035, 0.7 * g, 'lowpass', 2200 * j, 240);
+  synth.tone('sine', body * 1.6 * j, body * j, len, 0.5 * g);
+  synth.tone('triangle', body * 2.9 * j, body * 2.1 * j, len * 0.6, 0.12 * g);
+  // A short top tick keeps it crisp at speed.
+  synth.noise(0.007, 0.22 * g, 'bandpass', 3200 * j, 2600);
   // Stabilized keys rattle a little.
-  if (variant === 'space' || variant === 'enter') {
-    synth.noise(0.012, 0.03 * g, 'bandpass', 1700 * j, 1500, 0.018);
-    synth.noise(0.01, 0.02 * g, 'bandpass', 1900 * j, 1600, 0.034);
+  if (big) {
+    synth.noise(0.014, 0.16 * g, 'bandpass', 1700 * j, 1400, 0.02);
+    synth.noise(0.012, 0.11 * g, 'bandpass', 2000 * j, 1600, 0.038);
   }
-  // Release: the keycap returning.
-  synth.noise(0.012, 0.025 * g, 'bandpass', 1300 * j, 900, 0.07);
+  // Release: the keycap returning to the top.
+  synth.noise(0.016, 0.16 * g, 'bandpass', 1500 * j, 1000, len + 0.012);
 }
 
 function playClicky(synth: Synth, variant: KeyVariant): void {
   const j = jitter(0.04);
   const g = jitter(0.1);
-  // The click jacket snapping: very short, bright.
-  synth.noise(0.005, 0.12 * g, 'highpass', 4800 * j, 4200);
-  synth.tone('square', 3100 * j, 2600 * j, 0.008, 0.02 * g);
-  // Then a lighter bottom-out.
-  const body = variant === 'space' ? 110 : variant === 'enter' ? 135 : 190;
-  synth.noise(0.022, 0.08 * g, 'lowpass', 1800 * j, 400, 0.012);
-  synth.tone('sine', body * 1.3 * j, body * j, 0.04, 0.06 * g, 0.012);
-  if (variant === 'space' || variant === 'enter') synth.noise(0.012, 0.03 * g, 'bandpass', 1800 * j, 1500, 0.03);
-  // Release click, softer.
-  synth.noise(0.004, 0.05 * g, 'highpass', 4300 * j, 3800, 0.075);
+  const big = variant === 'space' || variant === 'enter';
+  // The click jacket snapping: very short and bright.
+  synth.noise(0.006, 0.55 * g, 'highpass', 5200 * j, 4400);
+  synth.tone('square', 3300 * j, 2500 * j, 0.01, 0.09 * g);
+  // Then the bottom-out.
+  const body = variant === 'space' ? 105 : variant === 'enter' ? 130 : 185;
+  synth.noise(0.026, 0.4 * g, 'lowpass', 2000 * j, 380, 0.012);
+  synth.tone('sine', body * 1.4 * j, body * j, 0.05, 0.3 * g, 0.012);
+  if (big) synth.noise(0.014, 0.15 * g, 'bandpass', 1800 * j, 1500, 0.034);
+  // Release click, a little softer.
+  synth.noise(0.005, 0.3 * g, 'highpass', 4600 * j, 3900, 0.08);
+}
+
+/** Two low beats, lub-dub. */
+function playHeart(synth: Synth, level: number): void {
+  const g = 0.35 + 0.5 * level;
+  synth.tone('sine', 68, 42, 0.13, 0.75 * g);
+  synth.noise(0.05, 0.25 * g, 'lowpass', 300, 80);
+  synth.tone('sine', 60, 38, 0.12, 0.5 * g, 0.17);
 }
 
 export function createTypingSfx(options: TypingSfxOptions = {}): TypingSfx {
-  const synth = createSynth({ headroom: 0.8, ...options });
+  const synth = createSynth({ headroom: 0.9, ...options });
   let profile: KeySoundProfile = options.profile ?? 'thock';
   let flip = false;
   return {
-    play(kind, variant = 'normal') {
+    play(kind, variant = 'normal', level = 0) {
       // While muted no AudioContext is created at all.
       if (!synth.audible) return;
       try {
@@ -98,21 +116,32 @@ export function createTypingSfx(options: TypingSfxOptions = {}): TypingSfx {
             else playSoft(synth, variant, flip);
             break;
           case 'error':
-            synth.tone('square', 196, 150, 0.1, 0.02);
+            synth.tone('triangle', 180, 120, 0.12, 0.22);
+            synth.tone('square', 182, 124, 0.08, 0.05);
             break;
           case 'complete':
-            synth.arpeggio(ARP_COMPLETE, 0.09, 0.2, 0.05);
+            synth.arpeggio(ARP_COMPLETE, 0.08, 0.28, 0.2);
+            synth.tone('sine', 2093, 2093, 0.4, 0.06, 0.32);
             break;
           case 'star':
-            synth.tone('sine', 1318.5, 1975.5, 0.16, 0.035);
+            synth.tone('sine', 1318.5, 1975.5, 0.18, 0.18);
+            synth.tone('triangle', 2637, 2637, 0.12, 0.05, 0.05);
             break;
-          case 'bonus':
-            synth.tone('sine', 880, 1320, 0.09, 0.03);
-            synth.tone('sine', 1320, 1760, 0.08, 0.02, 0.05);
+          case 'bonus': {
+            // A bright two-note chime; it climbs a scale as the run heats up.
+            const p = Math.pow(2, Math.round(clampLevel(level) * 12) / 12);
+            synth.tone('sine', 880 * p, 1320 * p, 0.09, 0.2);
+            synth.tone('sine', 1320 * p, 1760 * p, 0.1, 0.14, 0.05);
+            synth.tone('triangle', 2640 * p, 2640 * p, 0.06, 0.04, 0.05);
             break;
+          }
           case 'penalty':
-            synth.tone('sawtooth', 220, 110, 0.18, 0.025);
-            synth.noise(0.08, 0.05, 'lowpass', 600, 120);
+            synth.tone('sawtooth', 220, 90, 0.22, 0.16);
+            synth.noise(0.12, 0.5, 'lowpass', 700, 90);
+            synth.tone('sine', 80, 40, 0.2, 0.5);
+            break;
+          case 'heart':
+            playHeart(synth, clampLevel(level));
             break;
         }
       } catch {

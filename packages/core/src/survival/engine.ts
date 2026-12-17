@@ -26,8 +26,8 @@ export interface SurvivalOptions {
 export const SURVIVAL_DEFAULTS: Required<SurvivalOptions> = {
   startMs: 6000,
   bonusMs: 1500,
-  minBonusMs: 600,
-  rampMs: 90_000,
+  minBonusMs: 850,
+  rampMs: 240_000,
   penaltyMs: 1000,
   maxBankMs: 12_000,
 };
@@ -177,7 +177,11 @@ export class SurvivalEngine {
       this.cleanWords++;
       this.streak++;
       this.bestStreak = Math.max(this.bestStreak, this.streak);
-      const bonus = this.bonusAt(now - this.startedAt);
+      // Longer words buy more time: the bonus is set for an average word of five letters.
+      const end = this.pos - 1;
+      const startOfWord = this.target.lastIndexOf(' ', end - 1) + 1;
+      const letters = Math.max(1, end - startOfWord);
+      const bonus = Math.round(this.bonusAt(now - this.startedAt) * Math.min(2, Math.max(0.6, (letters + 1) / 6)));
       const before = this.deadline;
       this.deadline = Math.min(this.deadline + bonus, now + this.opts.maxBankMs);
       this.event('bonus', Math.max(0, this.deadline - before));
@@ -218,9 +222,10 @@ export class SurvivalEngine {
     }
     const span = Math.max(1000, Math.min(MOMENTUM_WINDOW_MS, t));
     const wpm = wordsPerMinute(chars, span);
-    const speed = Math.min(1, Math.max(0, (wpm - 25) / 55));
+    const speed = Math.min(1, Math.max(0, (wpm - 20) / 50));
+    // A mistake resets the streak, and with it almost all of the momentum.
     const clean = Math.min(1, this.streak / 6);
-    return speed * (0.35 + 0.65 * clean);
+    return speed * (0.1 + 0.9 * clean);
   }
 
   snapshot(): SurvivalSnapshot {

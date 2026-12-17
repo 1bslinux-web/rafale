@@ -11,12 +11,14 @@ import { useResultShortcuts } from '../hooks/useResultShortcuts';
 import { useSmartTypingInput } from '../keyboards/useSmartTypingInput';
 import { keyVariantOf } from '../sound/typingSfx';
 import type { KeyVariant, TypingSfxKind } from '../sound/typingSfx';
+import type { EffectsMode } from '../settings';
 import { Button } from '../components/ui/Button';
 import { StumbleList } from '../components/StumbleList';
 import { formatClock, formatPercent } from '../utils/format';
 import { useReducedMotion } from '../utils/useReducedMotion';
 import { createWordPicker } from '../utils/words';
 import { WarpField } from './WarpField';
+import { LensFilter } from './Lens';
 
 export interface SurvivalLanguage {
   id: string;
@@ -32,14 +34,14 @@ export interface SurvivalViewProps {
   words: readonly string[];
   layout: LogicalLayout;
   t: Translator;
-  /** Speed effects (off as well when the system asks for reduced motion). */
-  effects: boolean;
+  /** Speed effects: 'auto' follows the system's reduced-motion preference. */
+  effects: EffectsMode;
   /** Best score on this language before this round. */
   best?: PersonalBest;
   languages: readonly SurvivalLanguage[];
   language: string;
   onLanguageChange: (id: string) => void;
-  onSound?: (kind: TypingSfxKind, variant?: KeyVariant) => void;
+  onSound?: (kind: TypingSfxKind, variant?: KeyVariant, level?: number) => void;
   /** Called once per round; returns the comparison with the previous best. */
   onFinished?: (snapshot: SurvivalSnapshot) => SurvivalFinishInfo | void;
   onFocusChange?: (focused: boolean) => void;
@@ -78,7 +80,7 @@ export function SurvivalView({
   autoFocusOnMount = true,
 }: SurvivalViewProps) {
   const reduced = useReducedMotion();
-  const fx = effects && !reduced;
+  const fx = effects === 'on' || (effects === 'auto' && !reduced);
   const [round, setRound] = useState(0);
   const engine = useMemo(
     () => new SurvivalEngine(createWordPicker(words)),
@@ -95,6 +97,10 @@ export function SurvivalView({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const clockRef = useRef<HTMLElement | null>(null);
   const heatRef = useRef(0);
+  const lensRef = useRef<HTMLDivElement | null>(null);
+  const lensScaleRef = useRef<SVGFEDisplacementMapElement | null>(null);
+  const onSoundRef = useRef(onSound);
+  onSoundRef.current = onSound;
   const [hit, setHit] = useState(0);
   const running = snap.status === 'running' && !snap.paused;
 
@@ -118,6 +124,7 @@ export function SurvivalView({
     let raf = 0;
     let last = performance.now();
     let shownHeat = -1;
+    let nextBeat = 0;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -134,7 +141,36 @@ export function SurvivalView({
         shownHeat = q;
         root.style.setProperty('--heat', q.toFixed(2));
         root.style.setProperty('--chroma', Math.max(0, (q - 0.45) / 0.55).toFixed(2));
+        // Fisheye: off at rest (no filter cost), growing with the heat.
+        root.classList.toggle('has-lens', q > 0.08);
+        lensScaleRef.current?.setAttribute('scale', (Math.pow(q, 1.4) * 0.09).toFixed(4));
       }
+      // Heartbeat: starts once the run is warm and quickens with it.
+      const h = heatRef.current;
+      if (fx && h > 0.28) {
+        if (nextBeat === 0) nextBeat = now;
+        if (now >= nextBeat) {
+          const bpm = 64 + h * 96;
+          nextBeat = now + 60000 / bpm;
+          onSoundRef.current?.('heart', undefined, h);
+          const amp = 0.012 + h * 0.03;
+          lensRef.current?.animate(
+            [
+              { transform: 'scale(1)' },
+              { transform: `scale(${1 + amp})`, offset: 0.14 },
+              { transform: 'scale(1)', offset: 0.34 },
+              { transform: `scale(${1 + amp * 0.6})`, offset: 0.48 },
+              { transform: 'scale(1)' },
+            ],
+            { duration: Math.min(560, 60000 / (64 + h * 96)), easing: 'ease-out' },
+          );
+          const glow = `inset 0 0 ${Math.round(90 + h * 140)}px rgba(255, 122, 89, ${(0.12 + h * 0.22).toFixed(2)})`;
+          root?.querySelector('.rf-surv-vignette')?.animate(
+            [{ boxShadow: 'inset 0 0 0 rgba(255, 122, 89, 0)' }, { boxShadow: glow, offset: 0.15 }, { boxShadow: 'inset 0 0 0 rgba(255, 122, 89, 0)' }],
+            { duration: 520, easing: 'ease-out' },
+          );
+        }
+      } else nextBeat = 0;
       if (s.status !== 'running') setSnap(s);
     };
     raf = requestAnimationFrame(frame);
@@ -189,12 +225,13 @@ export function SurvivalView({
       if (result === 'correct') onSound?.('key', keyVariantOf(ch));
       else if (result === 'wrong') {
         onSound?.('penalty');
-        heatRef.current *= 0.3;
+        // A mistake drops the run back to normal at once.
+        heatRef.current = 0;
         setHit((h) => h + 1);
       }
       if (after.lastEvent !== null && after.lastEvent.id !== lastEventId.current) {
         lastEventId.current = after.lastEvent.id;
-        if (after.lastEvent.kind === 'bonus') onSound?.('bonus');
+        if (after.lastEvent.kind === 'bonus') onSound?.('bonus', undefined, heatRef.current);
       }
       setSnap(after);
     },
@@ -291,7 +328,9 @@ export function SurvivalView({
             if ((e.target as HTMLElement).closest('button, select, a') === null) focusRoot();
           }}
         >
-          {fx && <WarpField heatRef={heatRef} focusY={0.56} />}
+          {fx && <LensFilter scaleRef={lensScaleRef} />}
+          {fx && <WarpField heatRef={heatRef} focusX={0.52} focusY={0.44} />}
+          {fx && <div className="rf-surv-bloom" aria-hidden="true" />}
           {fx && <div className="rf-surv-blur" aria-hidden="true" />}
           <div className="rf-surv-vignette" aria-hidden="true" />
 
@@ -308,6 +347,7 @@ export function SurvivalView({
             </section>
           ) : (
             <>
+              <div ref={lensRef} className="rf-surv-lens">
               <div className="rf-surv-clock" aria-live="off">
                 <b ref={clockRef} className="rf-num">
                   {seconds(snap.remainingMs)}
@@ -335,6 +375,7 @@ export function SurvivalView({
                   {chars}
                 </div>
                 <span className="rf-surv-caret" aria-hidden="true" />
+              </div>
               </div>
               {snap.status === 'idle' && (
                 <div className="rf-surv-intro">

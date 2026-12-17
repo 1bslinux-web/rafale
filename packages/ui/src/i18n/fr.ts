@@ -253,7 +253,6 @@ export const FR: Readonly<Record<string, string>> = {
   'Thock': 'Sourd',
   'Clicky': 'Cliquetant',
   'Speed effects in Survival': 'Effets de vitesse en Survie',
-  'Streaks, blur and colour shifts that grow with your speed. Off when your system asks for less motion.': 'Traînées, flou et décalages de couleur qui grandissent avec votre vitesse. Désactivés si votre système demande moins d\'animations.',
   'Ahead of your ghost': 'Devant votre fantôme',
   'Behind your ghost': 'Derrière votre fantôme',
   'Where you slowed down': 'Où vous avez ralenti',
@@ -321,4 +320,8 @@ export const FR: Readonly<Record<string, string>> = {
   s: 's',
   min: 'min',
   h: 'h',
+  'Follow the system': 'Suivre le système',
+  'Always on': 'Toujours activés',
+  'Off': 'Désactivés',
+  'Bloom, fisheye, a heartbeat and streaks that grow with your speed. Following the system turns them off when Windows animation effects are off.': 'Halo lumineux, effet fisheye, battements de cœur et traînées qui grandissent avec votre vitesse. En suivant le système, ils sont désactivés quand les animations de Windows le sont.',
 };

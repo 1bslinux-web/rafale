@@ -3,16 +3,16 @@
 import { useCallback, useMemo } from 'react';
 import type { SurvivalSnapshot } from '@rafale/core';
 import { SurvivalView, historyStore, recordSession, survivalTrack, useHistory } from '@rafale/ui';
-import type { KeyboardEngine, KeyVariant, ModePrefs, SurvivalFinishInfo, Translator, TypingSfxKind } from '@rafale/ui';
+import type { EffectsMode, KeyboardEngine, KeyVariant, ModePrefs, SurvivalFinishInfo, Translator, TypingSfxKind } from '@rafale/ui';
 import { practiceLanguages } from '../practice-data';
 
 export interface SurvivalModeProps {
   prefs: ModePrefs;
   onChangePrefs: (patch: Partial<ModePrefs>) => void;
   keyboard: KeyboardEngine;
-  effects: boolean;
+  effects: EffectsMode;
   onFocusChange: (focused: boolean) => void;
-  onSound: (kind: TypingSfxKind, variant?: KeyVariant) => void;
+  onSound: (kind: TypingSfxKind, variant?: KeyVariant, level?: number) => void;
   t: Translator;
   blocked: boolean;
   autoFocusOnMount: boolean;

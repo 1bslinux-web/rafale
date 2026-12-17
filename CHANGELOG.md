@@ -30,6 +30,12 @@ All notable changes to this project are documented here. The format follows
   dead-key combination they need.
 - Copy desk: drop a .txt, .md or code file on the window, or paste text, to clean it and type
   it in Flow, as a lesson or in Zen; texts can be kept for later.
+- Louder, fuller key sounds through a bus compressor; a heartbeat sound; the Survival bonus
+  chime climbs with the run.
+- Survival speed effects: bloom, a fisheye lens and a heartbeat that quickens with momentum,
+  across the whole window; a mistake drops them back at once. The setting can follow the
+  system, stay on or stay off. The bonus shrinks over four minutes instead of ninety seconds
+  and scales with word length.
 - Local progress history: every lesson, test and round is recorded; the Progress screen shows
   totals, a speed chart, a key heatmap, a lesson map and recent sessions, with JSON export and
   import.

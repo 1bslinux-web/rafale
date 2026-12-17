@@ -11,6 +11,7 @@ export type { ThemeId } from './themes/tokens';
 export {
   ARCADE_DIFFICULTY_IDS,
   ARCADE_GAME_MODE_IDS,
+  EFFECTS_MODES,
   ERROR_MODES,
   KEY_SOUND_PROFILES,
   MODE_IDS,
@@ -25,6 +26,7 @@ export {
 } from './settings';
 export type {
   AppSettings,
+  EffectsMode,
   KeySoundProfile,
   KeyboardSelection,
   ModeId,

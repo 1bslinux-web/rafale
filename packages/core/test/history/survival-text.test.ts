@@ -26,8 +26,16 @@ describe('SurvivalEngine', () => {
     engine.pressChar(' ');
     const snap = engine.snapshot();
     expect(snap.cleanWords).toBe(1);
-    expect(snap.lastEvent).toMatchObject({ kind: 'bonus', deltaMs: 1400 });
-    expect(snap.remainingMs).toBe(5000 - 1000 + 1400);
+    // A two-letter word buys 60% of the bonus (the bonus is set for five-letter words).
+    expect(snap.lastEvent).toMatchObject({ kind: 'bonus', deltaMs: 840 });
+    expect(snap.remainingMs).toBe(5000 - 1000 + 840);
+  });
+
+  it('gives longer words a bigger bonus', () => {
+    const clock = manualClock();
+    const engine = new SurvivalEngine(words(['abcdefghijk']), opts, clock);
+    for (const ch of 'abcdefghijk ') engine.pressChar(ch);
+    expect(engine.snapshot().lastEvent?.deltaMs).toBe(3000);
   });
 
   it('takes time for mistakes and gives no bonus for a word with a mistake', () => {

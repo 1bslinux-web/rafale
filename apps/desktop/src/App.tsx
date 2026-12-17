@@ -120,9 +120,9 @@ export function App() {
   useEffect(() => () => sfxRef.current?.dispose(), []);
   const keySoundsRef = useRef(settings.keySounds);
   keySoundsRef.current = settings.keySounds;
-  const playSound = useCallback((kind: TypingSfxKind, variant?: KeyVariant) => {
+  const playSound = useCallback((kind: TypingSfxKind, variant?: KeyVariant, level?: number) => {
     if (kind === 'key' && !keySoundsRef.current) return;
-    sfxRef.current?.play(kind, variant);
+    sfxRef.current?.play(kind, variant, level);
   }, []);
   const toggleMute = useCallback(() => updateSettings({ muted: !settings.muted }), [settings.muted, updateSettings]);
 
