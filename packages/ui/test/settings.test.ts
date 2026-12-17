@@ -1,0 +1,121 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  STORAGE_KEY,
+  defaultSettings,
+  guessLayoutId,
+  loadSettings,
+  normalizeSettings,
+  saveSettings,
+} from '../src/settings';
+
+function mockSystemLanguage(tag: string) {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue(tag);
+}
+
+beforeEach(() => localStorage.clear());
+afterEach(() => vi.restoreAllMocks());
+
+describe('settings', () => {
+  it('guesses the keyboard layout from the system language', () => {
+    expect(guessLayoutId('tr-TR')).toBe('tr-Q');
+    expect(guessLayoutId('fr-CH')).toBe('fr-CH');
+    expect(guessLayoutId('fr-CA')).toBe('fr-CA');
+    expect(guessLayoutId('fr-BE')).toBe('fr-FR');
+    expect(guessLayoutId('de-CH')).toBe('de-CH');
+    expect(guessLayoutId('de-AT')).toBe('de-DE');
+    expect(guessLayoutId('en-GB')).toBe('en-US');
+    expect(guessLayoutId(undefined)).toBe('en-US');
+  });
+
+  it('defaults follow the system language', () => {
+    mockSystemLanguage('fr-CH');
+    const s = defaultSettings();
+    expect(s.locale).toBe('fr');
+    expect(s.keyboard.layoutId).toBe('fr-CH');
+    expect(s.keyboard.language).toBe('fr');
+    expect(s.modePrefs.practiceLanguage).toBe('fr');
+    expect(s).toMatchObject({
+      speedUnit: 'wpm',
+      backspace: true,
+      errorMode: 'stop',
+      keySounds: true,
+      muted: false,
+      onboardingDismissed: false,
+    });
+
+    mockSystemLanguage('ja-JP');
+    const other = defaultSettings();
+    expect(other.locale).toBe('en');
+    expect(other.keyboard.layoutId).toBe('en-US');
+    expect(other.modePrefs.practiceLanguage).toBe('en');
+  });
+
+  it('save and load round-trip under the Rafale storage key', () => {
+    const s = defaultSettings();
+    const changed = {
+      ...s,
+      locale: 'tr' as const,
+      speedUnit: 'cpm' as const,
+      errorMode: 'advance' as const,
+      keySounds: false,
+      onboardingDismissed: true,
+      modePrefs: { ...s.modePrefs, activeMode: 'arcade' as const, lastCourseId: 'top', lastLessonId: 12 },
+    };
+    saveSettings(changed);
+    expect(STORAGE_KEY).toBe('rafale:settings:v1');
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).locale).toBe('tr');
+    expect(loadSettings()).toEqual(changed);
+  });
+
+  it('falls back to defaults on missing or corrupt data', () => {
+    expect(loadSettings()).toEqual(defaultSettings());
+    localStorage.setItem(STORAGE_KEY, '{not json');
+    expect(loadSettings()).toEqual(defaultSettings());
+  });
+
+  it('repairs unknown values field by field', () => {
+    const base = defaultSettings();
+    const s = normalizeSettings({
+      locale: 'xx',
+      speedUnit: 1001,
+      errorMode: 'skip',
+      volume: 4,
+      keySounds: 'yes',
+      keyboard: { layoutId: 'nowhere', geometry: { enter: 'ansi' } },
+      modePrefs: {
+        activeMode: 'flow',
+        practiceDuration: 45,
+        practiceWords: 50,
+        practiceLanguage: 'zz',
+        arcadeDifficulty: 'insane',
+        arcadeGameMode: 'endless',
+        lastCourseId: 7,
+        lastLessonId: 3.9,
+      },
+    });
+    expect(s.locale).toBe(base.locale);
+    expect(s.speedUnit).toBe('wpm');
+    expect(s.errorMode).toBe('stop');
+    expect(s.volume).toBe(1);
+    expect(s.keySounds).toBe(true);
+    expect(s.keyboard).toEqual(base.keyboard);
+    expect(s.modePrefs).toMatchObject({
+      activeMode: 'flow',
+      practiceDuration: base.modePrefs.practiceDuration,
+      practiceWords: 50,
+      practiceLanguage: base.modePrefs.practiceLanguage,
+      arcadeDifficulty: 'normal',
+      arcadeGameMode: 'endless',
+      lastCourseId: '',
+      lastLessonId: 3,
+    });
+  });
+
+  it('keeps a known keyboard and repairs its geometry', () => {
+    const s = normalizeSettings({ keyboard: { layoutId: 'tr-F', geometry: { enter: 'ansi', formFactor: 'huge' } } });
+    expect(s.keyboard.layoutId).toBe('tr-F');
+    expect(s.keyboard.language).toBe('tr');
+    expect(s.keyboard.geometry.enter).toBe('ansi');
+    expect(s.keyboard.geometry.formFactor).toBe(defaultSettings().keyboard.geometry.formFactor);
+  });
+});

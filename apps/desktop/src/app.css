@@ -1,0 +1,11 @@
+/* app.css — shell-level reset; component styles live in @rafale/ui/styles.css. */
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+body {
+  background: var(--c-bg);
+}

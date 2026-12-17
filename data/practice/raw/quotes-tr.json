@@ -1,0 +1,26 @@
+{
+  "language": "tr",
+  "label": "Türkçe",
+  "quotes": [
+    { "id": "tr-01", "text": "Damlaya damlaya göl olur.", "source": "Türk atasözü" },
+    { "id": "tr-02", "text": "Ayağını yorganına göre uzat.", "source": "Türk atasözü" },
+    { "id": "tr-03", "text": "Bir elin nesi var, iki elin sesi var.", "source": "Türk atasözü" },
+    { "id": "tr-04", "text": "Acele işe şeytan karışır.", "source": "Türk atasözü" },
+    { "id": "tr-05", "text": "Bilgi, insanın en değerli hazinesidir.", "source": "Rafale" },
+    { "id": "tr-06", "text": "Küçük adımlar, büyük değişimlerin başlangıcıdır.", "source": "Rafale" },
+    { "id": "tr-07", "text": "Öğrenmenin yaşı yoktur; merak eden her yaşta öğrenir.", "source": "Rafale" },
+    { "id": "tr-08", "text": "Sabır, her zorluğun anahtarıdır.", "source": "Rafale" },
+    { "id": "tr-09", "text": "En iyi öğrenme yöntemi, düzenli tekrar etmektir.", "source": "Rafale" },
+    { "id": "tr-10", "text": "Zamanı değerlendiren, hayatını anlamlandırır.", "source": "Rafale" },
+    { "id": "tr-11", "text": "Hata yapmaktan korkma, aynı hatayı tekrarlamaktan kork.", "source": "Rafale" },
+    { "id": "tr-12", "text": "İyi başlamak, işin yarısıdır.", "source": "Türk atasözü" },
+    { "id": "tr-13", "text": "Okumak, zihne kanat takmaktır.", "source": "Rafale" },
+    { "id": "tr-14", "text": "Cesaret, korkunun yokluğu değil, onunla ilerleyebilmektir.", "source": "Rafale" },
+    { "id": "tr-15", "text": "Sevgiyle yapılan iş, emek israf etmez.", "source": "Rafale" },
+    { "id": "tr-16", "text": "Güzel söz, kalbin aynasıdır.", "source": "Türk atasözü" },
+    { "id": "tr-17", "text": "Söz gümüşse sükût altındır.", "source": "Türk atasözü" },
+    { "id": "tr-18", "text": "Dost kara günde belli olur.", "source": "Türk atasözü" },
+    { "id": "tr-19", "text": "Gülü seven dikenine katlanır.", "source": "Türk atasözü" },
+    { "id": "tr-20", "text": "Düşünmeden konuşan, düşünmeden hareket eder.", "source": "Rafale" }
+  ]
+}
