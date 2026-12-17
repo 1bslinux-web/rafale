@@ -2,6 +2,7 @@
 // the side rail with the five modes and Progress, the copy desk (dropped or pasted text) and the
 // dialogs. Each mode renders its own context bar and stage.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isTauri } from '@tauri-apps/api/core';
 import {
   CopyDesk,
   FirstRunCard,
@@ -31,6 +32,7 @@ import type {
 } from '@rafale/ui';
 import { curriculumFor } from './curriculum-data';
 import { keyboardLayouts } from './keyboard-data';
+import { watchSystemKeyboard } from './systemKeyboard';
 import { ErrorBoundary } from './ErrorBoundary';
 import { TrainingMode } from './modes/TrainingMode';
 import type { CustomLesson } from './modes/TrainingMode';
@@ -96,6 +98,18 @@ export function App() {
     onChange: (next: KeyboardSelection) => updateSettings({ keyboard: next }),
   });
   const curriculum = useMemo(() => curriculumFor(keyboard.layout), [keyboard.layout]);
+
+  // On the desktop, follow the system keyboard layout (Win+Space) unless the user pinned one.
+  const keyboardSelectionRef = useRef(settings.keyboard);
+  keyboardSelectionRef.current = settings.keyboard;
+  useEffect(() => {
+    if (!settings.keyboardAuto) return;
+    return watchSystemKeyboard(keyboardLayouts, (layout) => {
+      const current = keyboardSelectionRef.current;
+      if (current.layoutId === layout.id) return;
+      updateSettings({ keyboard: { ...current, language: layout.language, layoutId: layout.id } });
+    });
+  }, [settings.keyboardAuto, updateSettings]);
 
   // ---- Dialogs ----
   const [keyboardPickerOpen, setKeyboardPickerOpen] = useState(false);
@@ -389,6 +403,7 @@ export function App() {
           window.setTimeout(() => sfxRef.current?.play('complete'), 320);
         }}
         t={t}
+        nativeKeyboard={isTauri()}
       />
 
       <KeyboardPicker
@@ -396,7 +411,7 @@ export function App() {
         onClose={() => setKeyboardPickerOpen(false)}
         layouts={keyboardLayouts}
         selection={settings.keyboard}
-        onChange={(nextKeyboard) => updateSettings({ keyboard: nextKeyboard })}
+        onChange={(nextKeyboard) => updateSettings({ keyboard: nextKeyboard, keyboardAuto: false })}
         t={t}
       />
 
@@ -413,6 +428,8 @@ export function App() {
         open={onboardingOpen}
         keyboardLabel={keyboard.layout.name}
         mode={activeMode}
+        locale={settings.locale}
+        onLocaleChange={(locale) => updateSettings({ locale })}
         onModeChange={(mode) => select(mode)}
         onChooseKeyboard={() => setKeyboardPickerOpen(true)}
         onFinish={finishOnboarding}

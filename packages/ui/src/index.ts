@@ -37,6 +37,20 @@ export type {
 } from './settings';
 export { useSettings } from './hooks/useSettings';
 
+// Storage
+export {
+  appStorage,
+  createMemoryStorage,
+  openFileBackedStorage,
+  setAppStorage,
+} from './storage';
+export type {
+  FileBackedStorage,
+  FileStoreIO,
+  KeyValueStorage,
+  StoreFile,
+} from './storage';
+
 // Translations
 export {
   LOCALE_IDS,
@@ -128,7 +142,7 @@ export type {
   PlatformStyle,
   ZoneId,
 } from './keyboards/types';
-export { detectLayoutFromMap, detectWebKeyboard, subscribeWebLayoutChange } from './keyboards/detect';
+export { detectLayoutFromMap, detectWebKeyboard, layoutIdForKlid, subscribeWebLayoutChange } from './keyboards/detect';
 export type { DetectedKeyboard, LayoutMapLike as WebLayoutMapLike } from './keyboards/detect';
 export { useKeyboardEngine } from './keyboards/useKeyboardEngine';
 export type { KeyboardEngine, ComboSteps } from './keyboards/useKeyboardEngine';

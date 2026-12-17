@@ -1,6 +1,8 @@
-// best.ts — arcade best scores per game mode and difficulty, stored in localStorage.
+// best.ts — arcade best scores per game mode and difficulty, in the application storage.
 // Damaged or hand-edited records are ignored safely; without storage it works in memory.
 import type { ArcadeDifficulty, ArcadeGameMode } from '@rafale/core';
+import { appStorage } from '../storage';
+import type { KeyValueStorage } from '../storage';
 
 export const ARCADE_BEST_KEY = 'rafale:arcade:best:v1';
 
@@ -12,16 +14,8 @@ export function arcadeBestId(mode: ArcadeGameMode, difficulty: ArcadeDifficulty)
   return `${mode}:${difficulty}`;
 }
 
-function defaultStorage(): Storage | null {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Reads the stored table; keeps only valid ids with finite, non-negative integer scores. */
-export function loadArcadeBest(storage: Storage | null = defaultStorage()): ArcadeBestTable {
+export function loadArcadeBest(storage: KeyValueStorage | null = appStorage()): ArcadeBestTable {
   if (storage === null) return {};
   let raw: string | null = null;
   try {
@@ -62,7 +56,7 @@ export interface ArcadeRecordResult {
 export function recordArcadeScore(
   id: string,
   score: number,
-  storage: Storage | null = defaultStorage(),
+  storage: KeyValueStorage | null = appStorage(),
 ): ArcadeRecordResult {
   const table = loadArcadeBest(storage);
   const previous = getArcadeBest(table, id);

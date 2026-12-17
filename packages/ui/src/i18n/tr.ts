@@ -27,9 +27,10 @@ export const TR: Readonly<Record<string, string>> = {
 
   // First-run card
   'Getting started': 'Başlarken',
-  '1 Keyboard layout': '1 Klavye düzeni',
-  '2 Mode': '2 Mod',
-  '3 Start': '3 Başla',
+  'Choose your language': 'Dilinizi seçin',
+  '2 Keyboard layout': '2 Klavye düzeni',
+  '3 Mode': '3 Mod',
+  '4 Start': '4 Başla',
   'Current keyboard': 'Geçerli klavye',
   'You can change it later from the side rail.': 'Sonradan yan menüden değiştirebilirsin.',
   "Don't show again": 'Bir daha gösterme',
@@ -88,6 +89,7 @@ export const TR: Readonly<Record<string, string>> = {
   // Settings
   General: 'Genel',
   Language: 'Dil',
+  'Follow the system keyboard layout': 'Sistem klavye düzenini izle',
   'Speed unit': 'Hız birimi',
   'Words per minute': 'Dakikada kelime',
   'Characters per minute': 'Dakikada karakter',

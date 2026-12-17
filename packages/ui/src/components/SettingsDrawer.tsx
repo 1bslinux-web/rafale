@@ -18,9 +18,11 @@ export interface SettingsDrawerProps {
   t: Translator;
   /** "Test sound" button in the sound group. */
   onTestSound?: () => void;
+  /** Show the system-keyboard switch; only the desktop app can follow the OS layout. */
+  nativeKeyboard?: boolean;
 }
 
-export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSound }: SettingsDrawerProps) {
+export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSound, nativeKeyboard }: SettingsDrawerProps) {
   return (
     <Dialog open={open} onClose={onClose} ariaLabel={t('Settings')} className="rf-drawer" overlayClassName="rf-drawer-overlay">
       <div className="rf-drawer-head">
@@ -43,6 +45,17 @@ export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSou
               ))}
             </select>
           </label>
+
+          {nativeKeyboard === true && (
+            <label className="rf-field rf-field-check">
+              <input
+                type="checkbox"
+                checked={settings.keyboardAuto}
+                onChange={(e) => onChange({ keyboardAuto: e.target.checked })}
+              />
+              <span>{t('Follow the system keyboard layout')}</span>
+            </label>
+          )}
 
           <label className="rf-field">
             <span>{t('Speed unit')}</span>

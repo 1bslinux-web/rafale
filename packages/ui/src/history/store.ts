@@ -1,8 +1,10 @@
-// store.ts — the session history kept in local storage (inside the app's own data folder on
-// the desktop), with a tiny subscription API for React.
+// store.ts — the session history kept in the application storage (localStorage in the browser,
+// a file in the app config folder on the desktop), with a tiny subscription API for React.
 import { useSyncExternalStore } from 'react';
 import { addSession, emptyHistory, normalizeHistory } from '@rafale/core';
 import type { AddSessionExtras, AddSessionResult, HistoryData, SessionRecord } from '@rafale/core';
+import { appStorage } from '../storage';
+import type { KeyValueStorage } from '../storage';
 
 export const HISTORY_KEY = 'rafale:history:v1';
 
@@ -19,17 +21,7 @@ export interface HistoryStore {
   importJson(json: string): boolean;
 }
 
-type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
-
-function defaultStorage(): StorageLike | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export function createHistoryStore(storage: StorageLike | null = defaultStorage()): HistoryStore {
+export function createHistoryStore(storage: KeyValueStorage | null = appStorage()): HistoryStore {
   let data: HistoryData | null = null;
   const listeners = new Set<() => void>();
 

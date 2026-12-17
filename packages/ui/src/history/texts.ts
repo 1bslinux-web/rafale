@@ -2,6 +2,8 @@
 import { useSyncExternalStore } from 'react';
 import { textId } from '@rafale/core';
 import type { CleanKind } from '@rafale/core';
+import { appStorage } from '../storage';
+import type { KeyValueStorage } from '../storage';
 
 export const TEXTS_KEY = 'rafale:texts:v1';
 export const MAX_SAVED_TEXTS = 12;
@@ -12,19 +14,6 @@ export interface SavedText {
   text: string;
   kind: CleanKind;
   addedAt: number;
-}
-
-interface StorageLike {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
-
-function defaultStorage(): StorageLike | null {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : null;
-  } catch {
-    return null;
-  }
 }
 
 function isSavedText(v: unknown): v is SavedText {
@@ -52,7 +41,7 @@ export interface TextStore {
   subscribe(listener: () => void): () => void;
 }
 
-export function createTextStore(storage: StorageLike | null = defaultStorage()): TextStore {
+export function createTextStore(storage: KeyValueStorage | null = appStorage()): TextStore {
   let cache: SavedText[] | null = null;
   const listeners = new Set<() => void>();
   const load = (): SavedText[] => {

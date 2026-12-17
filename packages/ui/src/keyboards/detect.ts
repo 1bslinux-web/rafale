@@ -27,6 +27,18 @@ function keyboardOf(nav: unknown): KeyboardLike | undefined {
 }
 
 /**
+ * Matches a Windows keyboard layout id (KLID) from the system with the catalogue.
+ * Accepts eight hex digits or the short form ("041F" → "0000041F"); unknown or malformed
+ * ids return null so the current selection stays.
+ */
+export function layoutIdForKlid(layouts: readonly LogicalLayout[], klid: string): string | null {
+  const compact = klid.trim().replace(/^0x/i, '').toUpperCase();
+  if (!/^[0-9A-F]{1,8}$/.test(compact)) return null;
+  const wanted = compact.padStart(8, '0');
+  return layouts.find((l) => l.windowsKlid?.toUpperCase() === wanted)?.id ?? null;
+}
+
+/**
  * Compares the observed code→char map with the layout fingerprints.
  * At least 3 fingerprint matches are required; the highest scoring layout wins.
  */

@@ -27,10 +27,10 @@ describe('settings', () => {
     expect(guessLayoutId(undefined)).toBe('en-US');
   });
 
-  it('defaults follow the system language', () => {
+  it('starts in English and guesses the keyboard from the system language', () => {
     mockSystemLanguage('fr-CH');
     const s = defaultSettings();
-    expect(s.locale).toBe('fr');
+    expect(s.locale).toBe('en');
     expect(s.keyboard.layoutId).toBe('fr-CH');
     expect(s.keyboard.language).toBe('fr');
     expect(s.modePrefs.practiceLanguage).toBe('fr');
@@ -109,6 +109,12 @@ describe('settings', () => {
       lastCourseId: '',
       lastLessonId: 3,
     });
+  });
+
+  it('follows the system keyboard by default and keeps an explicit opt-out', () => {
+    expect(defaultSettings().keyboardAuto).toBe(true);
+    expect(normalizeSettings({ keyboardAuto: false }).keyboardAuto).toBe(false);
+    expect(normalizeSettings({ keyboardAuto: 'no' }).keyboardAuto).toBe(true);
   });
 
   it('keeps a known keyboard and repairs its geometry', () => {

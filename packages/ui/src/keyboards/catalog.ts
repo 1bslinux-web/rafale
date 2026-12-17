@@ -45,6 +45,12 @@ function validateLayout(raw: unknown, index: number): LogicalLayout {
   }
   if (!isRecord(raw.deadKeys)) throw new Error(`Keyboard layout ${id}: 'deadKeys' must be an object`);
   if (!isRecord(raw.fingerprint)) throw new Error(`Keyboard layout ${id}: 'fingerprint' must be an object`);
+  if (
+    raw.windowsKlid !== undefined &&
+    (typeof raw.windowsKlid !== 'string' || !/^[0-9A-F]{8}$/.test(raw.windowsKlid))
+  ) {
+    throw new Error(`Keyboard layout ${id}: 'windowsKlid' must be 8 uppercase hex digits`);
+  }
 
   const keys: Record<string, KeyCap> = {};
   for (const [code, cap] of Object.entries(raw.keys as Record<string, KeyCap>)) {
@@ -56,6 +62,7 @@ function validateLayout(raw: unknown, index: number): LogicalLayout {
     languageLabel: raw.languageLabel as string,
     name: raw.name as string,
     ...(typeof raw.variant === 'string' ? { variant: raw.variant } : {}),
+    ...(typeof raw.windowsKlid === 'string' ? { windowsKlid: raw.windowsKlid } : {}),
     fingerprint: raw.fingerprint as LogicalLayout['fingerprint'],
     keys,
     deadKeys: raw.deadKeys as LogicalLayout['deadKeys'],

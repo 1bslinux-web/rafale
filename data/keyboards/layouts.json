@@ -8,6 +8,7 @@
       "languageLabel": "Français",
       "name": "Français (Suisse - QWERTZ)",
       "variant": "CH",
+      "windowsKlid": "0000100C",
       "fingerprint": {
         "KeyQ": "q",
         "KeyW": "w",
@@ -329,6 +330,7 @@
       "languageLabel": "Deutsch",
       "name": "Deutsch (Schweiz)",
       "variant": "CH",
+      "windowsKlid": "00000807",
       "fingerprint": {
         "KeyQ": "q",
         "KeyW": "w",
@@ -650,6 +652,7 @@
       "languageLabel": "Türkçe",
       "name": "Türkçe Q",
       "variant": "Q",
+      "windowsKlid": "0000041F",
       "fingerprint": {
         "KeyQ": "q",
         "KeyW": "w",
@@ -989,6 +992,7 @@
       "languageLabel": "Türkçe",
       "name": "Türkçe F",
       "variant": "F",
+      "windowsKlid": "0001041F",
       "fingerprint": {
         "KeyQ": "f",
         "KeyW": "g",
@@ -1352,6 +1356,7 @@
       "languageLabel": "Français",
       "name": "Français (France - AZERTY)",
       "variant": "FR",
+      "windowsKlid": "0000040C",
       "fingerprint": {
         "KeyQ": "a",
         "KeyW": "z",
@@ -1653,6 +1658,7 @@
       "languageLabel": "Français",
       "name": "Français (Canada)",
       "variant": "CA",
+      "windowsKlid": "00001009",
       "fingerprint": {
         "KeyQ": "q",
         "KeyW": "w",
@@ -2022,6 +2028,7 @@
       "languageLabel": "Deutsch",
       "name": "Deutsch (Deutschland)",
       "variant": "DE",
+      "windowsKlid": "00000407",
       "fingerprint": {
         "KeyQ": "q",
         "KeyW": "w",
@@ -2313,6 +2320,7 @@
       "languageLabel": "English",
       "name": "English (US)",
       "variant": "US",
+      "windowsKlid": "00000409",
       "fingerprint": {
         "KeyQ": "q",
         "KeyW": "w",

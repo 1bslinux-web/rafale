@@ -28,9 +28,10 @@ export const FR: Readonly<Record<string, string>> = {
 
   // First-run card
   'Getting started': 'Premiers pas',
-  '1 Keyboard layout': '1 Disposition du clavier',
-  '2 Mode': '2 Mode',
-  '3 Start': '3 C’est parti',
+  'Choose your language': 'Choisissez votre langue',
+  '2 Keyboard layout': '2 Disposition du clavier',
+  '3 Mode': '3 Mode',
+  '4 Start': '4 C’est parti',
   'Current keyboard': 'Clavier actuel',
   'You can change it later from the side rail.': 'Vous pourrez le changer plus tard depuis la barre latérale.',
   "Don't show again": 'Ne plus afficher',
@@ -89,6 +90,7 @@ export const FR: Readonly<Record<string, string>> = {
   // Settings
   General: 'Général',
   Language: 'Langue',
+  'Follow the system keyboard layout': 'Suivre la disposition du clavier du système',
   'Speed unit': 'Unité de vitesse',
   'Words per minute': 'Mots par minute',
   'Characters per minute': 'Caractères par minute',

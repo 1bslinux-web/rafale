@@ -9,6 +9,8 @@ function setup(overrides: Partial<ComponentProps<typeof FirstRunCard>> = {}) {
     open: true,
     keyboardLabel: 'Français (Suisse - QWERTZ)',
     mode: 'training',
+    locale: 'en',
+    onLocaleChange: vi.fn(),
     onModeChange: vi.fn(),
     onChooseKeyboard: vi.fn(),
     onFinish: vi.fn(),
@@ -20,9 +22,32 @@ function setup(overrides: Partial<ComponentProps<typeof FirstRunCard>> = {}) {
 }
 
 describe('FirstRunCard', () => {
-  it('3 steps: keyboard layout → mode → start; moves forward and back', () => {
-    const { props } = setup();
+  it('opens with the interface language question in English and lists every language', () => {
+    setup();
     expect(screen.getByRole('dialog', { name: 'Welcome to Rafale' })).toBeTruthy();
+    expect(screen.getByText('Choose your language')).toBeTruthy();
+    const group = screen.getByRole('group', { name: 'Language' });
+    expect(group.textContent).toContain('English');
+    expect(group.textContent).toContain('Türkçe');
+    expect(group.textContent).toContain('Français');
+  });
+
+  it('marks the current language and reports a new choice', () => {
+    const { props, rerender } = setup();
+    expect(screen.getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Türkçe' }).getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Türkçe' }));
+    expect(props.onLocaleChange).toHaveBeenCalledWith('tr');
+
+    rerender(<FirstRunCard {...props} locale="tr" />);
+    expect(screen.getByRole('button', { name: 'Türkçe' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('4 steps: language → keyboard layout → mode → start; moves forward and back', () => {
+    const { props } = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('Keyboard layout')).toBeTruthy();
     expect(screen.getByText('Français (Suisse - QWERTZ)')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Select keyboard' }));
@@ -44,6 +69,7 @@ describe('FirstRunCard', () => {
     const first = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     const cb = screen.getByRole('checkbox', { name: "Don't show again" }) as HTMLInputElement;
     expect(cb.checked).toBe(false);
     fireEvent.click(cb);
@@ -52,6 +78,7 @@ describe('FirstRunCard', () => {
     first.unmount();
 
     const second = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
