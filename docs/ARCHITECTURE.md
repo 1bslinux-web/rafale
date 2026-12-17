@@ -57,7 +57,8 @@ React 19 components and hooks, styled with plain CSS.
   `rf-` prefix.
 - `components/` — typing area, statistics, results, pickers, settings drawer, smart keyboard,
   hand guide, the command palette (`CommandPalette` over `utils/commands.ts`, accent-insensitive
-  search and ranking) and small primitives (`ui/Button`, `Dialog`, `Kbd`, `Segmented`,
+  search and ranking), the updates section (`UpdatePanel`, driven by injected check / install /
+  restart callbacks) and small primitives (`ui/Button`, `Dialog`, `Kbd`, `Segmented`,
   `StarRating`, `Icon`).
 - `hooks/` — `useLessonSession` (React wrapper around `LessonEngine`), `useSettings`,
   `useAutoPause` (pauses on blur, hidden tab or open dialog), `useResultShortcuts`.
@@ -94,11 +95,17 @@ React 19 components and hooks, styled with plain CSS.
   file-backed storage, flushes it on `onCloseRequested` and then mounts React;
   `systemKeyboard.ts` follows the Windows layout while `keyboardAuto` is on. `App.tsx` also
   binds Ctrl+K / Cmd+K to the command palette and builds its commands (modes, lessons,
-  settings actions).
-- `src-tauri/` — the Rust side. It opens the window and exposes the document and diagnostic
-  commands (`commands.rs`). The window is restricted to the capabilities in
-  `capabilities/default.json` (`core:default` plus `core:window:allow-destroy` for the
-  close-time flush).
+  settings actions). `updates.ts` wraps `@tauri-apps/plugin-updater` and
+  `@tauri-apps/plugin-process` for the Settings "Updates" section: `checkForUpdate`,
+  `installUpdate` (flushes pending writes with `flushAppStorage` before the installer runs)
+  and `restartApp`.
+- `src-tauri/` — the Rust side. It opens the window, exposes the document and diagnostic
+  commands (`commands.rs`), and registers `tauri-plugin-process` and `tauri-plugin-updater`
+  (`lib.rs`). The window is restricted to the capabilities in `capabilities/default.json`:
+  `core:default`, `core:window:allow-destroy` (close-time flush), `updater:default` and
+  `process:default`. `tauri.conf.json` holds the updater's public key and `latest.json`
+  endpoint; the release workflow signs the installer and publishes `.exe.sig` and
+  `latest.json` next to it (DECISIONS D24).
 
 The documents are stored under fixed keys — `rafale:settings:v1`, `rafale:history:v1`,
 `rafale:texts:v1` and `rafale:arcade:best:v1`. On the desktop they are files in the app config
@@ -106,12 +113,15 @@ folder (`app.rafale.desktop` on Windows, e.g.
 `%APPDATA%\app.rafale.desktop\settings.json`): `read_store` / `write_store` accept only the
 whitelisted names `settings`, `history`, `texts` and `arcade-best`, write each document via a
 temporary file and rename, and cap a document at 32 MB. The interface keeps a synchronous
-in-memory cache and persists changes immediately in the background. In the browser build
+in-memory cache and persists changes immediately in the background, and `flushAppStorage()`
+waits for that queue (used before closing the window and before an update installs). In the
+browser build
 (`pnpm dev:ui`) and in tests the same keys live in localStorage; on first desktop launch a
 key missing from the files is seeded from localStorage and written to its file once. The
 window has `dragDropEnabled: false` so dropped files reach the web view. On window close the
 webview awaits the write queue before destroying the window, so a change made just before
-closing still lands in the file.
+closing still lands in the file. Installed updates replace program files only; this config
+folder is untouched, so settings and history survive updates.
 
 ## data
 

@@ -30,6 +30,15 @@ export function setAppStorage(next: KeyValueStorage | null): void {
   installed = next;
 }
 
+/** Waits until the installed backend has written every queued document (no-op otherwise). */
+export async function flushAppStorage(): Promise<void> {
+  const backend = installed;
+  if (backend !== null && backend instanceof Object && 'flush' in backend) {
+    const flush = (backend as FileBackedStorage).flush;
+    if (typeof flush === 'function') await flush.call(backend);
+  }
+}
+
 /** A small in-memory storage, used as the desktop cache and in tests. */
 export function createMemoryStorage(initial: Readonly<Record<string, string>> = {}): KeyValueStorage {
   const map = new Map<string, string>(Object.entries(initial));

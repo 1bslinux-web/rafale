@@ -41,6 +41,7 @@ export { useSettings } from './hooks/useSettings';
 export {
   appStorage,
   createMemoryStorage,
+  flushAppStorage,
   openFileBackedStorage,
   setAppStorage,
 } from './storage';
@@ -176,6 +177,8 @@ export type { RailItem, RailProps } from './components/Rail';
 export type { LessonPickerProps } from './components/LessonPicker';
 export { SettingsDrawer } from './components/SettingsDrawer';
 export type { SettingsDrawerProps } from './components/SettingsDrawer';
+export { UpdatePanel } from './components/UpdatePanel';
+export type { UpdateInfo, UpdatePanelProps } from './components/UpdatePanel';
 export { FirstRunCard } from './components/FirstRunCard';
 export type { FirstRunCardProps } from './components/FirstRunCard';
 

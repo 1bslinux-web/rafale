@@ -9,6 +9,10 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
   from a `v*` tag; release `v0.1.0` is published, but without a Windows certificate the
   installer stays unsigned and SmartScreen warns. Add the certificate and Tauri's signing
   configuration when one is available.
+- **Ship the updater.** The updater, signing key, `latest.json` manifest and Settings section
+  are in place (DECISIONS D24), but the repository is private and `v0.1.0` predates the
+  updater. Make the repository public, publish `v0.2.0`, then `v0.2.1`, and verify the in-app
+  update with data intact; `v0.1.0` users need one manual reinstall.
 
 ## Later
 
@@ -16,7 +20,7 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
 - More interface languages.
 - Metronome and optional background music.
 - macOS and Linux builds (README: Windows is the primary, only tested platform; native
-  keyboard following is Windows-only today).
+  keyboard following is Windows-only today, and the release workflow builds Windows only).
 
 ## Known drift and small gaps — P2
 
@@ -57,3 +61,9 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
 - **First release (2026-12-17).** Tag `v0.1.0` triggered `.github/workflows/release.yml`
   (run `50113742958`, success); GitHub release "Rafale v0.1.0" carries the NSIS installer
   (`Rafale_0.1.0_x64-setup.exe`).
+- **In-app updater (2026-12-17, pipeline ready, release pending).** Settings → Updates checks
+  the release `latest.json`, downloads the signed installer and installs it (passive NSIS);
+  pending writes are flushed first and app data in the config folder is untouched. The
+  release workflow signs the installer (`*.exe.sig`), writes `latest.json` with
+  `scripts/update-manifest.mjs` and uploads both; action versions moved to Node 24-ready
+  majors. `v0.2.0` and the end-to-end update test wait for the public-repo decision.

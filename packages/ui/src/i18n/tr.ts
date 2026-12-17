@@ -343,4 +343,18 @@ export const TR: Readonly<Record<string, string>> = {
   'Toggle finger colors': 'Parmak renklerini aç/kapat',
   Navigate: 'Gezin',
   Run: 'Çalıştır',
+
+  // Updates
+  Updates: 'Güncellemeler',
+  Version: 'Sürüm',
+  'Check for updates': 'Güncellemeleri denetle',
+  'Checking…': 'Denetleniyor…',
+  'You are up to date': 'Uygulama güncel',
+  'Update available': 'Güncelleme var',
+  'Download and install': 'İndir ve kur',
+  'Downloading…': 'İndiriliyor…',
+  'Restart to finish': 'Kapatıp açarak tamamla',
+  'Could not check for updates.': 'Güncellemeler denetlenemedi.',
+  'Update failed. Check your connection and try again.': 'Güncelleme başarısız. Bağlantını denetleyip yeniden dene.',
+  'Your history and settings are kept when updating.': 'Güncellemede geçmişin ve ayarların korunur.',
 };

@@ -1,6 +1,6 @@
 {
   "name": "@rafale/desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Rafale desktop app: the React interface rendered by a Tauri 2 shell.",
@@ -17,6 +17,8 @@
     "@rafale/core": "workspace:*",
     "@rafale/ui": "workspace:*",
     "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

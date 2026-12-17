@@ -3,7 +3,7 @@
 // dialogs. Each mode renders its own context bar and stage.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildWeakKeysDrill } from '@rafale/core';
-import { isTauri } from '@tauri-apps/api/core';
+import { invoke, isTauri } from '@tauri-apps/api/core';
 import {
   CommandPalette,
   CopyDesk,
@@ -34,11 +34,13 @@ import type {
   RailItem,
   TypingSfx,
   TypingSfxKind,
+  UpdatePanelProps,
 } from '@rafale/ui';
 import { curriculumFor } from './curriculum-data';
 import { keyboardLayouts } from './keyboard-data';
 import { practiceLanguages } from './practice-data';
 import { watchSystemKeyboard } from './systemKeyboard';
+import { checkForUpdate, installUpdate, restartApp } from './updates';
 import { ErrorBoundary } from './ErrorBoundary';
 import { TrainingMode } from './modes/TrainingMode';
 import type { CustomLesson } from './modes/TrainingMode';
@@ -91,6 +93,28 @@ function isEditable(target: EventTarget | null): boolean {
 export function App() {
   const [settings, updateSettings] = useSettings();
   const t = useMemo(() => translatorFor(settings.locale), [settings.locale]);
+
+  // ---- App version and in-app updates (desktop only) ----
+  const [version, setVersion] = useState('');
+  useEffect(() => {
+    if (!isTauri()) return;
+    let alive = true;
+    void invoke<string>('app_version')
+      .then((value) => {
+        if (alive) setVersion(value);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const updates = useMemo<UpdatePanelProps | undefined>(
+    () =>
+      isTauri() && version !== ''
+        ? { currentVersion: version, check: checkForUpdate, install: installUpdate, restart: restartApp, t }
+        : undefined,
+    [version, t],
+  );
 
   useEffect(() => {
     applyTheme();
@@ -578,6 +602,7 @@ export function App() {
         }}
         t={t}
         nativeKeyboard={isTauri()}
+        updates={updates}
       />
 
       <KeyboardPicker

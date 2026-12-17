@@ -1,6 +1,6 @@
 {
   "name": "@rafale/ui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "React interface for Rafale: theme tokens, components, sound, i18n and session hooks.",

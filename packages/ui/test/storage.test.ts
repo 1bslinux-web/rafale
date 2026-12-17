@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ARCADE_BEST_KEY } from '../src/arcade/best';
 import { HISTORY_KEY, createHistoryStore } from '../src/history/store';
 import { STORAGE_KEY, defaultSettings, loadSettings, saveSettings } from '../src/settings';
-import { appStorage, createMemoryStorage, openFileBackedStorage, setAppStorage } from '../src/storage';
+import { appStorage, createMemoryStorage, flushAppStorage, openFileBackedStorage, setAppStorage } from '../src/storage';
 
 const FILES = [
   { key: STORAGE_KEY, name: 'settings' },
@@ -237,5 +237,40 @@ describe('stores on an installed backend', () => {
     const result = recordArcadeScore('endless:normal', 1200);
     expect(result.isRecord).toBe(true);
     expect(memory.getItem(ARCADE_BEST_KEY)).toContain('1200');
+  });
+});
+
+describe('flushAppStorage', () => {
+  it('waits for the queued writes of the installed file-backed backend', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let written = '';
+    const storage = await openFileBackedStorage(FILES, {
+      read: async () => null,
+      write: async (_name, contents) => {
+        await gate;
+        written = contents;
+      },
+    });
+    setAppStorage(storage);
+    saveSettings({ ...defaultSettings(), locale: 'fr' });
+
+    let flushed = false;
+    const flushing = flushAppStorage().then(() => {
+      flushed = true;
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(flushed).toBe(false);
+    release();
+    await flushing;
+    expect(flushed).toBe(true);
+    expect(JSON.parse(written).locale).toBe('fr');
+  });
+
+  it('is a no-op when no file-backed backend is installed', async () => {
+    await expect(flushAppStorage()).resolves.toBeUndefined();
   });
 });

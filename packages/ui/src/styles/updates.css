@@ -1,0 +1,29 @@
+/* updates.css — the Settings > Updates section. */
+.rf-updates-version {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+.rf-updates-version strong {
+  color: var(--c-text);
+  font-weight: 600;
+}
+.rf-updates-status {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+.rf-updates-ok {
+  color: var(--c-ok);
+}
+.rf-updates-error {
+  color: var(--c-err);
+}
+.rf-updates-action {
+  align-self: flex-start;
+}
+.rf-updates-bar {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--c-accent);
+}

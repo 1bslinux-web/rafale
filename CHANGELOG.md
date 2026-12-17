@@ -46,6 +46,12 @@ All notable changes to this project are documented here. The format follows
 - Command palette (Ctrl+K): jump to any mode, open a lesson, open Settings, the keyboard
   picker or the copy desk, and toggle sound, ghost, hand guide or finger colours; the search
   ignores case and accents.
+- In-app updates (desktop): Settings → Updates shows the version, checks the release's
+  `latest.json`, downloads the signed installer with a progress bar and installs it; pending
+  writes are flushed first and history/settings in the app config folder survive updates.
+- Release workflow: signs the NSIS installer for the updater (`*.exe.sig`), writes
+  `latest.json` for the updater (`scripts/update-manifest.mjs`) and uploads both to the
+  release; action versions moved to Node 24-ready majors.
 
 ### Changed
 
