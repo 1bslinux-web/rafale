@@ -47,8 +47,11 @@
   Suisse), turc Q et turc F ; ISO ou ANSI, portable, sans pavé numérique ou complet, touches
   Windows ou Mac.
 - **Interface** en anglais, français et turc.
-- **Respect de la vie privée.** Pas de compte, pas de réseau, pas de télémétrie. Vos réglages
-  restent sur votre ordinateur.
+- **Mises à jour.** Réglages → Mises à jour vérifie la page Releases du projet, télécharge
+  l’installateur signé et l’installe ; votre historique et vos réglages restent en place.
+- **Respect de la vie privée.** Pas de compte, pas de télémétrie. Vos réglages restent sur
+  votre ordinateur ; la seule requête réseau est la recherche de mise à jour que vous lancez
+  dans Réglages → Mises à jour.
 
 <p align="center">
   <img src="docs/images/flow.png" alt="Test de frappe en mode Flow" width="400">
@@ -58,9 +61,10 @@
 
 ## Téléchargement
 
-Les installateurs seront publiés sur la page Releases. En attendant, compilez Rafale depuis les
-sources. Windows est la plateforme principale ; des versions macOS et Linux sont possibles avec
-Tauri mais n’ont pas encore été testées.
+Les installateurs se trouvent sur la [page Releases](https://github.com/1bslinux-web/rafale/releases).
+Les copies installées peuvent se mettre à jour depuis Réglages → Mises à jour une fois le
+dépôt public. Windows est la plateforme principale ; des versions macOS et Linux sont
+possibles avec Tauri mais n’ont pas encore été testées.
 
 ## Compiler depuis les sources
 

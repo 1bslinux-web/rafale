@@ -7,6 +7,8 @@ import type { LocaleId, Translator } from '../i18n/i18n';
 import { KEY_SOUND_PROFILES, SPEED_UNITS } from '../settings';
 import type { AppSettings, EffectsMode, KeySoundProfile, SpeedUnit } from '../settings';
 import { speedUnitLabel } from '../utils/format';
+import { UpdatePanel } from './UpdatePanel';
+import type { UpdatePanelProps } from './UpdatePanel';
 import { Dialog } from './ui/Dialog';
 import { Icon } from './ui/Icon';
 
@@ -20,9 +22,11 @@ export interface SettingsDrawerProps {
   onTestSound?: () => void;
   /** Show the system-keyboard switch; only the desktop app can follow the OS layout. */
   nativeKeyboard?: boolean;
+  /** Updates section; only the desktop app can check and install a new version. */
+  updates?: UpdatePanelProps;
 }
 
-export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSound, nativeKeyboard }: SettingsDrawerProps) {
+export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSound, nativeKeyboard, updates }: SettingsDrawerProps) {
   return (
     <Dialog open={open} onClose={onClose} ariaLabel={t('Settings')} className="rf-drawer" overlayClassName="rf-drawer-overlay">
       <div className="rf-drawer-head">
@@ -176,6 +180,8 @@ export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSou
           </label>
           <p className="rf-field-hint">{t('Bloom, fisheye, a heartbeat and streaks that grow with your speed. Following the system turns them off when Windows animation effects are off.')}</p>
         </section>
+
+        {updates !== undefined && <UpdatePanel {...updates} />}
       </div>
     </Dialog>
   );

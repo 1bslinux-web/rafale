@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Rafale",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "app.rafale.desktop",
   "build": {
     "beforeDevCommand": "pnpm run dev:ui",
@@ -55,6 +55,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "createUpdaterArtifacts": true,
     "category": "Education",
     "shortDescription": "Touch typing tutor",
     "longDescription": "Rafale teaches touch typing with generated lessons, timed practice tests and an arcade game.",
@@ -68,5 +69,16 @@
       "icons/icon.ico",
       "icons/icon.icns"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ0OTM2NEE4ODdDNzA1QUMKUldTc0JjZUhxR1NUUk5zc3pSRmxLbmpsZW5EQlI3T2xETU5GRisyMm9lRFJIbmRaKy90UHRFYS8K",
+      "endpoints": [
+        "https://github.com/1bslinux-web/rafale/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

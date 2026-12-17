@@ -8,12 +8,13 @@ when the decision itself changes.
 
 **D1. A desktop program, not a website.** Rafale ships as a Tauri 2 app for Windows first.
 The interface also runs in a browser (`pnpm dev:ui`) for quick UI work and visual QA, but
-nothing may depend on being served from the web: no network calls, no accounts, no remote
-assets. Fonts and data are bundled.
+nothing may depend on being served from the web: no automatic network calls, no accounts,
+no remote assets. Fonts and data are bundled. The one request the app makes is the update
+check and download the user starts in Settings (D24).
 
-**D2. Private by design.** No telemetry and no network. Settings, history, ghosts and saved
+**D2. Private by design.** No telemetry. Settings, history, ghosts and saved
 texts stay on the computer: files in the app config folder on the desktop (D20), localStorage
-in the browser build.
+in the browser build. Nothing is sent anywhere except the update check the user starts (D24).
 
 **D3. Open source under MIT.** Code is MIT (`LICENSE`). Bundled third-party material keeps its
 own licence and is listed in `THIRD-PARTY-NOTICES.md`; new material needs an entry there.
@@ -143,3 +144,22 @@ scripts; Tauri's build-time hashing and nonces stay enabled. The release build's
 checked in a real run. `.github/workflows/release.yml` runs tests and `pnpm build` on
 `windows-latest`, uploads the NSIS installer and publishes it to the GitHub release for
 `v*` tags; the installer is unsigned until a certificate is configured.
+
+**D24. Signed in-app updates via GitHub releases (2026-12-17).** The desktop shell loads
+`tauri-plugin-updater`, plus `tauri-plugin-process` for the restart command. `tauri.conf.json`
+sets `bundle.createUpdaterArtifacts: true`, the minisign **public** key in
+`plugins.updater.pubkey` and the endpoint
+`https://github.com/1bslinux-web/rafale/releases/latest/download/latest.json`
+(`windows.installMode: "passive"`). Release builds sign the NSIS installer when
+`TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` are present; the workflow
+turns `*.exe.sig` into `latest.json` with `scripts/update-manifest.mjs` and uploads the
+installer, its signature and the manifest to the release. The private key lives outside the
+repository (`~/.tauri/rafale-updater.key`, password next to it) and in GitHub repository
+secrets; if it is lost, installed apps cannot accept another update until users reinstall
+manually with a new key. Settings → Updates shows the running version (from `app_version`),
+checks the endpoint, downloads and installs with progress, and offers a restart where the
+installer does not restart the app. Pending storage writes are flushed (`flushAppStorage`)
+before the installer runs; app data lives in the app config folder, which an install or
+update never touches, so history and settings survive updates. The updater fetches the
+manifest without credentials, so the repository and its releases must be public for outside
+users; `v0.1.0` shipped before the updater and needs one manual reinstall.

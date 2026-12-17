@@ -44,8 +44,11 @@
   Switzerland), Turkish Q and Turkish F; ISO or ANSI, laptop, tenkeyless or full-size, Windows
   or Mac key caps.
 - **Interface** in English, French and Turkish.
-- **Private by design.** No account, no network, no telemetry. Your settings stay on your
-  computer.
+- **Updates.** Settings → Updates checks the project's Releases page for a newer version,
+  downloads the signed installer and installs it; your history and settings stay where they
+  are.
+- **Private by design.** No account, no telemetry. Your settings stay on your computer; the
+  only network request is the update check you start in Settings → Updates.
 
 <p align="center">
   <img src="docs/images/flow.png" alt="Flow mode typing test" width="400">
@@ -55,7 +58,8 @@
 
 ## Download
 
-Installers will be published on the Releases page. Until then, build Rafale from source.
+Installers are on the [Releases page](https://github.com/1bslinux-web/rafale/releases).
+Installed copies can update themselves from Settings → Updates once the repository is public.
 Windows is the primary platform; macOS and Linux builds are possible with Tauri but not
 tested yet.
 

@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Main window: core Tauri APIs plus window destroy so the interface can flush its stores before closing. Application commands need no permission.",
   "windows": ["main"],
-  "permissions": ["core:default", "core:window:allow-destroy"]
+  "permissions": ["core:default", "core:window:allow-destroy", "updater:default", "process:default"]
 }

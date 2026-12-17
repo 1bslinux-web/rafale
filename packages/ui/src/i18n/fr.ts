@@ -344,4 +344,18 @@ export const FR: Readonly<Record<string, string>> = {
   'Toggle finger colors': 'Activer/couper les couleurs des doigts',
   Navigate: 'Naviguer',
   Run: 'Exécuter',
+
+  // Updates
+  Updates: 'Mises à jour',
+  Version: 'Version',
+  'Check for updates': 'Rechercher des mises à jour',
+  'Checking…': 'Recherche…',
+  'You are up to date': 'Vous êtes à jour',
+  'Update available': 'Mise à jour disponible',
+  'Download and install': 'Télécharger et installer',
+  'Downloading…': 'Téléchargement…',
+  'Restart to finish': 'Redémarrer pour terminer',
+  'Could not check for updates.': 'Impossible de vérifier les mises à jour.',
+  'Update failed. Check your connection and try again.': 'La mise à jour a échoué. Vérifiez votre connexion et réessayez.',
+  'Your history and settings are kept when updating.': 'Votre historique et vos réglages sont conservés pendant la mise à jour.',
 };
