@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Rafale — touch typing trainer for Windows">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0e15"/>
+      <stop offset="1" stop-color="#131622"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#f5a524" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#f5a524" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#5b7cfa" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#5b7cfa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c7cfe0"/>
+    </linearGradient>
+    <linearGradient id="streak" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f5a524" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#f5a524"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="320" rx="26" fill="url(#bg)"/>
+  <rect x="1" y="1" width="1198" height="318" rx="25" fill="none" stroke="#222838"/>
+  <circle cx="960" cy="40" r="250" fill="url(#glowB)"/>
+  <circle cx="1120" cy="310" r="240" fill="url(#glowA)"/>
+  <text x="72" y="88" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14" letter-spacing="3.2" fill="#8a93a8">TOUCH TYPING TRAINER · WINDOWS</text>
+  <text x="63" y="192" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="130" font-weight="800" letter-spacing="-4" fill="url(#title)">Rafale</text>
+  <text x="72" y="242" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" fill="#a9b2c6">Type fast. Stay calm. Know your keys.</text>
+  <text x="72" y="276" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#6f7890">Training · Flow · Survival · Zen · Arcade</text>
+  <rect x="652" y="112" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="672" y="139" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">Q</text>
+  <rect x="699" y="112" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="719" y="139" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">W</text>
+  <rect x="746" y="112" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="766" y="139" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">E</text>
+  <rect x="793" y="112" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="813" y="139" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">R</text>
+  <rect x="840" y="112" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="860" y="139" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">T</text>
+  <rect x="887" y="112" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="907" y="139" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">Y</text>
+  <rect x="934" y="112" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="954" y="139" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">U</text>
+  <rect x="981" y="112" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="1001" y="139" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">I</text>
+  <rect x="1028" y="112" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="1048" y="139" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">O</text>
+  <rect x="1075" y="112" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="1095" y="139" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">P</text>
+  <rect x="670" y="166" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="690" y="193" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">A</text>
+  <rect x="717" y="166" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="737" y="193" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">S</text>
+  <rect x="764" y="166" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="784" y="193" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">D</text>
+  <rect x="811" y="166" width="40" height="42" rx="9" fill="#f5a524" stroke="#ffc46b" stroke-width="1.5"/>
+  <text x="831" y="193" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="800" fill="#0d1018">F</text>
+  <rect x="826" y="201" width="10" height="2.4" rx="1.2" fill="#0d1018" opacity="0.7"/>
+  <rect x="858" y="166" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="878" y="193" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">G</text>
+  <rect x="905" y="166" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="925" y="193" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">H</text>
+  <rect x="952" y="166" width="40" height="42" rx="9" fill="#f5a524" stroke="#ffc46b" stroke-width="1.5"/>
+  <text x="972" y="193" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="800" fill="#0d1018">J</text>
+  <rect x="967" y="201" width="10" height="2.4" rx="1.2" fill="#0d1018" opacity="0.7"/>
+  <rect x="999" y="166" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="1019" y="193" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">K</text>
+  <rect x="1046" y="166" width="40" height="42" rx="9" fill="#171c29" stroke="#2b3348" stroke-width="1.5"/>
+  <text x="1066" y="193" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" fill="#cfd6e6">L</text>
+  <line x1="670" y1="236" x2="1102" y2="236" stroke="#262d40" stroke-width="4" stroke-linecap="round"/>
+  <line x1="670" y1="236" x2="901" y2="236" stroke="url(#streak)" stroke-width="4" stroke-linecap="round"/>
+  <rect x="890" y="210" width="22" height="52" rx="11" fill="#f5a524" opacity="0.16"/>
+  <rect x="899" y="216" width="4" height="40" rx="2" fill="#f5a524"/>
+</svg>

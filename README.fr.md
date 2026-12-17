@@ -1,120 +1,77 @@
 <p align="center">
-  <img src="apps/desktop/src-tauri/icons/128x128@2x.png" width="112" height="112" alt="Logo de Rafale">
+  <img src="docs/images/banner.svg" alt="Rafale — un tuteur de dactylographie pour Windows" width="100%">
 </p>
 
-<h1 align="center">Rafale</h1>
-
 <p align="center">
-  Un tuteur de dactylographie pour ordinateur.<br>
-  Apprenez sur votre propre disposition de clavier, mesurez votre vitesse et jouez sous pression.
+  <a href="https://github.com/1bslinux-web/rafale/actions/workflows/ci.yml"><img src="https://github.com/1bslinux-web/rafale/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/1bslinux-web/rafale/releases/latest"><img src="https://img.shields.io/github/v/release/1bslinux-web/rafale?color=f5a524&label=release" alt="Dernière version"></a>
+  <img src="https://img.shields.io/badge/license-MIT-5b7cfa" alt="Licence MIT">
+  <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-1f2433" alt="Windows 10 et 11">
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Français</b></p>
 
+Rafale vous apprend la dactylographie sur **votre** disposition de clavier, puis y ajoute un
+chrono, un compte à rebours et quelques vaisseaux spatiaux. Une application de bureau pour
+Windows construite avec Tauri et React ; tout fonctionne hors ligne.
+
 <p align="center">
-  <img src="docs/images/training.png" alt="Mode Entraînement de Rafale : une leçon au-dessus du clavier virtuel et du guide des mains" width="820">
+  <img src="docs/images/training.png" alt="Mode Entraînement : une leçon au-dessus du clavier virtuel et du guide des mains" width="860">
 </p>
 
-## Fonctionnalités
+## Au programme
 
-- **Entraînement.** Les leçons sont générées pour la disposition de clavier choisie : rangée de
-  repos, rangée du haut, rangée du bas, majuscules, ponctuation, chiffres, puis de vrais mots et
-  de vraies phrases. Chaque leçon reçoit jusqu’à trois étoiles selon un objectif de précision et
-  un objectif de vitesse.
-- **Flow.** Tests de frappe libres au temps, au nombre de mots, sur des citations ou du code, en
-  anglais, français, allemand et turc. Vitesse et précision en direct, graphique de régularité et
-  résumé à la fin.
-- **Arcade.** Défense spatiale : tapez le mot affiché sur un vaisseau pour le détruire avant qu’il
-  n’atteigne votre base. Trois niveaux de difficulté, une campagne avec un boss ou des vagues sans
-  fin, des bonus pour les séries sans faute.
-- **Survie.** Vous commencez avec six secondes ; chaque mot tapé sans faute rapporte du temps,
-  chaque faute coûte une seconde. Tapez vite et juste et la fenêtre accélère autour de vous
-  (traînées, halo lumineux, effet fisheye, battements de cœur) ; une faute et tout retombe.
-- **Zen.** Ni chrono ni score : des mots sans fin ou votre propre texte, un curseur fluide et des
-  sons de touches mécaniques (doux, sourd ou cliquetant).
-- **Affrontez votre fantôme.** En Entraînement et en Flow, un curseur ambré rejoue votre
-  meilleure partie, et après chaque partie Rafale montre les touches et les combinaisons AltGr
-  ou touches mortes qui vous ont ralenti.
-- **Votre propre texte.** Déposez un fichier .txt, .md ou de code sur la fenêtre, ou collez un
-  texte : Rafale le nettoie et vous le fait taper en Flow, comme leçon ou en Zen.
-- **Progrès.** Chaque leçon, test et partie reste sur votre ordinateur : temps d’entraînement,
-  courbe de vitesse, carte des touches lentes, étoiles par leçon et sessions récentes, avec
-  export et import.
-- **Un clavier comme le vôtre.** Le clavier virtuel montre toutes les couches de la disposition
-  (Maj, AltGr et touches mortes), les zones des doigts et un guide des mains. Les caractères comme
-  `@` ou `ê` sont accompagnés d’une aide pas à pas pour la combinaison de touches.
-- **Dispositions :** anglais (US), français (France, Canada, Suisse), allemand (Allemagne,
-  Suisse), turc Q et turc F ; ISO ou ANSI, portable, sans pavé numérique ou complet, touches
-  Windows ou Mac.
-- **Interface** en anglais, français et turc.
-- **Mises à jour.** Réglages → Mises à jour vérifie la page Releases du projet, télécharge
-  l’installateur signé et l’installe ; votre historique et vos réglages restent en place.
-- **Respect de la vie privée.** Pas de compte, pas de télémétrie. Vos réglages restent sur
-  votre ordinateur ; la seule requête réseau est la recherche de mise à jour que vous lancez
-  dans Réglages → Mises à jour.
+- **Entraînement** — leçons générées pour votre disposition : rangée de repos, rangée du
+  haut, rangée du bas, majuscules, ponctuation, chiffres, puis de vrais mots et de vraies
+  phrases ; jusqu’à trois étoiles par leçon.
+- **Flow** — tests au temps ou au nombre de mots, citations et code en anglais, français,
+  allemand et turc ; vitesse et précision en direct, graphique de régularité.
+- **Survie** — six secondes au compteur. Les mots sans faute rapportent du temps ; la pièce
+  s’étire, rayonne et se déforme autour de vous. Une faute remet tout à zéro.
+- **Zen** — ni chrono ni score : des mots sans fin ou votre propre texte, un curseur fluide et
+  des sons de touches mécaniques.
+- **Arcade** — Défense spatiale : tapez le mot affiché sur un vaisseau avant qu’il n’atteigne
+  votre base.
+- **Progrès & palette** — carte des touches lentes, courbe de vitesse, fantômes de vos
+  meilleurs essais, exercice « touches faibles » en un clic, et `Ctrl+K` pour aller partout.
+
+**Votre clavier, à l’écran.** Toutes les couches de votre disposition (Maj, AltGr, touches
+mortes), les zones des doigts, un guide des mains et l’aide pas à pas pour chaque combinaison.
+Huit dispositions — US, français FR/CA/CH, allemand DE/CH, turc Q/F — ISO ou ANSI, portable ou
+complet, touches Windows ou Mac. Interface en anglais, français et turc. Déposez un fichier
+`.txt`, `.md` ou de code sur la fenêtre pour l’étudier en Flow, en leçon ou en Zen.
 
 <p align="center">
-  <img src="docs/images/flow.png" alt="Test de frappe en mode Flow" width="400">
-  <img src="docs/images/survival.png" alt="Mode Survie à pleine vitesse : traînées, halo et effet fisheye" width="400">
-  <img src="docs/images/arcade.png" alt="Mode Arcade : Défense spatiale" width="400">
+  <img src="docs/images/flow.png" alt="Test Flow" width="270">
+  <img src="docs/images/survival.png" alt="Survie à pleine vitesse" width="270">
+  <img src="docs/images/arcade.png" alt="Arcade : Défense spatiale" width="270">
 </p>
 
 ## Téléchargement
 
-Les installateurs se trouvent sur la [page Releases](https://github.com/1bslinux-web/rafale/releases).
-Les copies installées peuvent se mettre à jour depuis Réglages → Mises à jour une fois le
-dépôt public. Windows est la plateforme principale ; des versions macOS et Linux sont
-possibles avec Tauri mais n’ont pas encore été testées.
+**[Dernière version →](https://github.com/1bslinux-web/rafale/releases/latest)** — installateur
+Windows 10/11. Ensuite Rafale se met à jour lui-même : **Réglages → Mises à jour**. Votre
+historique et vos réglages restent dans `%APPDATA%\app.rafale.desktop` et survivent à chaque
+mise à jour.
 
-## Compiler depuis les sources
-
-Prérequis :
-
-- [Node.js](https://nodejs.org/) 20 ou plus récent et [pnpm](https://pnpm.io/) 10
-- [Rust](https://www.rust-lang.org/tools/install) (stable)
-- Les [prérequis de Tauri 2](https://tauri.app/start/prerequisites/) pour votre système
-  (sous Windows 10 et 11 : les Microsoft C++ Build Tools ; WebView2 est déjà installé)
-
-```sh
-pnpm install
-pnpm dev      # lancer l’application en mode développement
-pnpm build    # créer l’installateur dans apps/desktop/src-tauri/target/release/bundle
-```
-
-Autres scripts :
-
-| Commande | Rôle |
-| --- | --- |
-| `pnpm test` | Lancer toutes les suites de tests |
-| `pnpm typecheck` | Vérifier les types de tous les paquets |
-| `pnpm dev:ui` | Servir uniquement l’interface dans un navigateur sur http://localhost:5173 |
-| `pnpm build:ui` | Compiler uniquement l’interface |
-| `pnpm data:generate` | Régénérer les données d’entraînement dans `data/practice` |
-
-## Organisation du projet
-
-```
-apps/desktop      L’application : interface React (src) et coque Tauri (src-tauri)
-packages/core     Moteurs en TypeScript pur : leçons, programme, modèle de clavier, Flow, Arcade,
-                  Survie, historique et fantômes, nettoyage de texte
-packages/ui       Composants React, thème, sons et traductions
-packages/datagen  Générateur des listes de mots, citations et extraits de code
-data              Dispositions de clavier et données d’entraînement utilisées par l’application
-docs              Architecture, design, décisions, feuille de route et captures d’écran
-scripts           Outils de développement (captures de contrôle visuel)
-```
-
-La documentation technique ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
-[docs/ROADMAP.md](docs/ROADMAP.md)) est en anglais.
+Windows est la plateforme testée. Des versions macOS et Linux sont possibles avec Tauri mais
+pas encore testées.
 
 ## Contribuer
 
-Les signalements de bugs, les traductions et les pull requests sont les bienvenus. Merci de lire
-d’abord [CONTRIBUTING.md](CONTRIBUTING.md) (en anglais).
+Node 20 ou plus, pnpm 10, Rust stable et les
+[prérequis de Tauri 2](https://tauri.app/start/prerequisites/).
 
-## Licence
+```sh
+pnpm install
+pnpm dev       # application de bureau en mode développement
+pnpm test      # tests unitaires : moteurs, interface, générateur de données
+pnpm build     # installateur NSIS et signature de mise à jour
+```
 
-Le code source de Rafale est publié sous [licence MIT](LICENSE).
-Les contenus tiers inclus gardent leur propre licence : les listes de mots sont sous
-CC-BY-SA-4.0, les polices sous SIL Open Font License et le dessin des mains sous MIT.
-Détails dans [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Plus : [Architecture](docs/ARCHITECTURE.md) · [Décisions](docs/DECISIONS.md) ·
+[Feuille de route](docs/ROADMAP.md) · [État](docs/STATUS.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
+
+<sub>Pas de compte, pas de télémétrie. La seule requête réseau est la recherche de mise à jour
+que vous lancez dans Réglages. Code sous licence MIT ; les polices, listes de mots et dessins
+tiers gardent leurs propres conditions — voir [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).</sub>

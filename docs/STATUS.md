@@ -53,8 +53,9 @@ release so far, the repository is still private and `v0.2.0` is not tagged yet.
 - Repository: branch `main`, version **0.2.0** in every manifest (`package.json` files,
   `Cargo.toml`/`Cargo.lock`, `tauri.conf.json`). Tag `v0.1.0` and GitHub release "Rafale
   v0.1.0" exist; the repository is **private**.
-- Updater key material (keep private, back it up): `C:\Users\archl\.tauri\rafale-updater.key`,
-  `rafale-updater.key.pub` (public key, also in `tauri.conf.json`), `rafale-updater.password.txt`.
+- Updater key material (keep private, back it up): `~/.tauri/rafale-updater.key`,
+  `rafale-updater.key.pub` (public key, also in `tauri.conf.json`), `rafale-updater.password.txt`
+  (`%USERPROFILE%\.tauri\` on Windows).
   Config: endpoint `https://github.com/1bslinux-web/rafale/releases/latest/download/latest.json`,
   `windows.installMode: "passive"`, `bundle.createUpdaterArtifacts: true`.
 - Real app config backed up/restored at

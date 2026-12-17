@@ -163,3 +163,13 @@ before the installer runs; app data lives in the app config folder, which an ins
 update never touches, so history and settings survive updates. The updater fetches the
 manifest without credentials, so the repository and its releases must be public for outside
 users; `v0.1.0` shipped before the updater and needs one manual reinstall.
+
+**D25. Public repository, anonymous authorship, minimal landing page (2026-12-17).**
+The GitHub repository becomes public so installed copies can fetch `latest.json` and the
+installer without credentials (D24). To keep the maintainer anonymous, every commit is
+authored and committed as `1bslinux-web <1bslinux-web@users.noreply.github.com>` (history is
+rewritten once before the switch; local git config uses the same noreply address) and no
+document may contain a personal Windows user name or private path — docs use `~` /
+`%APPDATA%` instead. The repository page is kept minimal: an SVG banner, four badges, one
+short paragraph, one screenshot, tight bullets, one download call to action, three build
+commands; the French README mirrors the same structure.
