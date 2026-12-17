@@ -36,6 +36,8 @@ All notable changes to this project are documented here. The format follows
   across the whole window; a mistake drops them back at once. The setting can follow the
   system, stay on or stay off. The bonus shrinks over four minutes instead of ninety seconds
   and scales with word length.
+- `docs/DECISIONS.md`, `CLAUDE.md` and `scripts/visual-qa.mjs` for contributors and coding
+  assistants.
 - Local progress history: every lesson, test and round is recorded; the Progress screen shows
   totals, a speed chart, a key heatmap, a lesson map and recent sessions, with JSON export and
   import.

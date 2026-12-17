@@ -25,6 +25,18 @@
 - **Arcade.** Space Defense: type the word on an incoming ship to destroy it before it reaches
   your base. Three difficulties, a campaign with a boss or endless waves, power-ups for
   flawless streaks.
+- **Survival.** Start with six seconds; every word typed without a mistake buys time, every
+  mistake costs a second. Type fast and clean and the window speeds up around you (streaks,
+  bloom, a fisheye lens, a heartbeat); one mistake drops it all back.
+- **Zen.** No clock, no score: endless words or your own text, a smooth caret and mechanical
+  key sounds (soft, thock or clicky).
+- **Race your ghost.** In Training and Flow an amber caret replays your best run, and after
+  every run Rafale shows the keys and AltGr or dead-key combinations that slowed you down.
+- **Your own text.** Drop a .txt, .md or code file on the window, or paste text: Rafale cleans
+  it and lets you type it in Flow, as a lesson or in Zen.
+- **Progress.** Every lesson, test and round is kept on your computer: practice time, a speed
+  chart, a heatmap of your slow keys, stars per lesson and recent sessions, with export and
+  import.
 - **A keyboard that matches yours.** The on-screen keyboard shows every layer of the layout
   (Shift, AltGr and dead keys), finger zones and a hand guide. Characters such as `@` or `ê`
   come with a step-by-step key combination hint.
@@ -37,6 +49,7 @@
 
 <p align="center">
   <img src="docs/images/flow.png" alt="Flow mode typing test" width="400">
+  <img src="docs/images/survival.png" alt="Survival mode at full speed: streaks, bloom and a fisheye lens" width="400">
   <img src="docs/images/arcade.png" alt="Arcade mode: Space Defense" width="400">
 </p>
 
@@ -75,11 +88,13 @@ Other scripts:
 
 ```
 apps/desktop      The desktop app: React interface (src) and Tauri shell (src-tauri)
-packages/core     Pure TypeScript engines: lessons, curriculum, keyboard model, Flow, Arcade
+packages/core     Pure TypeScript engines: lessons, curriculum, keyboard model, Flow, Arcade,
+                  Survival, history and ghosts, text cleaning
 packages/ui       React components, theme, sounds and translations
 packages/datagen  Generator for the practice word lists, quotes and code snippets
 data              Keyboard layouts and practice data used by the app
-docs              Architecture notes, roadmap and screenshots
+docs              Architecture, design, decisions, roadmap and screenshots
+scripts           Developer tools (visual QA screenshots)
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the pieces fit together and
