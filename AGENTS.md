@@ -2,12 +2,13 @@
 
 Guidelines for anyone, human or automated, making changes in this repository.
 
-- Read `README.md` and `docs/ARCHITECTURE.md` first.
+- Read `README.md`, `docs/ARCHITECTURE.md` and `docs/DECISIONS.md` first.
 - Install with `pnpm install --frozen-lockfile`; do not add dependencies without discussing
   them in an issue.
 - Before finishing a change, run `pnpm test`, `pnpm typecheck` and, for interface changes,
   `pnpm build:ui`. For changes in `apps/desktop/src-tauri`, run `cargo check` there.
-- Write or update tests for behaviour changes.
+- Write or update tests for behaviour changes. For visual changes, check screenshots with
+  `node scripts/visual-qa.mjs` (see `docs/ARCHITECTURE.md`).
 - Keep `packages/core` pure: no DOM, React or platform code.
 - Code, comments and technical docs are in English. Interface strings go through `t()` or
   `msg()` and need Turkish and French translations in `packages/ui/src/i18n/`.

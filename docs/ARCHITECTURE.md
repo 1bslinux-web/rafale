@@ -43,10 +43,16 @@ React 19 components and hooks, styled with plain CSS.
   Windows/Mac), key highlighting and `useSmartTypingInput`, which turns physical key events into
   characters of the selected layout, dead keys included.
 - `practice/`, `survival/`, `zen/`, `progress/` and `arcade/` — the mode views; the arcade and
-  the Survival warp field draw on canvases.
+  the Survival warp field draw on canvases. Survival also renders a bloom layer and an SVG
+  displacement filter (`Lens.tsx`) for the fisheye; a requestAnimationFrame loop reads the
+  engine's momentum into the `--heat` CSS variable and paces the heartbeat.
 - `history/` — the history and saved-text stores (local storage), track ids and
   `recordSession`, which records a finished session with its analysis and ghost.
-- `sound/` — sounds synthesized with the Web Audio API (no audio files).
+- `sound/` — sounds synthesized with the Web Audio API (no audio files). `synth.ts` holds the
+  audio context and the master bus (compressor and make-up gain); `typingSfx.ts` builds every
+  sound (key profiles soft, thock and clicky, errors, bonus, heartbeat, stars) from tones and
+  noise. `play(kind, variant, level)` takes a 0–1 level that some sounds follow, such as the
+  Survival bonus and heartbeat.
 - `i18n/` — English source strings with Turkish and French dictionaries. `msg()` marks
   constant strings; a test checks that every string has a translation.
 - `settings.ts` — the settings model, validated field by field when loaded.
@@ -76,3 +82,10 @@ the web view.
 Vitest runs in every package (`pnpm test`); UI tests use jsdom and Testing Library.
 `pnpm typecheck` runs `tsc --noEmit` everywhere. CI also builds the interface and runs
 `cargo check` on the Tauri shell.
+
+Visual QA: with `pnpm dev:ui` running, `node scripts/visual-qa.mjs` drives a headless Edge or
+Chrome over the DevTools protocol, plays each mode for a moment and saves screenshots to
+`qa-shots/` (ignored by git). Options: `--size 1024x640`, `--locale tr`, `--url`, `--out`,
+`--browser`, and scene names to run only some of them. It reports overflow and console errors.
+
+Design choices and their reasons are in [DECISIONS.md](DECISIONS.md).

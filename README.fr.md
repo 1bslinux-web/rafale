@@ -27,6 +27,19 @@
 - **Arcade.** Défense spatiale : tapez le mot affiché sur un vaisseau pour le détruire avant qu’il
   n’atteigne votre base. Trois niveaux de difficulté, une campagne avec un boss ou des vagues sans
   fin, des bonus pour les séries sans faute.
+- **Survie.** Vous commencez avec six secondes ; chaque mot tapé sans faute rapporte du temps,
+  chaque faute coûte une seconde. Tapez vite et juste et la fenêtre accélère autour de vous
+  (traînées, halo lumineux, effet fisheye, battements de cœur) ; une faute et tout retombe.
+- **Zen.** Ni chrono ni score : des mots sans fin ou votre propre texte, un curseur fluide et des
+  sons de touches mécaniques (doux, sourd ou cliquetant).
+- **Affrontez votre fantôme.** En Entraînement et en Flow, un curseur ambré rejoue votre
+  meilleure partie, et après chaque partie Rafale montre les touches et les combinaisons AltGr
+  ou touches mortes qui vous ont ralenti.
+- **Votre propre texte.** Déposez un fichier .txt, .md ou de code sur la fenêtre, ou collez un
+  texte : Rafale le nettoie et vous le fait taper en Flow, comme leçon ou en Zen.
+- **Progrès.** Chaque leçon, test et partie reste sur votre ordinateur : temps d’entraînement,
+  courbe de vitesse, carte des touches lentes, étoiles par leçon et sessions récentes, avec
+  export et import.
 - **Un clavier comme le vôtre.** Le clavier virtuel montre toutes les couches de la disposition
   (Maj, AltGr et touches mortes), les zones des doigts et un guide des mains. Les caractères comme
   `@` ou `ê` sont accompagnés d’une aide pas à pas pour la combinaison de touches.
@@ -39,6 +52,7 @@
 
 <p align="center">
   <img src="docs/images/flow.png" alt="Test de frappe en mode Flow" width="400">
+  <img src="docs/images/survival.png" alt="Mode Survie à pleine vitesse : traînées, halo et effet fisheye" width="400">
   <img src="docs/images/arcade.png" alt="Mode Arcade : Défense spatiale" width="400">
 </p>
 
@@ -77,11 +91,13 @@ Autres scripts :
 
 ```
 apps/desktop      L’application : interface React (src) et coque Tauri (src-tauri)
-packages/core     Moteurs en TypeScript pur : leçons, programme, modèle de clavier, Flow, Arcade
+packages/core     Moteurs en TypeScript pur : leçons, programme, modèle de clavier, Flow, Arcade,
+                  Survie, historique et fantômes, nettoyage de texte
 packages/ui       Composants React, thème, sons et traductions
 packages/datagen  Générateur des listes de mots, citations et extraits de code
 data              Dispositions de clavier et données d’entraînement utilisées par l’application
-docs              Notes d’architecture, feuille de route et captures d’écran
+docs              Architecture, design, décisions, feuille de route et captures d’écran
+scripts           Outils de développement (captures de contrôle visuel)
 ```
 
 La documentation technique ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),

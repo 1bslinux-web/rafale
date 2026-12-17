@@ -16,6 +16,7 @@ You need Node.js 20+, pnpm 10, Rust (stable) and the
 pnpm install --frozen-lockfile
 pnpm dev        # desktop app with hot reload
 pnpm dev:ui     # interface only, in a browser (faster for UI work)
+node scripts/visual-qa.mjs   # screenshots of every mode into qa-shots/ (needs dev:ui)
 ```
 
 ## Checks
