@@ -6,6 +6,7 @@ import type { WordGenOptions } from './words';
 import { computeStats } from './stats';
 import { systemClock } from '../clock';
 import type { Clock } from '../clock';
+import type { Keystroke } from '../lesson/types';
 import type {
   NormalizedPracticeConfig,
   PracticeCodeSnippet,
@@ -40,6 +41,7 @@ export function normalizePracticeConfig(config: PracticeConfig = {}): Normalized
     seed,
     ...(typeof config.quoteId === 'string' ? { quoteId: config.quoteId } : {}),
     ...(typeof config.codeId === 'string' ? { codeId: config.codeId } : {}),
+    ...(typeof config.customText === 'string' && config.customText.length > 0 ? { customText: config.customText } : {}),
   };
 }
 
@@ -59,6 +61,7 @@ export class PracticeEngine {
   private correctKeystrokes = 0;
   private totalKeystrokes = 0;
   private secondBuckets = new Map<number, number>();
+  private log: Keystroke[] = [];
   private quote: PracticeQuote | undefined;
   private code: PracticeCodeSnippet | undefined;
 
@@ -130,6 +133,7 @@ export class PracticeEngine {
     this.correctKeystrokes = 0;
     this.totalKeystrokes = 0;
     this.secondBuckets = new Map();
+    this.log = [];
     this.quote = undefined;
     this.code = undefined;
     this.wordGenerator = null;
@@ -146,6 +150,11 @@ export class PracticeEngine {
 
   private buildTarget(): void {
     const { mode, wordSet, punctuation, numbers, wordCount, durationSec } = this.config;
+
+    if (mode === 'custom' && this.config.customText !== undefined) {
+      this.targetText = this.config.customText;
+      return;
+    }
 
     if (mode === 'quote') {
       const quotes = this.source.quotes ?? [];
@@ -230,9 +239,11 @@ export class PracticeEngine {
     const expected = this.targetText[this.typedText.length];
     this.totalKeystrokes++;
     if (expected === ch) this.correctKeystrokes++;
+    const from = this.typedText.length;
     this.typedText += ch;
 
     const elapsed = Math.max(0, now - (this.startedAt ?? now));
+    this.log.push({ t: elapsed, i: from, to: from + 1, expected: expected ?? '', typed: ch, ok: expected === ch });
     const second = Math.floor(elapsed / 1000);
     this.secondBuckets.set(second, (this.secondBuckets.get(second) ?? 0) + 1);
 
@@ -247,7 +258,11 @@ export class PracticeEngine {
   /** Deletes the last typed character; keystroke counters are kept. */
   backspace(): void {
     if (this.status === 'finished' || this.typedText.length === 0) return;
+    const from = this.typedText.length;
     this.typedText = this.typedText.slice(0, -1);
+    const now = this.effectiveNow(this.clock.now());
+    const t = Math.max(0, now - (this.startedAt ?? now));
+    this.log.push({ t, i: from, to: from - 1, expected: this.targetText[from] ?? '', typed: '\b', ok: false });
   }
 
   /** UI timer: finishes the test when time is up. */
@@ -308,6 +323,7 @@ export class PracticeEngine {
           : Math.max(0, durationMs - elapsedMs)
         : null;
     return {
+      keystrokes: this.log,
       status: this.status,
       mode: this.config.mode,
       targetText: this.targetText,

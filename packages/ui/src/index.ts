@@ -205,3 +205,15 @@ export type {
   ArcadePalette,
   ArcadeBestTable,
 } from './arcade';
+
+// ---- Session history ----
+export { HISTORY_KEY, createHistoryStore, historyStore, sessionId, useHistory } from './history/store';
+export type { HistoryStore } from './history/store';
+export {
+  ZEN_TRACK,
+  arcadeTrack,
+  customLessonTrack,
+  flowTrack,
+  survivalTrack,
+  trainingTrack,
+} from './history/tracks';

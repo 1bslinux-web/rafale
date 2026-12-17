@@ -1,8 +1,9 @@
 /**
  * Flow typing test — pure core types.
  */
+import type { Keystroke } from '../lesson/types';
 
-export type PracticeMode = 'time' | 'words' | 'quote' | 'code';
+export type PracticeMode = 'time' | 'words' | 'quote' | 'code' | 'custom';
 export type PracticeStatus = 'idle' | 'running' | 'finished';
 export type PracticeWordSet = 'common' | 'extended';
 export type PracticeCharState = 'pending' | 'correct' | 'wrong';
@@ -42,6 +43,8 @@ export interface PracticeConfig {
   quoteId?: string;
   /** Picks a fixed snippet in code mode (optional). */
   codeId?: string;
+  /** The text of custom mode (your own text). */
+  customText?: string;
 }
 
 export interface NormalizedPracticeConfig {
@@ -54,6 +57,7 @@ export interface NormalizedPracticeConfig {
   seed: number;
   quoteId?: string;
   codeId?: string;
+  customText?: string;
 }
 
 export interface PracticeStats {
@@ -70,6 +74,8 @@ export interface PracticeStats {
 }
 
 export interface PracticeSnapshot {
+  /** Every key press so far (see Keystroke in the lesson engine). */
+  keystrokes: readonly Keystroke[];
   status: PracticeStatus;
   mode: PracticeMode;
   targetText: string;

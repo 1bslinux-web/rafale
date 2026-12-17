@@ -29,6 +29,25 @@ export interface LessonOptions {
   allowBackspace?: boolean;
 }
 
+/**
+ * One recorded key press. Timestamps are measured from the first key and exclude pauses,
+ * so a log can be replayed (ghost) and analysed (where the typist slowed down).
+ */
+export interface Keystroke {
+  /** Milliseconds since the first key, pauses excluded. */
+  t: number;
+  /** Cursor position before the press. */
+  i: number;
+  /** Cursor position after the press. */
+  to: number;
+  /** Character expected at `i` ('' when there is none). */
+  expected: string;
+  /** Typed character; '\b' for Backspace. */
+  typed: string;
+  /** True when the typed character matched the expected one. */
+  ok: boolean;
+}
+
 /** Outcome of a single key press, for sound and animation feedback. */
 export type PressOutcome = 'correct' | 'wrong' | 'back' | 'ignored';
 
