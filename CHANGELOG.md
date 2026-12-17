@@ -41,6 +41,8 @@ All notable changes to this project are documented here. The format follows
 - Local progress history: every lesson, test and round is recorded; the Progress screen shows
   totals, a speed chart, a key heatmap, a lesson map and recent sessions, with JSON export and
   import.
+- "Practice weak keys" in Progress: builds a short Training lesson from the slowest and most
+  missed keys of the heatmap, using words of the practice language that contain them.
 
 ### Changed
 

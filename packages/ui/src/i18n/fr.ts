@@ -282,6 +282,8 @@ export const FR: Readonly<Record<string, string>> = {
   'Days in a row': 'Jours d\'affilée',
   'Speed per session': 'Vitesse par session',
   'Your keys': 'Vos touches',
+  'Practice weak keys': 'Travailler les touches faibles',
+  'Weak keys': 'Touches faibles',
   'Lessons': 'Leçons',
   'Recent sessions': 'Sessions récentes',
   'Type a little more and your slowest keys will light up here.': 'Tapez encore un peu et vos touches les plus lentes s\'allumeront ici.',

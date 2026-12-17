@@ -2,7 +2,7 @@
 // streak for a period; speed per session; the keyboard heated by how long each key takes; the
 // lessons with their stars; the recent sessions. Export, import and clear live in the context bar.
 import { useMemo, useRef, useState } from 'react';
-import { keyAccuracy, keyAverageMs, summarize } from '@rafale/core';
+import { keyAccuracy, keyAverageMs, summarize, weakCharacters } from '@rafale/core';
 import type { Curriculum, HistoryData, KeyStat, LogicalLayout, SessionRecord, StarCount } from '@rafale/core';
 import { lessonStars } from '@rafale/core';
 import { msg } from '../i18n/i18n';
@@ -30,6 +30,8 @@ export interface ProgressViewProps {
   /** Returns false when the file could not be read. */
   onImport: (json: string) => boolean;
   onClear: () => void;
+  /** Starts a lesson built from the weakest keys (given weakest first); hidden without it. */
+  onPracticeWeakKeys?: (characters: readonly string[]) => void;
   now?: number;
 }
 
@@ -75,6 +77,7 @@ export function ProgressView({
   onExport,
   onImport,
   onClear,
+  onPracticeWeakKeys,
   now = Date.now(),
 }: ProgressViewProps) {
   const [period, setPeriod] = useState<ProgressPeriod>('30d');
@@ -91,6 +94,10 @@ export function ProgressView({
   const fileRef = useRef<HTMLInputElement | null>(null);
   const unit = speedUnitLabel(speedUnit);
   const empty = history.sessions.length === 0;
+  const weakChars = useMemo(
+    () => weakCharacters(history.keyStats[layout.id] ?? {}),
+    [history.keyStats, layout.id],
+  );
 
   return (
     <>
@@ -189,6 +196,16 @@ export function ProgressView({
               <section className="rf-progress-block" aria-labelledby="rf-pg-keys">
                 <h3 id="rf-pg-keys">{t('Your keys')}</h3>
                 <KeyHeatmap layout={layout} stats={history.keyStats[layout.id]} t={t} />
+                {weakChars.length > 0 && onPracticeWeakKeys !== undefined && (
+                  <button
+                    type="button"
+                    className="rf-btn rf-btn-ghost rf-progress-weak"
+                    onClick={() => onPracticeWeakKeys(weakChars)}
+                  >
+                    <Icon name="target" size={16} />
+                    <span className="rf-btn-label">{t('Practice weak keys')}</span>
+                  </button>
+                )}
               </section>
               <section className="rf-progress-block" aria-labelledby="rf-pg-lessons">
                 <h3 id="rf-pg-lessons">{t('Lessons')}</h3>

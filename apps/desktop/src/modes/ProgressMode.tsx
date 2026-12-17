@@ -12,9 +12,19 @@ export interface ProgressModeProps {
   locale: string;
   t: Translator;
   onOpenLesson: (ref: LessonRef) => void;
+  /** Starts a lesson from the weakest keys of the Progress heatmap. */
+  onPracticeWeakKeys?: (characters: readonly string[]) => void;
 }
 
-export function ProgressMode({ keyboard, curriculum, speedUnit, locale, t, onOpenLesson }: ProgressModeProps) {
+export function ProgressMode({
+  keyboard,
+  curriculum,
+  speedUnit,
+  locale,
+  t,
+  onOpenLesson,
+  onPracticeWeakKeys,
+}: ProgressModeProps) {
   const history = useHistory();
   const onExport = useCallback(() => {
     const blob = new Blob([historyStore().exportJson()], { type: 'application/json' });
@@ -36,6 +46,7 @@ export function ProgressMode({ keyboard, curriculum, speedUnit, locale, t, onOpe
       locale={locale}
       t={t}
       onOpenLesson={onOpenLesson}
+      onPracticeWeakKeys={onPracticeWeakKeys}
       onExport={onExport}
       onImport={(json) => historyStore().importJson(json)}
       onClear={() => historyStore().clear()}

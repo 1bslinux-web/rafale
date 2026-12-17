@@ -43,7 +43,7 @@ Pure TypeScript, no dependencies, fully unit-tested. Time is injected through a 
 | `practice/` | Flow engine: word streams for time, words, quote and code tests, live statistics and consistency. |
 | `arcade/` | Space Defense engine: waves, enemy variants, lock-on, combos, power-ups, boss segments and scoring. |
 | `survival/` | `SurvivalEngine`: the clock that clean words extend and mistakes shorten, streak and momentum (which drives the speed effects). |
-| `history/` | Session records, personal bests and the history document (`records.ts`), keystroke analysis for "where you slowed down" (`analysis.ts`) and ghost runs (`ghost.ts`). |
+| `history/` | Session records, personal bests and the history document (`records.ts`), keystroke analysis for "where you slowed down" (`analysis.ts`), ghost runs (`ghost.ts`) and weak-key practice targets and drills (`weakKeys.ts`). |
 | `text/` | `cleanText`: turns a dropped or pasted text into something typable (quotes, dashes, invisible characters, Markdown, characters the layout cannot produce). |
 
 ## packages/ui
@@ -71,7 +71,9 @@ React 19 components and hooks, styled with plain CSS.
 - `practice/`, `survival/`, `zen/`, `progress/` and `arcade/` — the mode views; the arcade and
   the Survival warp field draw on canvases. Survival also renders a bloom layer and an SVG
   displacement filter (`Lens.tsx`) for the fisheye; a requestAnimationFrame loop reads the
-  engine's momentum into the `--heat` CSS variable and paces the heartbeat.
+  engine's momentum into the `--heat` CSS variable and paces the heartbeat. Progress shows
+  the heatmap, history and a "Practice weak keys" action; `App.practiceWeakKeys` turns the
+  picked characters into a Training lesson with the practice language's words.
 - `history/` — the history and saved-text stores (application storage), track ids and
   `recordSession`, which records a finished session with its analysis and ghost.
 - `sound/` — sounds synthesized with the Web Audio API (no audio files). `synth.ts` holds the

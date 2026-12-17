@@ -2,6 +2,7 @@
 // the side rail with the five modes and Progress, the copy desk (dropped or pasted text) and the
 // dialogs. Each mode renders its own context bar and stage.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { buildWeakKeysDrill } from '@rafale/core';
 import { isTauri } from '@tauri-apps/api/core';
 import {
   CopyDesk,
@@ -32,6 +33,7 @@ import type {
 } from '@rafale/ui';
 import { curriculumFor } from './curriculum-data';
 import { keyboardLayouts } from './keyboard-data';
+import { practiceLanguages } from './practice-data';
 import { watchSystemKeyboard } from './systemKeyboard';
 import { ErrorBoundary } from './ErrorBoundary';
 import { TrainingMode } from './modes/TrainingMode';
@@ -180,6 +182,28 @@ export function App() {
       select(target);
     },
     [select],
+  );
+
+  // A short lesson from the words of the practice language that use the weakest keys.
+  const practiceWeakKeys = useCallback(
+    (chars: readonly string[]) => {
+      const preferred = settings.modePrefs.practiceLanguage;
+      const languages = [...practiceLanguages].sort(
+        (a, b) => Number(b.id === preferred) - Number(a.id === preferred),
+      );
+      let text = '';
+      for (const lang of languages) {
+        text = buildWeakKeysDrill(lang.source.words, chars);
+        if (text === '' && lang.source.commonWords !== undefined) {
+          text = buildWeakKeysDrill(lang.source.commonWords, chars);
+        }
+        if (text !== '') break;
+      }
+      // No word uses these keys (rare punctuation…): drill the characters themselves.
+      if (text === '') text = Array.from({ length: 6 }, () => chars.join(' ')).join(' ');
+      openText('training', { title: t('Weak keys'), text });
+    },
+    [settings.modePrefs.practiceLanguage, openText, t],
   );
 
   // Files dropped on the window and text pasted outside a field open the copy desk.
@@ -348,6 +372,7 @@ export function App() {
               speedUnit={settings.speedUnit}
               locale={settings.locale}
               t={t}
+              onPracticeWeakKeys={practiceWeakKeys}
               onOpenLesson={(ref) => {
                 clearCustom();
                 selectLesson(ref);

@@ -281,6 +281,8 @@ export const TR: Readonly<Record<string, string>> = {
   'Days in a row': 'Üst üste gün',
   'Speed per session': 'Oturum başına hız',
   'Your keys': 'Tuşların',
+  'Practice weak keys': 'Zayıf tuşları çalış',
+  'Weak keys': 'Zayıf tuşlar',
   'Lessons': 'Dersler',
   'Recent sessions': 'Son oturumlar',
   'Type a little more and your slowest keys will light up here.': 'Biraz daha yaz, en yavaş tuşların burada parlayacak.',

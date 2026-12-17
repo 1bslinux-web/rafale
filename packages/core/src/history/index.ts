@@ -2,3 +2,4 @@
 export * from './analysis';
 export * from './ghost';
 export * from './records';
+export * from './weakKeys';

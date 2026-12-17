@@ -55,6 +55,9 @@
   font-size: 16px;
   font-weight: 600;
 }
+.rf-progress-weak {
+  align-self: flex-start;
+}
 .rf-progress-empty {
   max-width: 560px;
   padding-top: 8vh;

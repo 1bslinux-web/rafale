@@ -11,12 +11,6 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
 - **First CI release run.** The release workflow has only been verified locally with
   `pnpm build`; push a tag and watch the run (owner approval needed for the push).
 
-## Next
-
-- **Lessons from weak keys.** Build a short lesson from the slowest and most missed keys of
-  the Progress heatmap. The heatmap already marks weak keys
-  (`packages/ui/src/progress/ProgressView.tsx`), but no generator consumes them yet.
-
 ## Later
 
 - Command palette (Ctrl+K) for modes, lessons and settings.
@@ -55,3 +49,7 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
   (Win+Space), with a switch in Settings and a manual pick pinning the layout (DECISIONS D22).
 - **First-run language question (2026-12-17).** The onboarding card opens in English and asks
   for the interface language first (DECISIONS D21).
+- **Lessons from weak keys (2026-12-17).** Progress has a "Practice weak keys" button under
+  the heatmap: `weakCharacters` picks the slowest and most missed keys, `buildWeakKeysDrill`
+  builds a short text from practice words that use them (characters repeated as a fallback),
+  and the app opens it as a Training lesson.
