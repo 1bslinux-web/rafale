@@ -43,6 +43,9 @@ All notable changes to this project are documented here. The format follows
   import.
 - "Practice weak keys" in Progress: builds a short Training lesson from the slowest and most
   missed keys of the heatmap, using words of the practice language that contain them.
+- Command palette (Ctrl+K): jump to any mode, open a lesson, open Settings, the keyboard
+  picker or the copy desk, and toggle sound, ghost, hand guide or finger colours; the search
+  ignores case and accents.
 
 ### Changed
 

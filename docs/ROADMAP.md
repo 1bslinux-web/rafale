@@ -6,14 +6,12 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
 ## Now — P1 gaps
 
 - **Code signing.** `.github/workflows/release.yml` builds and publishes the NSIS installer
-  from a `v*` tag, but without a Windows certificate it stays unsigned and SmartScreen warns.
-  Add the certificate and Tauri's signing configuration when one is available.
-- **First CI release run.** The release workflow has only been verified locally with
-  `pnpm build`; push a tag and watch the run (owner approval needed for the push).
+  from a `v*` tag; release `v0.1.0` is published, but without a Windows certificate the
+  installer stays unsigned and SmartScreen warns. Add the certificate and Tauri's signing
+  configuration when one is available.
 
 ## Later
 
-- Command palette (Ctrl+K) for modes, lessons and settings.
 - More layouts (Spanish, Italian, Portuguese, Dvorak, Colemak) and their practice words.
 - More interface languages.
 - Metronome and optional background music.
@@ -53,3 +51,9 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
   the heatmap: `weakCharacters` picks the slowest and most missed keys, `buildWeakKeysDrill`
   builds a short text from practice words that use them (characters repeated as a fallback),
   and the app opens it as a Training lesson.
+- **Command palette (2026-12-17).** Ctrl+K opens a filterable palette with every mode, every
+  lesson, Settings, the keyboard picker, the copy desk and the sound/ghost/hand-guide/finger
+  colour toggles; arrow keys and Enter run commands, Escape closes.
+- **First release (2026-12-17).** Tag `v0.1.0` triggered `.github/workflows/release.yml`
+  (run `50113742958`, success); GitHub release "Rafale v0.1.0" carries the NSIS installer
+  (`Rafale_0.1.0_x64-setup.exe`).

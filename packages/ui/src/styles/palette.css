@@ -1,0 +1,116 @@
+/* palette.css — the Ctrl+K command palette. */
+.rf-palette {
+  width: min(620px, 94vw);
+  max-height: min(520px, 84vh);
+  display: flex;
+  flex-direction: column;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+}
+.rf-palette-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--c-border);
+  color: var(--c-text-muted);
+}
+.rf-palette-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--c-text);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+.rf-palette-input::placeholder {
+  color: var(--c-text-muted);
+}
+.rf-palette-esc {
+  font-size: var(--fs-xs);
+  padding: 2px 6px;
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+  color: var(--c-text-muted);
+}
+.rf-palette-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+}
+.rf-palette-group {
+  padding: 8px 10px 4px;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+  color: var(--c-text-muted);
+}
+.rf-palette-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.rf-palette-option.is-active {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+}
+.rf-palette-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--c-accent);
+}
+.rf-palette-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-md);
+  color: var(--c-text);
+}
+.rf-palette-hint {
+  flex: 0 0 auto;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
+.rf-palette-empty {
+  margin: 0;
+  padding: 18px 14px;
+  font-size: var(--fs-md);
+  color: var(--c-text-muted);
+}
+.rf-palette-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--c-border);
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.rf-palette-foot kbd {
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  padding: 1px 5px;
+  border: 1px solid var(--c-border);
+  border-radius: 5px;
+  background: var(--c-surface-2);
+}
+.rf-palette-foot span {
+  margin-inline-end: 8px;
+}

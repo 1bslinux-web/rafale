@@ -56,8 +56,9 @@ React 19 components and hooks, styled with plain CSS.
 - `styles.css` imports the component styles from `styles/` (one file per area); classes use the
   `rf-` prefix.
 - `components/` — typing area, statistics, results, pickers, settings drawer, smart keyboard,
-  hand guide and small primitives (`ui/Button`, `Dialog`, `Kbd`, `Segmented`, `StarRating`,
-  `Icon`).
+  hand guide, the command palette (`CommandPalette` over `utils/commands.ts`, accent-insensitive
+  search and ranking) and small primitives (`ui/Button`, `Dialog`, `Kbd`, `Segmented`,
+  `StarRating`, `Icon`).
 - `hooks/` — `useLessonSession` (React wrapper around `LessonEngine`), `useSettings`,
   `useAutoPause` (pauses on blur, hidden tab or open dialog), `useResultShortcuts`.
 - `storage/` — `appStorage()` is the one place stores ask for storage: the installed backend
@@ -91,7 +92,9 @@ React 19 components and hooks, styled with plain CSS.
   copy desk; `modes/` holds one wrapper per mode (Training is loaded eagerly, the others
   lazily) and the data modules import `data/` JSON at build time. `main.tsx` installs the
   file-backed storage, flushes it on `onCloseRequested` and then mounts React;
-  `systemKeyboard.ts` follows the Windows layout while `keyboardAuto` is on.
+  `systemKeyboard.ts` follows the Windows layout while `keyboardAuto` is on. `App.tsx` also
+  binds Ctrl+K / Cmd+K to the command palette and builds its commands (modes, lessons,
+  settings actions).
 - `src-tauri/` — the Rust side. It opens the window and exposes the document and diagnostic
   commands (`commands.rs`). The window is restricted to the capabilities in
   `capabilities/default.json` (`core:default` plus `core:window:allow-destroy` for the

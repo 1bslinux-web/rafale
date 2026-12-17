@@ -328,4 +328,20 @@ export const FR: Readonly<Record<string, string>> = {
   'Always on': 'Toujours activés',
   'Off': 'Désactivés',
   'Bloom, fisheye, a heartbeat and streaks that grow with your speed. Following the system turns them off when Windows animation effects are off.': 'Halo lumineux, effet fisheye, battements de cœur et traînées qui grandissent avec votre vitesse. En suivant le système, ils sont désactivés quand les animations de Windows le sont.',
+
+  // Command palette
+  'Command palette': 'Palette de commandes',
+  'Type a command or search': 'Tapez une commande ou recherchez',
+  Commands: 'Commandes',
+  'No matching commands.': 'Aucune commande correspondante.',
+  'Go to': 'Aller à',
+  Actions: 'Actions',
+  'Open settings': 'Ouvrir les réglages',
+  'Toggle mute': 'Activer/couper le son',
+  'Toggle key sounds': 'Activer/couper les sons des touches',
+  'Toggle ghost': 'Activer/couper le fantôme',
+  'Toggle hand guide': 'Activer/couper le guide des mains',
+  'Toggle finger colors': 'Activer/couper les couleurs des doigts',
+  Navigate: 'Naviguer',
+  Run: 'Exécuter',
 };
