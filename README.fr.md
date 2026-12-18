@@ -1,87 +1,93 @@
 <p align="center">
-  <img src="apps/desktop/src-tauri/icons/128x128@2x.png" width="112" height="112" alt="Logo de Rafale">
+  <img src="docs/images/banner.svg" alt="Rafale" width="100%">
 </p>
 
-<h1 align="center">Rafale</h1>
-
 <p align="center">
-  Un tuteur de dactylographie pour ordinateur.<br>
+  <b>Un tuteur de dactylographie pour ordinateur.</b><br>
   Apprenez sur votre propre disposition de clavier, mesurez votre vitesse et jouez sous pression.
 </p>
 
-<p align="center"><a href="README.md">English</a> · <b>Français</b></p>
-
 <p align="center">
-  <img src="docs/images/training.png" alt="Mode Entraînement de Rafale : une leçon au-dessus du clavier virtuel et du guide des mains" width="820">
+  <a href="https://github.com/1bslinux-web/rafale/releases/latest"><img src="docs/images/download.fr.svg" alt="Télécharger pour Windows" height="46"></a>
 </p>
 
-## Fonctionnalités
+<p align="center"><a href="README.md">English</a> &nbsp; <b>Français</b></p>
 
-- **Entraînement.** Les leçons sont générées pour la disposition de clavier choisie : rangée de
-  repos, rangée du haut, rangée du bas, majuscules, ponctuation, chiffres, puis de vrais mots et
-  de vraies phrases. Chaque leçon reçoit jusqu’à trois étoiles selon un objectif de précision et
-  un objectif de vitesse.
-- **Flow.** Tests de frappe libres au temps, au nombre de mots, sur des citations ou du code, en
-  anglais, français, allemand et turc. Vitesse et précision en direct, graphique de régularité et
-  résumé à la fin.
-- **Arcade.** Défense spatiale : tapez le mot affiché sur un vaisseau pour le détruire avant qu’il
-  n’atteigne votre base. Trois niveaux de difficulté, une campagne avec un boss ou des vagues sans
-  fin, des bonus pour les séries sans faute.
-- **Survie.** Vous commencez avec six secondes ; chaque mot tapé sans faute rapporte du temps,
-  chaque faute coûte une seconde. Tapez vite et juste et la fenêtre accélère autour de vous
-  (traînées, halo lumineux, effet fisheye, battements de cœur) ; une faute et tout retombe.
-- **Zen.** Ni chrono ni score : des mots sans fin ou votre propre texte, un curseur fluide et des
-  sons de touches mécaniques (doux, sourd ou cliquetant).
-- **Affrontez votre fantôme.** En Entraînement et en Flow, un curseur ambré rejoue votre
-  meilleure partie, et après chaque partie Rafale montre les touches et les combinaisons AltGr
-  ou touches mortes qui vous ont ralenti.
-- **Votre propre texte.** Déposez un fichier .txt, .md ou de code sur la fenêtre, ou collez un
-  texte : Rafale le nettoie et vous le fait taper en Flow, comme leçon ou en Zen.
-- **Progrès.** Chaque leçon, test et partie reste sur votre ordinateur : temps d’entraînement,
-  courbe de vitesse, carte des touches lentes, étoiles par leçon et sessions récentes, avec
-  export et import.
-- **Un clavier comme le vôtre.** Le clavier virtuel montre toutes les couches de la disposition
-  (Maj, AltGr et touches mortes), les zones des doigts et un guide des mains. Les caractères comme
-  `@` ou `ê` sont accompagnés d’une aide pas à pas pour la combinaison de touches.
-- **Dispositions :** anglais (US), français (France, Canada, Suisse), allemand (Allemagne,
-  Suisse), turc Q et turc F ; ISO ou ANSI, portable, sans pavé numérique ou complet, touches
-  Windows ou Mac.
-- **Interface** en anglais, français et turc.
-- **Mises à jour.** Réglages → Mises à jour vérifie la page Releases du projet, télécharge
-  l’installateur signé et l’installe ; votre historique et vos réglages restent en place.
-- **Respect de la vie privée.** Pas de compte, pas de télémétrie. Vos réglages restent sur
-  votre ordinateur ; la seule requête réseau est la recherche de mise à jour que vous lancez
-  dans Réglages → Mises à jour.
+<br>
 
 <p align="center">
-  <img src="docs/images/flow.png" alt="Test de frappe en mode Flow" width="400">
-  <img src="docs/images/survival.png" alt="Mode Survie à pleine vitesse : traînées, halo et effet fisheye" width="400">
-  <img src="docs/images/arcade.png" alt="Mode Arcade : Défense spatiale" width="400">
+  <img src="docs/images/training.webp" alt="Mode Entraînement : une leçon au-dessus du clavier virtuel et du guide des mains" width="100%">
 </p>
 
-## Téléchargement
+<p align="center">
+  <b>Entraînement</b> crée des leçons pour votre disposition, de la rangée de repos aux vraies phrases.<br>
+  Atteignez les objectifs de précision et de vitesse pour gagner jusqu’à trois étoiles.
+</p>
 
-Les installateurs se trouvent sur la [page Releases](https://github.com/1bslinux-web/rafale/releases).
-Les copies installées peuvent se mettre à jour depuis Réglages → Mises à jour une fois le
-dépôt public. Windows est la plateforme principale ; des versions macOS et Linux sont
-possibles avec Tauri mais n’ont pas encore été testées.
+<br>
 
-## Compiler depuis les sources
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/flow.webp" alt="Mode Flow : un test de frappe en cours">
+      <p><b>Flow</b><br>Tests de frappe au temps, aux mots, sur des citations ou du code, en anglais, français, allemand et turc.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/survival.webp" alt="Mode Survie à pleine vitesse : traînées, halo et effet fisheye">
+      <p><b>Survie</b><br>Vous commencez avec six secondes. Un mot sans faute rapporte du temps, chaque faute coûte une seconde.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/arcade.webp" alt="Mode Arcade : des vaisseaux portant des mots avancent vers la base">
+      <p><b>Arcade</b><br>Tapez le mot affiché sur un vaisseau pour le détruire avant qu’il n’atteigne votre base. Il y a un boss.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/zen.webp" alt="Mode Zen : des mots sur un écran sombre et calme">
+      <p><b>Zen</b><br>Ni chrono ni score. Juste des mots, un curseur fluide et des sons de touches mécaniques.</p>
+    </td>
+  </tr>
+</table>
 
-Prérequis :
+## Pour aller plus vite
 
-- [Node.js](https://nodejs.org/) 20 ou plus récent et [pnpm](https://pnpm.io/) 10
-- [Rust](https://www.rust-lang.org/tools/install) (stable)
-- Les [prérequis de Tauri 2](https://tauri.app/start/prerequisites/) pour votre système
-  (sous Windows 10 et 11 : les Microsoft C++ Build Tools ; WebView2 est déjà installé)
+- **Affrontez votre fantôme.** Un curseur ambré rejoue votre meilleure partie pendant que vous tapez.
+- **Trouvez vos touches lentes.** Une carte montre ce qui vous freine et en fait une leçon.
+- **Tapez votre propre texte.** Déposez un fichier `.txt`, `.md` ou de code sur la fenêtre, ou collez un texte.
+- **Voyez votre vrai clavier.** Maj, AltGr et touches mortes compris, avec une aide pour les caractères comme `@` ou `ê`.
+- **Gardez tout chez vous.** Pas de compte, pas de télémétrie. La seule requête réseau est la recherche de mise à jour que vous lancez vous-même.
+
+<p align="center">
+  <img src="docs/images/progress.webp" alt="Écran Progrès avec des données d’exemple : courbe de vitesse, carte des touches, leçons et sessions récentes" width="100%">
+</p>
+
+## Dispositions et langues
+
+- **Dispositions :** Anglais (US), français (France, Canada, Suisse), allemand (Allemagne, Suisse), turc Q et F
+- **Formats de clavier :** ISO ou ANSI, portable, sans pavé numérique ou complet, touches Windows ou Mac
+- **Interface :** Anglais, français, turc
+
+## Installation
+
+L’installateur se trouve dans la [dernière version](https://github.com/1bslinux-web/rafale/releases/latest).
+Windows est la plateforme principale ; des versions macOS et Linux sont possibles avec Tauri mais
+n’ont pas encore été testées.
+
+<details>
+<summary><b>Compiler depuis les sources</b></summary>
+
+<br>
+
+Il vous faut [Node.js](https://nodejs.org/) 20 ou plus récent, [pnpm](https://pnpm.io/) 10,
+[Rust](https://www.rust-lang.org/tools/install) (stable) et les
+[prérequis de Tauri 2](https://tauri.app/start/prerequisites/) pour votre système
+(sous Windows 10 et 11 : les Microsoft C++ Build Tools ; WebView2 est déjà installé).
 
 ```sh
 pnpm install
 pnpm dev      # lancer l’application en mode développement
 pnpm build    # créer l’installateur dans apps/desktop/src-tauri/target/release/bundle
 ```
-
-Autres scripts :
 
 | Commande | Rôle |
 | --- | --- |
@@ -91,7 +97,12 @@ Autres scripts :
 | `pnpm build:ui` | Compiler uniquement l’interface |
 | `pnpm data:generate` | Régénérer les données d’entraînement dans `data/practice` |
 
-## Organisation du projet
+</details>
+
+<details>
+<summary><b>Organisation du projet</b></summary>
+
+<br>
 
 ```
 apps/desktop      L’application : interface React (src) et coque Tauri (src-tauri)
@@ -104,8 +115,10 @@ docs              Architecture, design, décisions, feuille de route et captures
 scripts           Outils de développement (captures de contrôle visuel)
 ```
 
-La documentation technique ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
-[docs/ROADMAP.md](docs/ROADMAP.md)) est en anglais.
+La documentation technique ([architecture](docs/ARCHITECTURE.md),
+[feuille de route](docs/ROADMAP.md)) est en anglais.
+
+</details>
 
 ## Contribuer
 
@@ -114,7 +127,7 @@ d’abord [CONTRIBUTING.md](CONTRIBUTING.md) (en anglais).
 
 ## Licence
 
-Le code source de Rafale est publié sous [licence MIT](LICENSE).
-Les contenus tiers inclus gardent leur propre licence : les listes de mots sont sous
-CC-BY-SA-4.0, les polices sous SIL Open Font License et le dessin des mains sous MIT.
-Détails dans [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Le code source de Rafale est publié sous [licence MIT](LICENSE). Les contenus tiers inclus gardent
+leur propre licence : les listes de mots sont sous CC-BY-SA-4.0, les polices sous SIL Open Font
+License et le dessin des mains sous MIT. Détails dans
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
