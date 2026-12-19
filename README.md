@@ -1,72 +1,132 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="Rafale — a touch typing trainer for Windows" width="100%">
+  <img src="docs/images/banner.svg" alt="Rafale" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/1bslinux-web/rafale/actions/workflows/ci.yml"><img src="https://github.com/1bslinux-web/rafale/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/1bslinux-web/rafale/releases/latest"><img src="https://img.shields.io/github/v/release/1bslinux-web/rafale?color=f5a524&label=release" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/license-MIT-5b7cfa" alt="MIT license">
-  <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-1f2433" alt="Windows 10 and 11">
+  <b>A touch typing tutor for the desktop.</b><br>
+  Learn on your own keyboard layout, test your speed and play under pressure.
 </p>
-
-<p align="center"><b>English</b> · <a href="README.fr.md">Français</a></p>
-
-Rafale teaches touch typing on **your** keyboard layout, then puts a clock on it, a
-countdown on it and a few incoming spaceships on it. A desktop app for Windows built with
-Tauri and React; everything runs offline.
 
 <p align="center">
-  <img src="docs/images/training.png" alt="Training mode: a lesson above the on-screen keyboard and hand guide" width="860">
+  <a href="https://github.com/1bslinux-web/rafale/releases/latest"><img src="docs/images/download.svg" alt="Download for Windows" height="46"></a>
 </p>
 
-## What's inside
+<p align="center"><b>English</b> &nbsp; <a href="README.fr.md">Français</a></p>
 
-- **Training** — lessons generated for your layout: home row, top row, bottom row,
-  capitals, punctuation, numbers, then real words and sentences; up to three stars each.
-- **Flow** — timed or word-count tests, quotes and code in English, French, German and
-  Turkish; live speed, accuracy and a consistency chart.
-- **Survival** — six seconds on the clock. Clean words buy time; the room streaks, blooms and
-  bends around you. One mistake resets it.
-- **Zen** — no clock, no score: endless words or your own text, a smooth caret and mechanical
-  key sounds.
-- **Arcade** — Space Defense: type the word on an incoming ship before it reaches your base.
-- **Progress & palette** — slow-key heatmap, speed chart, ghosts of your best runs, a
-  one-click weak-keys drill, and `Ctrl+K` to jump anywhere.
-
-**Your keyboard, on screen.** Every layer of your layout (Shift, AltGr, dead keys), finger
-zones, a hand guide and step-by-step key combination hints. Eight layouts — US, French FR/CA/CH,
-German DE/CH, Turkish Q/F — ISO or ANSI, laptop to full-size, Windows or Mac caps. Interface in
-English, French and Turkish. Drop a `.txt`, `.md` or code file on the window to practise it in
-Flow, as a lesson or in Zen.
+<br>
 
 <p align="center">
-  <img src="docs/images/flow.png" alt="Flow test" width="270">
-  <img src="docs/images/survival.png" alt="Survival at full speed" width="270">
-  <img src="docs/images/arcade.png" alt="Arcade: Space Defense" width="270">
+  <img src="docs/images/training.webp" alt="Training mode: a lesson above the on-screen keyboard and hand guide" width="100%">
 </p>
 
-## Download
+<p align="center">
+  <b>Training</b> builds lessons for the layout you use, from the home row to real sentences.<br>
+  Reach the accuracy and speed goals to earn up to three stars.
+</p>
 
-**[Latest release →](https://github.com/1bslinux-web/rafale/releases/latest)** — Windows 10/11
-installer. After that Rafale updates itself: **Settings → Updates**. Your history and settings
-stay in `%APPDATA%\app.rafale.desktop` and survive every update.
+<br>
 
-Windows is the tested platform. macOS and Linux builds are possible with Tauri but untested.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/flow.webp" alt="Flow mode: a typing test in progress">
+      <p><b>Flow</b><br>Typing tests by time, words, quotes or code, in English, French, German and Turkish.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/survival.webp" alt="Survival mode at full speed: streaks, bloom and a fisheye lens">
+      <p><b>Survival</b><br>You start with six seconds. Clean words buy time, and every mistake costs a second.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/arcade.webp" alt="Arcade mode: ships carrying words fly towards the base">
+      <p><b>Arcade</b><br>Type the word on a ship to destroy it before it reaches your base. There is a boss.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/zen.webp" alt="Zen mode: words on a dark, quiet screen">
+      <p><b>Zen</b><br>No clock and no score. Just words, a smooth caret and mechanical key sounds.</p>
+    </td>
+  </tr>
+</table>
 
-## Hacking
+## Made to get you faster
 
-Node 20+, pnpm 10, Rust stable and the [Tauri 2 prerequisites](https://tauri.app/start/prerequisites/).
+- **Race your ghost.** An amber caret replays your best run while you type.
+- **Find your slow keys.** A heatmap shows what holds you back and builds a lesson from it.
+- **Type your own text.** Drop a `.txt`, `.md` or code file on the window, or paste anything.
+- **See your real keyboard.** Shift, AltGr and dead keys included, with a hint for characters such as `@` or `ê`.
+- **Keep it to yourself.** No account and no telemetry. The only network request is the update check you start yourself.
+
+<p align="center">
+  <img src="docs/images/progress.webp" alt="Progress screen with sample data: speed chart, key heatmap, lessons and recent sessions" width="100%">
+</p>
+
+## Layouts and languages
+
+- **Keyboard layouts:** English (US), French (France, Canada, Switzerland), German (Germany, Switzerland), Turkish Q and F
+- **Keyboard shapes:** ISO or ANSI, laptop, tenkeyless or full-size, with Windows or Mac key caps
+- **Interface:** English, French, Turkish
+
+## Install
+
+Get the installer from the [latest release](https://github.com/1bslinux-web/rafale/releases/latest).
+Windows is the primary platform; macOS and Linux builds are possible with Tauri but not tested yet.
+
+<details>
+<summary><b>Build from source</b></summary>
+
+<br>
+
+You need [Node.js](https://nodejs.org/) 20 or later, [pnpm](https://pnpm.io/) 10,
+[Rust](https://www.rust-lang.org/tools/install) (stable) and the
+[Tauri 2 prerequisites](https://tauri.app/start/prerequisites/) for your system
+(on Windows 10 and 11: the Microsoft C++ Build Tools; WebView2 is already installed).
 
 ```sh
 pnpm install
-pnpm dev       # desktop app, development mode
-pnpm test      # unit tests: core engines, interface, data generator
-pnpm build     # NSIS installer and updater signature
+pnpm dev      # start the desktop app in development mode
+pnpm build    # build the installer into apps/desktop/src-tauri/target/release/bundle
 ```
 
-More: [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) ·
-[Roadmap](docs/ROADMAP.md) · [Status](docs/STATUS.md) · [Contributing](CONTRIBUTING.md)
+| Command | What it does |
+| --- | --- |
+| `pnpm test` | Run every test suite |
+| `pnpm typecheck` | Type-check all packages |
+| `pnpm dev:ui` | Serve only the interface in a browser at http://localhost:5173 |
+| `pnpm build:ui` | Build only the interface |
+| `pnpm data:generate` | Rebuild the practice data in `data/practice` |
 
-<sub>No account, no telemetry. The only network request is the update check you start in
-Settings. MIT licensed; bundled fonts, word lists and hand artwork keep their own terms — see
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).</sub>
+</details>
+
+<details>
+<summary><b>Project layout</b></summary>
+
+<br>
+
+```
+apps/desktop      The desktop app: React interface (src) and Tauri shell (src-tauri)
+packages/core     Pure TypeScript engines: lessons, curriculum, keyboard model, Flow, Arcade,
+                  Survival, history and ghosts, text cleaning
+packages/ui       React components, theme, sounds and translations
+packages/datagen  Generator for the practice word lists, quotes and code snippets
+data              Keyboard layouts and practice data used by the app
+docs              Architecture, design, decisions, roadmap and screenshots
+scripts           Developer tools (visual QA screenshots)
+```
+
+[Architecture](docs/ARCHITECTURE.md) explains how the pieces fit together, and the
+[roadmap](docs/ROADMAP.md) lists what comes next.
+
+</details>
+
+## Contributing
+
+Bug reports, translations and pull requests are welcome. Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) first.
+
+## License
+
+Rafale's source code is released under the [MIT License](LICENSE). Bundled third-party content
+keeps its own license: the practice word lists are CC-BY-SA-4.0, the fonts are under the SIL Open
+Font License and the hand artwork is MIT. Details in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
