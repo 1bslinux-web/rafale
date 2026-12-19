@@ -3,7 +3,7 @@
 // The release workflow uploads it next to the NSIS installer; installed apps fetch
 // https://github.com/<repo>/releases/latest/download/latest.json to find the update.
 //
-// Usage: node scripts/update-manifest.mjs --tag v0.2.0 --exe path/Rafale.exe --repo owner/name --out latest.json [--notes "…"]
+// Usage: node scripts/update-manifest.mjs --tag v0.2.0 --exe path/Rafale.exe --repo owner/name --out latest.json [--notes "…" | --notes-file path]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
@@ -14,11 +14,23 @@ function arg(name) {
   return value;
 }
 
+function opt(name) {
+  const index = process.argv.indexOf(`--${name}`);
+  if (index === -1) return undefined;
+  const value = process.argv[index + 1];
+  if (value === undefined || value.startsWith('--')) throw new Error(`missing --${name}`);
+  return value;
+}
+
 const tag = arg('tag');
 const exe = arg('exe');
 const repo = arg('repo');
 const out = arg('out');
-const notes = process.argv.includes('--notes') ? arg('notes') : `Rafale ${tag}`;
+const notesText = opt('notes');
+const notesFile = opt('notes-file');
+if (notesText !== undefined && notesFile !== undefined) throw new Error('use either --notes or --notes-file');
+const notes = notesFile !== undefined ? readFileSync(notesFile, 'utf8').trim() : (notesText ?? `Rafale ${tag}`);
+if (notes === '') throw new Error(`empty release notes${notesFile !== undefined ? `: ${notesFile}` : ''}`);
 const version = tag.replace(/^v/, '');
 if (!/^\d+\.\d+\.\d+(?:[-+].+)?$/.test(version)) throw new Error(`not a version tag: ${tag}`);
 

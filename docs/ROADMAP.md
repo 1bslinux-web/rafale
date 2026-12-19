@@ -20,18 +20,19 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
 
 ## Known drift and small gaps — P2
 
-- **Test placement:** the SurvivalEngine and `cleanText` tests live in
-  `packages/core/test/history/survival-text.test.ts` instead of `test/survival/` and
-  `test/text/`.
-- **Unused diagnostic commands:** `desktop_info` and `config_dir` are registered in
-  `apps/desktop/src-tauri/src/lib.rs` but no interface code invokes them (`app_version`,
-  `read_store`, `write_store` and `active_keyboard_layout` are in use; the Updates panel
-  shows `app_version`).
 - **Desktop-only features in the browser build:** file storage, close flush and system
   keyboard following are Tauri-only; `pnpm dev:ui` keeps localStorage and the manual picker.
 
 ## Done
 
+- **CI lint, tidy core tests and release notes from the changelog (2026-12-19).** CI runs
+  `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings`; the
+  SurvivalEngine tests moved to `packages/core/test/survival/engine.test.ts` and the text
+  tests to `packages/core/test/text/clean.test.ts` (the custom practice test joins
+  `test/practice/practice.test.ts`; the old `test/history/survival-text.test.ts` is gone);
+  the unused `desktop_info`/`config_dir` commands left the Rust shell; release notes come
+  from the matching `CHANGELOG.md` section (`scripts/release-notes.mjs`,
+  `update-manifest.mjs --notes-file`, DECISIONS D27).
 - **Public repository and anonymous history (2026-12-19).** Force-pushed the rewritten
   anonymous `main` over the remote, moved `v0.1.0` to the rewritten commit and deleted the
   stale `feat/progress-and-new-modes` branch (remote and local); the remote's redesigned

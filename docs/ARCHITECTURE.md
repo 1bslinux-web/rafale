@@ -19,9 +19,9 @@ apps/desktop ──► packages/ui ──► packages/core
   `practice-data.ts` imports the generated JSON under `data/practice/`; `curriculum-data.ts`
   calls `buildCurriculum` with the selected layout.
 - **Rust shell:** `apps/desktop/src-tauri/src/main.rs` → `lib.rs` (registers commands in
-  `commands.rs`: `app_version`, `desktop_info`, `config_dir`, `read_store` / `write_store`
-  for the application documents, and `active_keyboard_layout` for the Windows keyboard
-  layout). `apps/desktop/src/storeFiles.ts` maps each document key to its file name;
+  `commands.rs`: `app_version`, `read_store` / `write_store` for the application documents,
+  and `active_keyboard_layout` for the Windows keyboard layout).
+  `apps/desktop/src/storeFiles.ts` maps each document key to its file name;
   `src/main.tsx` installs the file-backed storage and its close-time flush before rendering.
 - **Core surface:** `packages/core/src/index.ts` re-exports the engines; each engine folder
   has its own `index.ts`.
@@ -99,9 +99,10 @@ React 19 components and hooks, styled with plain CSS.
   `@tauri-apps/plugin-process` for the Settings "Updates" section: `checkForUpdate`,
   `installUpdate` (flushes pending writes with `flushAppStorage` before the installer runs)
   and `restartApp`.
-- `src-tauri/` — the Rust side. It opens the window, exposes the document and diagnostic
-  commands (`commands.rs`), and registers `tauri-plugin-process` and `tauri-plugin-updater`
-  (`lib.rs`). The window is restricted to the capabilities in `capabilities/default.json`:
+- `src-tauri/` — the Rust side. It opens the window, exposes the document, version and
+  keyboard-layout commands (`commands.rs`), and registers `tauri-plugin-process` and
+  `tauri-plugin-updater` (`lib.rs`). The window is restricted to the capabilities in
+  `capabilities/default.json`:
   `core:default`, `core:window:allow-destroy` (close-time flush), `updater:default` and
   `process:default`. `tauri.conf.json` holds the updater's public key and `latest.json`
   endpoint; the release workflow signs the installer and publishes `.exe.sig` and
@@ -134,7 +135,8 @@ folder is untouched, so settings and history survive updates.
 
 Vitest runs in every package (`pnpm test`); UI tests use jsdom and Testing Library.
 `pnpm typecheck` runs `tsc --noEmit` everywhere. CI also builds the interface and runs
-`cargo check` and `cargo test` on the Tauri shell.
+`cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo check` and
+`cargo test` on the Tauri shell.
 
 The Rust commands have unit tests in `commands.rs` (`cargo test` in `apps/desktop/src-tauri`,
 run in a temporary folder).
@@ -143,8 +145,11 @@ run in a temporary folder).
 
 `pnpm build` compiles the release executable and bundles the NSIS installer under
 `apps/desktop/src-tauri/target/release/bundle/nsis/`. `.github/workflows/release.yml` does the
-same on `windows-latest` for a pushed `v*` tag (or manual dispatch), uploads the installer as
-an artifact and attaches it to the GitHub release. The installer is not code-signed yet.
+same on `windows-latest` for a pushed `v*` tag (or manual dispatch), signs the installer for
+the updater, uploads the installer as an artifact and publishes the `.exe`, `.exe.sig` and
+`latest.json` on the GitHub release. Release notes are the matching `CHANGELOG.md` section
+(`scripts/release-notes.mjs`), used for the GitHub release and for `latest.json` via
+`scripts/update-manifest.mjs --notes-file`. The installer is not code-signed yet.
 `app.security.csp` in `tauri.conf.json` is the strict production policy; `devCsp` adds Vite's
 dev server and HMR websocket for `pnpm dev`; Tauri's build-time asset hashing and nonces stay
 enabled.

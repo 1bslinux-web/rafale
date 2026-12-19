@@ -316,3 +316,12 @@ describe('practice pause / resume (focus lost)', () => {
     expect(engine.currentStatus).toBe('idle');
   });
 });
+
+describe('custom practice text', () => {
+  it('types the given text in custom mode', () => {
+    const engine = new PracticeEngine({ words: ['x'] }, { mode: 'custom', customText: 'hi there' }, new FakeClock());
+    expect(engine.snapshot().targetText).toBe('hi there');
+    for (const ch of 'hi there') engine.pressChar(ch);
+    expect(engine.snapshot().status).toBe('finished');
+  });
+});

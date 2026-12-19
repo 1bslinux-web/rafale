@@ -21,16 +21,20 @@ tagged as `1bslinux-web@users.noreply.github.com`; `main` is the only branch.
 
 Signed releases **v0.2.0** and **v0.2.1** were published on 2026-12-19 by the Release
 workflow: the NSIS installer, its `.exe.sig` signature and `latest.json`. The in-app update
-from 0.2.0 to 0.2.1 was verified end to end in the installed app on this PC (D26). Manifests
-are at **0.2.1**.
+from 0.2.0 to 0.2.1 was verified end to end in the installed app on this PC (D26). CI also
+runs `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings` on the
+Windows desktop job, and release notes are taken from the matching `CHANGELOG.md` section
+(D27). Manifests are at **0.2.1**.
 
 ## Verified commands
 
 | Command | Result |
 | --- | --- |
-| `pnpm test` (2026-12-19) | passed — 42 test files, 340 tests (core 10 files / 118 tests, ui 31 / 219, datagen 1 / 3) |
+| `pnpm test` (2026-12-19) | passed — 43 test files, 340 tests (core 11 files / 118 tests, ui 31 / 219, datagen 1 / 3) |
 | `pnpm typecheck` (2026-12-19) | passed — all 4 workspace packages |
 | `cargo test --locked` in `apps/desktop/src-tauri` (2026-12-19) | passed — 6 tests |
+| `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo check --locked` in `apps/desktop/src-tauri` (2026-12-19) | passed |
+| Release notes scripts (2026-12-19) | `node scripts/release-notes.mjs --tag v0.2.1` prints the 3-line `### Changed` section; `--tag v0.2.0` prints its `### Added` section; an unknown tag exits 1; `update-manifest.mjs --notes-file …` writes the notes text into `latest.json`, the default stays `Rafale <tag>`, `--notes` plus `--notes-file` exits 1; `ci.yml` and `release.yml` parse with PyYAML |
 | Datagen reproducibility: `pnpm --filter @rafale/datagen exec tsx src/cli.ts --in data/practice/raw --out %TEMP%\…` (2026-12-19) | wrote 4 languages, 3910 words, 80 quotes, 12 code snippets; `diff -rq --exclude=raw` against `data/practice` is empty |
 | Anonymous publication (2026-12-19) | `git push --force-with-lease` main `188067b → c7f99c6`; `v0.1.0` tag moved `be5f0fe → 889d9f9` (points to rewritten `4f29297`, identical tree to the old `c7424e2`); `feat/progress-and-new-modes` deleted remotely and locally; `gh api` shows a single author/committer email `1bslinux-web@users.noreply.github.com` on all 13 commits and on the tag tagger; release `v0.1.0` asset untouched (`Rafale_0.1.0_x64-setup.exe`, 2,277,462 bytes) |
 | Release `v0.2.0` — run `50510598979` | success (8m13s) — `Rafale_0.2.0_x64-setup.exe` (3,430,264 bytes), `Rafale_0.2.0_x64-setup.exe.sig` (436 bytes), `latest.json` (712 bytes); manifest `version: 0.2.0`, signature equals the `.sig` asset |
@@ -98,8 +102,8 @@ are at **0.2.1**.
 ## First next step
 
 1. Next feature work (Stage 4): new layouts (Spanish, Italian, Portuguese, Dvorak, Colemak)
-   with practice data and licence entries — or the P2 cleanups in ROADMAP (test placement,
-   unused diagnostic commands).
+   with practice data and licence entries (the P2 test reorganisation, the unused diagnostic
+   commands and the CI lint are done).
 2. Cut each release with the documented bump → commit → annotated tag → push flow
    (`CONTRIBUTING.md`, "Releasing").
 3. Consider Windows code signing when a certificate becomes available.

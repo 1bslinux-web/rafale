@@ -27,7 +27,10 @@ Every pull request must pass:
 pnpm test
 pnpm typecheck
 pnpm build:ui
-cd apps/desktop/src-tauri && cargo check
+cd apps/desktop/src-tauri
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo check
 ```
 
 Add or update tests when you change behaviour. Engines in `packages/core` are pure
@@ -36,18 +39,21 @@ TypeScript with an injectable clock, so they can be tested without a browser.
 ## Releasing
 
 Releases are cut from annotated tags; the Release workflow runs the tests, builds the Windows
-NSIS installer, signs it for the updater and publishes the installer, its `.exe.sig` and
-`latest.json` to the GitHub release. Installed apps then find the new version in
-Settings → Updates.
+NSIS installer, signs it for the updater and publishes the installer, its `.exe.sig`,
+`latest.json` and the matching `CHANGELOG.md` section as release notes to the GitHub release.
+Installed apps then find the new version in Settings → Updates.
 
-1. Bump the version in the eight manifests: `package.json` (root), `apps/desktop/package.json`,
+1. Add a `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`; the release workflow uses it
+   for the GitHub release notes and for `latest.json` (`scripts/release-notes.mjs` — it fails
+   when the section is missing or empty).
+2. Bump the version in the eight manifests: `package.json` (root), `apps/desktop/package.json`,
    `packages/core/package.json`, `packages/ui/package.json`, `packages/datagen/package.json`,
    `apps/desktop/src-tauri/Cargo.toml`, the `rafale` entry in
    `apps/desktop/src-tauri/Cargo.lock`, and `apps/desktop/src-tauri/tauri.conf.json`.
-2. Commit (`chore: bump version to X.Y.Z`), create an annotated tag
+3. Commit (`chore: bump version to X.Y.Z`), create an annotated tag
    (`git tag -a vX.Y.Z -m "Rafale X.Y.Z"`) and push `main` and the tag.
-3. Watch the Release workflow until it succeeds and confirm the release carries the `.exe`,
-   `.exe.sig` and `latest.json`.
+4. Watch the Release workflow until it succeeds and confirm the release carries the `.exe`,
+   `.exe.sig` and `latest.json`, and that the release notes match the changelog section.
 
 Never move or force-push a release tag: the workflow runs on every `v*` tag push and a move
 triggers a rebuild of that tag.

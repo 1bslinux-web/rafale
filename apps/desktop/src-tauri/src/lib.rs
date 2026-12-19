@@ -8,8 +8,6 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             commands::app_version,
-            commands::desktop_info,
-            commands::config_dir,
             commands::read_store,
             commands::write_store,
             commands::active_keyboard_layout,

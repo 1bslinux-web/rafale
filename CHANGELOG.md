@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Release notes on the GitHub release and in the update prompt now come from the matching
+  `CHANGELOG.md` section (`scripts/release-notes.mjs`).
+- CI runs `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings` on the
+  desktop shell.
+
 ## [0.2.1] - 2026-12-19
 
 ### Changed

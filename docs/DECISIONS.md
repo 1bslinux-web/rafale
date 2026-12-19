@@ -192,3 +192,15 @@ signs the NSIS installer and publishes the `.exe`, `.exe.sig` and `latest.json`.
 force-pushing a release tag re-triggers that workflow, so release tags are never moved again.
 The `v0.2.0 → v0.2.1` update was verified end to end in the installed app on Windows with
 settings and history unchanged (STATUS.md).
+
+**D27. Release notes come from CHANGELOG.md and CI lints the Rust shell (2026-12-19).**
+`scripts/release-notes.mjs --tag vX.Y.Z` extracts the `## [X.Y.Z]` section of
+`CHANGELOG.md` (it fails when the section is missing or empty). The Release workflow writes
+it to `release-notes.md`, passes it to `gh release create` (or `gh release edit` when the
+release already exists) and to `scripts/update-manifest.mjs --notes-file`, so the GitHub
+release and the in-app update prompt show the same text. `--notes "…"` still works and the
+two flags are mutually exclusive; without either the default stays `Rafale <tag>`. The
+Windows desktop CI job installs the `rustfmt` and `clippy` components and runs
+`cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings`, matching the
+local checks. The unused `desktop_info` and `config_dir` commands were removed from the Rust
+shell.
