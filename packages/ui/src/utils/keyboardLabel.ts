@@ -13,6 +13,11 @@ const FAMILY_BY_ID: Readonly<Record<string, string>> = {
   'tr-Q': 'QWERTY',
   'tr-F': 'F',
   'en-US': 'QWERTY',
+  'es-ES': 'QWERTY',
+  'it-IT': 'QWERTY',
+  'pt-PT': 'QWERTY',
+  'en-DV': 'Dvorak',
+  'en-CO': 'Colemak',
 };
 
 function familyOf(id: string, name: string): string {
@@ -22,6 +27,8 @@ function familyOf(id: string, name: string): string {
   if (upper.includes('AZERTY')) return 'AZERTY';
   if (upper.includes('QWERTZ')) return 'QWERTZ';
   if (upper.includes('QWERTY')) return 'QWERTY';
+  if (upper.includes('DVORAK')) return 'DVORAK';
+  if (upper.includes('COLEMAK')) return 'COLEMAK';
   if (id.toUpperCase().endsWith('-F')) return 'F';
   return '';
 }

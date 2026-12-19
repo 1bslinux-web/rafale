@@ -30,7 +30,7 @@
   <tr>
     <td width="50%" valign="top">
       <img src="docs/images/flow.webp" alt="Mode Flow : un test de frappe en cours">
-      <p><b>Flow</b><br>Tests de frappe au temps, aux mots, sur des citations ou du code, en anglais, français, allemand et turc.</p>
+      <p><b>Flow</b><br>Tests de frappe au temps, aux mots, sur des citations ou du code, en anglais, français, allemand, turc, espagnol, italien et portugais.</p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/survival.webp" alt="Mode Survie à pleine vitesse : traînées, halo et effet fisheye">
@@ -63,7 +63,7 @@
 
 ## Dispositions et langues
 
-- **Dispositions :** Anglais (US), français (France, Canada, Suisse), allemand (Allemagne, Suisse), turc Q et F
+- **Dispositions :** anglais (US, Dvorak, Colemak), français (France, Canada, Suisse), allemand (Allemagne, Suisse), turc Q et F, espagnol, italien et portugais
 - **Formats de clavier :** ISO ou ANSI, portable, sans pavé numérique ou complet, touches Windows ou Mac
 - **Interface :** Anglais, français, turc
 

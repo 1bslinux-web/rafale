@@ -16,10 +16,10 @@ describe('practice data generator', () => {
     const rawDir = join(findRepoRoot(process.cwd()), 'data', 'practice', 'raw');
     const bundle = buildPracticeBundle(rawDir);
     expect(bundle.index.version).toBe(1);
-    expect(bundle.index.languages.map((l) => l.id)).toEqual(['tr', 'en', 'fr', 'de']);
+    expect(bundle.index.languages.map((l) => l.id)).toEqual(['tr', 'en', 'fr', 'de', 'es', 'it', 'pt']);
     expect(bundle.index.wordLicense).toContain('CC-BY-SA-4.0');
     expect(bundle.index.quotesLicense).toContain('Rafale');
-    expect(bundle.words).toHaveLength(8);
+    expect(bundle.words).toHaveLength(14);
     for (const w of bundle.words) {
       if (w.doc.set === 'common') expect(w.doc.words).toHaveLength(COMMON_SIZE);
       else expect(w.doc.words.length).toBeGreaterThanOrEqual(MIN_WORDS);
@@ -36,7 +36,7 @@ describe('practice data generator', () => {
     expect(enAll).not.toContain('doesn');
     expect(enAll).not.toContain('shit');
 
-    expect(bundle.quotes).toHaveLength(4);
+    expect(bundle.quotes).toHaveLength(7);
     for (const q of bundle.quotes) {
       expect(q.doc.quotes.length).toBeGreaterThanOrEqual(20);
       expect(new Set(q.doc.quotes.map((x) => x.id)).size).toBe(q.doc.quotes.length);
@@ -47,7 +47,7 @@ describe('practice data generator', () => {
     }
     expect(bundle.code.doc.snippets.length).toBeGreaterThanOrEqual(8);
     expect(bundle.code.doc.snippets.some((s) => s.text.includes('\n'))).toBe(true);
-    expect(bundle.stats.quotes).toBe(80);
+    expect(bundle.stats.quotes).toBe(140);
     expect(bundle.stats.code).toBe(12);
   });
 });

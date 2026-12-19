@@ -13,6 +13,11 @@ export const KNOWN_LAYOUT_LANGUAGES: Readonly<Record<string, string>> = Object.f
   'fr-CA': 'fr',
   'de-DE': 'de',
   'en-US': 'en',
+  'es-ES': 'es',
+  'it-IT': 'it',
+  'pt-PT': 'pt',
+  'en-DV': 'en',
+  'en-CO': 'en',
 });
 
 export const KNOWN_LAYOUT_IDS: readonly string[] = Object.keys(KNOWN_LAYOUT_LANGUAGES);

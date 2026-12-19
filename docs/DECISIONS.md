@@ -204,3 +204,23 @@ Windows desktop CI job installs the `rustfmt` and `clippy` components and runs
 `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings`, matching the
 local checks. The unused `desktop_info` and `config_dir` commands were removed from the Rust
 shell.
+
+**D28. Five more layouts and three practice languages (2026-12-19).** The catalogue gains
+Spanish (Spain, `es-ES`, KBDSP / KLID `0000040A`), Italian (`it-IT`, KBDIT / `00000410`),
+Portuguese (`pt-PT`, KBDPO / `00000816`), US Dvorak (`en-DV`, KBDDV / `00010409`) and
+US Colemak (`en-CO`, KBDCMK / `00060409`). All five were generated from the
+kbdlayout.info XML exports with the same rules as the first eight layouts: the 51 printable
+keys in scan-code order, Enter and Tab as `\n` / `\t`, the four layers from the `With`
+attributes, dead-key tables merged by accent, and the 13-code fingerprint. Running the
+converter on the eight existing XML exports reproduces their entries exactly (keys, dead
+keys and fingerprints), which validates the new ones. `KBDCMK` is the Windows 11 Colemak
+driver and carries a rich AltGr / Shift+AltGr layer with 14 dead-key accents; `it-IT` has
+no dead keys. Layout ids stay `<language>-<variant>`; Dvorak and Colemak use the `en`
+language, so curriculum and Flow draw on the English word list.
+
+Flow, Survival, Zen and Arcade gain Spanish, Italian and Portuguese: word lists are the
+first 1000 words of FrequencyWords `content/2018/{es,it,pt}/{lang}_50k.txt` (CC-BY-SA-4.0,
+retrieved 2026-12-19, filtered by `parseWordList`, plus per-language filler and offensive
+exclusions in the datagen), and each language has 20 quotes written for this release whose
+characters all resolve on that language's layout. `settings.ts` guesses `es-ES`, `it-IT`
+and `pt-PT` from a matching system language.

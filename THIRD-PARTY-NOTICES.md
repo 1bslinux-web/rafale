@@ -50,7 +50,9 @@ SOFTWARE.
 ## Keyboard layout tables
 
 - **Source:** the Windows keyboard layout tables KBDSF, KBDSG, KBDTUQ, KBDTUF, KBDFR, KBDFC,
-  KBDGR and KBDUS, as published in XML form by kbdlayout.info (retrieved 2026-12-16).
+  KBDGR and KBDUS (retrieved 2026-12-16), and KBDSP, KBDIT, KBDPO, KBDDV and KBDCMK
+  (retrieved 2026-12-19), as published in XML form by kbdlayout.info. The KBDCMK table is
+  the Windows 11 Colemak keyboard layout.
 - **Usage:** key assignments (normal, Shift, AltGr, Shift+AltGr), dead key tables and
   fingerprint entries, converted to `data/keyboards/layouts.json`. These are factual layout
   data; no Microsoft code or documentation text is included.
@@ -58,7 +60,8 @@ SOFTWARE.
 ## Practice word lists (FrequencyWords)
 
 - **Source:** https://github.com/hermitdave/FrequencyWords —
-  `content/2018/{tr,en,fr,de}/{lang}_50k.txt` (retrieved 2026-12-16).
+  `content/2018/{tr,en,fr,de}/{lang}_50k.txt` (retrieved 2026-12-16) and `{es,it,pt}`
+  (retrieved 2026-12-19).
 - **License:** the word list content is **CC-BY-SA-4.0** (per the repository README; derived
   from OpenSubtitles2018). The derived lists in `data/practice/words/` and
   `data/practice/raw/words-*.txt` stay under CC-BY-SA-4.0: redistribution must keep this

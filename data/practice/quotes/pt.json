@@ -1,0 +1,106 @@
+{
+  "language": "pt",
+  "label": "Português",
+  "quotes": [
+    {
+      "id": "pt-01",
+      "text": "Mais vale tarde do que nunca.",
+      "source": "Provérbio"
+    },
+    {
+      "id": "pt-02",
+      "text": "Quem cedo madruga, Deus ajuda.",
+      "source": "Provérbio"
+    },
+    {
+      "id": "pt-03",
+      "text": "Água mole em pedra dura tanto bate até que fura.",
+      "source": "Provérbio"
+    },
+    {
+      "id": "pt-04",
+      "text": "De pequenino se torce o pepino.",
+      "source": "Provérbio"
+    },
+    {
+      "id": "pt-05",
+      "text": "Quem não arrisca, não petisca.",
+      "source": "Provérbio"
+    },
+    {
+      "id": "pt-06",
+      "text": "Grão a grão enche a galinha o papo.",
+      "source": "Provérbio"
+    },
+    {
+      "id": "pt-07",
+      "text": "A pressa é inimiga da perfeição.",
+      "source": "Provérbio"
+    },
+    {
+      "id": "pt-08",
+      "text": "Cada dia sabemos mais e entendemos menos.",
+      "source": "Albert Einstein"
+    },
+    {
+      "id": "pt-09",
+      "text": "O essencial é invisível aos olhos.",
+      "source": "Antoine de Saint-Exupéry"
+    },
+    {
+      "id": "pt-10",
+      "text": "A imaginação é mais importante do que o conhecimento.",
+      "source": "Albert Einstein"
+    },
+    {
+      "id": "pt-11",
+      "text": "Pequenos passos todos os dias levam a grandes resultados.",
+      "source": "Rafale"
+    },
+    {
+      "id": "pt-12",
+      "text": "A prática leva à perfeição.",
+      "source": "Provérbio"
+    },
+    {
+      "id": "pt-13",
+      "text": "Aprender é uma viagem sem fim.",
+      "source": "Rafale"
+    },
+    {
+      "id": "pt-14",
+      "text": "Onde há vontade há um caminho.",
+      "source": "Provérbio"
+    },
+    {
+      "id": "pt-15",
+      "text": "Perguntar é o primeiro passo para aprender.",
+      "source": "Rafale"
+    },
+    {
+      "id": "pt-16",
+      "text": "Não deixes para amanhã o que podes fazer hoje.",
+      "source": "Provérbio"
+    },
+    {
+      "id": "pt-17",
+      "text": "A paciência e as boas palavras abrem muitas portas.",
+      "source": "Rafale"
+    },
+    {
+      "id": "pt-18",
+      "text": "Quem lê muito, vê muito e sabe muito.",
+      "source": "Provérbio"
+    },
+    {
+      "id": "pt-19",
+      "text": "A curiosidade é a primeira professora.",
+      "source": "Rafale"
+    },
+    {
+      "id": "pt-20",
+      "text": "Falando se aprende e errando se cresce.",
+      "source": "Rafale"
+    }
+  ]
+}

@@ -26,7 +26,7 @@ describe('useKeyboardEngine', () => {
     expect(result.current.geometry.id).toBe('iso-laptop-windows');
     expect(result.current.comboFor('$')).toEqual([{ key: 'Digit4', modifiers: ['altGr'] }]);
     expect(result.current.comboFor(null)).toBeNull();
-    expect(result.current.languages.map((l) => l.code)).toEqual(['fr', 'de', 'tr', 'en']);
+    expect(result.current.languages.map((l) => l.code)).toEqual(['fr', 'de', 'tr', 'en', 'es', 'it', 'pt']);
   });
 
   it('falls back to a valid layout when the stored selection is unknown', () => {

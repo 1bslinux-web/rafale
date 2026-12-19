@@ -24,7 +24,26 @@ describe('settings', () => {
     expect(guessLayoutId('de-CH')).toBe('de-CH');
     expect(guessLayoutId('de-AT')).toBe('de-DE');
     expect(guessLayoutId('en-GB')).toBe('en-US');
+    expect(guessLayoutId('es-ES')).toBe('es-ES');
+    expect(guessLayoutId('es-MX')).toBe('es-ES');
+    expect(guessLayoutId('it-IT')).toBe('it-IT');
+    expect(guessLayoutId('pt-PT')).toBe('pt-PT');
+    expect(guessLayoutId('pt-BR')).toBe('pt-PT');
     expect(guessLayoutId(undefined)).toBe('en-US');
+  });
+
+  it('guesses the Spanish, Italian and Portuguese practice languages from the system language', () => {
+    mockSystemLanguage('it-IT');
+    const s = defaultSettings();
+    expect(s.keyboard.layoutId).toBe('it-IT');
+    expect(s.keyboard.language).toBe('it');
+    expect(s.modePrefs.practiceLanguage).toBe('it');
+    expect(s.modePrefs.zenLanguage).toBe('it');
+
+    mockSystemLanguage('es-AR');
+    const other = defaultSettings();
+    expect(other.keyboard.layoutId).toBe('es-ES');
+    expect(other.modePrefs.practiceLanguage).toBe('es');
   });
 
   it('starts in English and guesses the keyboard from the system language', () => {

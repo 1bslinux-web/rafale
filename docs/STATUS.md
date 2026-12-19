@@ -10,7 +10,10 @@ settings, history, saved texts and arcade bests live as JSON files in the app co
 the Windows layout (Win+Space) unless picked by hand (D22). The first-run card opens in
 English and asks for the interface language (D21). A strict CSP protects the release build
 (D23). Progress offers a "Practice weak keys" lesson, and a Ctrl+K command palette reaches
-every mode, every lesson and the main settings actions.
+every mode, every lesson and the main settings actions. The keyboard catalogue holds
+thirteen layouts — the original eight plus Spanish, Italian, Portuguese, US Dvorak and US
+Colemak (D28) — and the practice data covers seven languages: the original Turkish, English,
+French and German plus Spanish, Italian and Portuguese (D28).
 
 The repository `github.com/1bslinux-web/rafale` is **public**. The anonymous history (D25) was
 published on 2026-12-19: `main` was force-pushed over the old history, `v0.1.0` was moved to
@@ -30,12 +33,16 @@ Windows desktop job, and release notes are taken from the matching `CHANGELOG.md
 
 | Command | Result |
 | --- | --- |
-| `pnpm test` (2026-12-19) | passed — 43 test files, 340 tests (core 11 files / 118 tests, ui 31 / 219, datagen 1 / 3) |
+| `pnpm test` (2026-12-19) | passed — 43 test files, 342 tests (core 11 files / 118 tests, ui 31 / 221, datagen 1 / 3) |
 | `pnpm typecheck` (2026-12-19) | passed — all 4 workspace packages |
+| `pnpm build:ui` (2026-12-19) | passed — Vite built `apps/desktop/dist` |
+| `pnpm data:generate` (2026-12-19) | wrote 7 languages, 6883 words, 140 quotes, 12 code snippets; existing `tr`/`en`/`fr`/`de` outputs unchanged; new `1k` sets es 992, it 989, pt 992 words |
+| Layout conversion (2026-12-19) | the XML converter reproduces the 8 existing layouts' `keys`, `deadKeys` and `fingerprint` exactly and generated the 5 new ones: 51 keys each; es-ES 5 dead-key accents, it-IT 0, pt-PT 5, en-DV 0, en-CO 14 (KBDCMK has AltGr on 49 keys and Shift+AltGr on 36); all 13 KLIDs unique |
+| Quote typeability check (2026-12-19) | every character of the es/it/pt quotes (and tr/en/de) resolves with the matching layout; the pre-existing fr-FR quote `fr-15` has `œ`, which the fr-FR layout has no key for |
 | `cargo test --locked` in `apps/desktop/src-tauri` (2026-12-19) | passed — 6 tests |
 | `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo check --locked` in `apps/desktop/src-tauri` (2026-12-19) | passed |
 | Release notes scripts (2026-12-19) | `node scripts/release-notes.mjs --tag v0.2.1` prints the 3-line `### Changed` section; `--tag v0.2.0` prints its `### Added` section; an unknown tag exits 1; `update-manifest.mjs --notes-file …` writes the notes text into `latest.json`, the default stays `Rafale <tag>`, `--notes` plus `--notes-file` exits 1; `ci.yml` and `release.yml` parse with PyYAML |
-| Datagen reproducibility: `pnpm --filter @rafale/datagen exec tsx src/cli.ts --in data/practice/raw --out %TEMP%\…` (2026-12-19) | wrote 4 languages, 3910 words, 80 quotes, 12 code snippets; `diff -rq --exclude=raw` against `data/practice` is empty |
+| Datagen reproducibility: `pnpm --filter @rafale/datagen exec tsx src/cli.ts --in data/practice/raw --out %TEMP%\…` (2026-12-19) | wrote 7 languages, 6883 words, 140 quotes, 12 code snippets; `diff -rq --exclude=raw` against `data/practice` is empty |
 | Anonymous publication (2026-12-19) | `git push --force-with-lease` main `188067b → c7f99c6`; `v0.1.0` tag moved `be5f0fe → 889d9f9` (points to rewritten `4f29297`, identical tree to the old `c7424e2`); `feat/progress-and-new-modes` deleted remotely and locally; `gh api` shows a single author/committer email `1bslinux-web@users.noreply.github.com` on all 13 commits and on the tag tagger; release `v0.1.0` asset untouched (`Rafale_0.1.0_x64-setup.exe`, 2,277,462 bytes) |
 | Release `v0.2.0` — run `50510598979` | success (8m13s) — `Rafale_0.2.0_x64-setup.exe` (3,430,264 bytes), `Rafale_0.2.0_x64-setup.exe.sig` (436 bytes), `latest.json` (712 bytes); manifest `version: 0.2.0`, signature equals the `.sig` asset |
 | Release `v0.2.1` — run `50511796760` | success — `Rafale_0.2.1_x64-setup.exe` (3,426,750 bytes), `.sig`, `latest.json`; `latest.json` now `version: 0.2.1`, signature equals the `.sig` asset, latest release is `Rafale v0.2.1` |
@@ -49,9 +56,10 @@ Windows desktop job, and release notes are taken from the matching `CHANGELOG.md
   (SmartScreen warns).
 - **macOS/Linux builds and updates:** the plugin supports them; the release workflow builds
   Windows only.
-- **Local `pnpm build:ui` / `pnpm build`:** not re-run on 2026-12-19; CI (`build:ui`) and the two
-  Release runs (`pnpm build` + signing) exercised them. The previous local run (2026-12-17)
-  passed.
+- **Local `pnpm build` (installer):** not re-run on 2026-12-19; the two Release runs and CI
+  cover it. `pnpm build:ui` passed locally on 2026-12-19.
+- **Visual QA scenes for the new layouts / keyboard picker:** not captured with the browser
+  script; the catalogue, detection, labels and picker are covered by unit and component tests.
 - **Visual QA scenes for the Updates section:** not added; `UpdatePanel` has component tests
   plus storage `flushAppStorage` tests.
 - **A second "up to date" check on 0.2.1 in the UI:** not captured; the foreground click did
@@ -92,6 +100,8 @@ Windows desktop job, and release notes are taken from the matching `CHANGELOG.md
   configured.
 - **`v0.1.0` cannot update itself.** It shipped before the updater; one manual reinstall of
   `v0.2.0` or later is needed. `v0.2.0` is the first release with working in-app updates.
+- **A pre-existing quote is not typeable on its layout.** `fr-15` (Pascal) contains `œ`,
+  which `fr-FR` has no key for; Flow shows the quote as it is.
 - **Native keyboard following is Windows only.**
 - **Crash before flush.** Writes flush on close and before an update installs; a hard crash
   can still lose the last queued write.
@@ -101,9 +111,9 @@ Windows desktop job, and release notes are taken from the matching `CHANGELOG.md
 
 ## First next step
 
-1. Next feature work (Stage 4): new layouts (Spanish, Italian, Portuguese, Dvorak, Colemak)
-   with practice data and licence entries (the P2 test reorganisation, the unused diagnostic
-   commands and the CI lint are done).
-2. Cut each release with the documented bump → commit → annotated tag → push flow
-   (`CONTRIBUTING.md`, "Releasing").
-3. Consider Windows code signing when a certificate becomes available.
+1. Stage 4's first wave is done (five layouts and three practice languages, D28). Next
+   feature work: more layouts (Nordic, Cyrillic, AZERTY variants) and interface languages, or
+   Windows code signing when a certificate becomes available.
+2. Cut the next release (0.3.0, since layouts and languages were added) with the documented
+   bump → CHANGELOG section → commit → annotated tag → push flow (`CONTRIBUTING.md`,
+   "Releasing"); its release notes come from the `CHANGELOG.md` section.

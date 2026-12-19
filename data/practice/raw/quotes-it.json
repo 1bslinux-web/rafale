@@ -1,0 +1,26 @@
+{
+  "language": "it",
+  "label": "Italiano",
+  "quotes": [
+    { "id": "it-01", "text": "Chi va piano va sano e va lontano.", "source": "Proverbio" },
+    { "id": "it-02", "text": "Chi non risica non rosica.", "source": "Proverbio" },
+    { "id": "it-03", "text": "Meglio tardi che mai.", "source": "Proverbio" },
+    { "id": "it-04", "text": "A chi si alza presto, Dio gli dà la manna.", "source": "Proverbio" },
+    { "id": "it-05", "text": "L'appetito vien mangiando.", "source": "Proverbio" },
+    { "id": "it-06", "text": "Non tutto ciò che luccica è oro.", "source": "Proverbio" },
+    { "id": "it-07", "text": "L'unione fa la forza.", "source": "Proverbio" },
+    { "id": "it-08", "text": "Impara l'arte e mettila da parte.", "source": "Proverbio" },
+    { "id": "it-09", "text": "La pratica rende perfetti.", "source": "Rafale" },
+    { "id": "it-10", "text": "Piccoli passi ogni giorno portano lontano.", "source": "Rafale" },
+    { "id": "it-11", "text": "La curiosità è la prima maestra.", "source": "Rafale" },
+    { "id": "it-12", "text": "Fare e rifare: così si impara.", "source": "Rafale" },
+    { "id": "it-13", "text": "La costanza è più forte della fretta.", "source": "Rafale" },
+    { "id": "it-14", "text": "Ogni esperto è stato un principiante.", "source": "Proverbio" },
+    { "id": "it-15", "text": "Le parole convincono, gli esempi trascinano.", "source": "Proverbio" },
+    { "id": "it-16", "text": "Chi legge molto cammina con la mente.", "source": "Rafale" },
+    { "id": "it-17", "text": "Una buona abitudine è un tesoro.", "source": "Rafale" },
+    { "id": "it-18", "text": "Non rimandare a domani ciò che puoi fare oggi.", "source": "Proverbio" },
+    { "id": "it-19", "text": "La semplicità è la massima raffinatezza.", "source": "Rafale" },
+    { "id": "it-20", "text": "Sbagliando si impara, e si impara con gioia.", "source": "Rafale" }
+  ]
+}

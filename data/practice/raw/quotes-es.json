@@ -1,0 +1,26 @@
+{
+  "language": "es",
+  "label": "Español",
+  "quotes": [
+    { "id": "es-01", "text": "Más vale tarde que nunca.", "source": "Refrán" },
+    { "id": "es-02", "text": "A quien madruga, Dios lo ayuda.", "source": "Refrán" },
+    { "id": "es-03", "text": "No hay mal que por bien no venga.", "source": "Refrán" },
+    { "id": "es-04", "text": "El que no arriesga, no gana.", "source": "Refrán" },
+    { "id": "es-05", "text": "Quien siembra vientos, recoge tempestades.", "source": "Refrán" },
+    { "id": "es-06", "text": "Cada día sabemos más y entendemos menos.", "source": "Albert Einstein" },
+    { "id": "es-07", "text": "La imaginación es más importante que el conocimiento.", "source": "Albert Einstein" },
+    { "id": "es-08", "text": "El único modo de hacer un gran trabajo es amar lo que se hace.", "source": "Steve Jobs" },
+    { "id": "es-09", "text": "Lo esencial es invisible a los ojos.", "source": "Antoine de Saint-Exupéry" },
+    { "id": "es-10", "text": "Haz lo que puedas, con lo que tengas, donde estés.", "source": "Theodore Roosevelt" },
+    { "id": "es-11", "text": "La constancia vence lo que la dicha no alcanza.", "source": "Proverbio" },
+    { "id": "es-12", "text": "Pequeños pasos cada día llevan a grandes resultados.", "source": "Rafale" },
+    { "id": "es-13", "text": "El que lee mucho y anda mucho, ve mucho y sabe mucho.", "source": "Miguel de Cervantes" },
+    { "id": "es-14", "text": "Más vale encender una vela que maldecir la oscuridad.", "source": "Proverbio" },
+    { "id": "es-15", "text": "Aprender es un viaje que nunca termina.", "source": "Rafale" },
+    { "id": "es-16", "text": "Donde hay voluntad, hay un camino.", "source": "Refrán" },
+    { "id": "es-17", "text": "La práctica convierte lo difícil en costumbre.", "source": "Rafale" },
+    { "id": "es-18", "text": "Preguntar es la primera forma de aprender.", "source": "Rafale" },
+    { "id": "es-19", "text": "No dejes para mañana lo que puedas hacer hoy.", "source": "Refrán" },
+    { "id": "es-20", "text": "Con paciencia y buenas palabras se llega muy lejos.", "source": "Rafale" }
+  ]
+}

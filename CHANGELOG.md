@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Five more keyboard layouts: Spanish (Spain), Italian, Portuguese, US Dvorak and US Colemak,
+  with their layers, dead keys, fingerprint detection and Windows layout ids.
+- Spanish, Italian and Portuguese in Flow, Survival, Zen and Arcade: word lists (about 1000
+  words each) and 20 quotes per language.
+
 ### Changed
 
 - Release notes on the GitHub release and in the update prompt now come from the matching

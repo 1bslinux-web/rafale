@@ -12,7 +12,7 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
 
 ## Later
 
-- More layouts (Spanish, Italian, Portuguese, Dvorak, Colemak) and their practice words.
+- More layouts (Nordic, Cyrillic, AZERTY variants) and their practice words.
 - More interface languages.
 - Metronome and optional background music.
 - macOS and Linux builds (README: Windows is the primary, only tested platform; native
@@ -25,6 +25,12 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
 
 ## Done
 
+- **Five more layouts and three practice languages (2026-12-19).** Spanish (`es-ES`), Italian
+  (`it-IT`), Portuguese (`pt-PT`), US Dvorak (`en-DV`) and US Colemak (`en-CO`)
+  added to `data/keyboards/layouts.json` from the kbdlayout.info XML tables (KLIDs
+  `0000040A`, `00000410`, `00000816`, `00010409`, `00060409`); Flow, Survival, Zen and
+  Arcade gained Spanish, Italian and Portuguese word lists and 20 quotes each (DECISIONS
+  D28, STATUS.md).
 - **CI lint, tidy core tests and release notes from the changelog (2026-12-19).** CI runs
   `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings`; the
   SurvivalEngine tests moved to `packages/core/test/survival/engine.test.ts` and the text

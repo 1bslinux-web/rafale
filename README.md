@@ -30,7 +30,7 @@
   <tr>
     <td width="50%" valign="top">
       <img src="docs/images/flow.webp" alt="Flow mode: a typing test in progress">
-      <p><b>Flow</b><br>Typing tests by time, words, quotes or code, in English, French, German and Turkish.</p>
+      <p><b>Flow</b><br>Typing tests by time, words, quotes or code, in English, French, German, Turkish, Spanish, Italian and Portuguese.</p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/survival.webp" alt="Survival mode at full speed: streaks, bloom and a fisheye lens">
@@ -63,7 +63,7 @@
 
 ## Layouts and languages
 
-- **Keyboard layouts:** English (US), French (France, Canada, Switzerland), German (Germany, Switzerland), Turkish Q and F
+- **Keyboard layouts:** English (US, Dvorak, Colemak), French (France, Canada, Switzerland), German (Germany, Switzerland), Turkish Q and F, Spanish, Italian and Portuguese
 - **Keyboard shapes:** ISO or ANSI, laptop, tenkeyless or full-size, with Windows or Mac key caps
 - **Interface:** English, French, Turkish
 

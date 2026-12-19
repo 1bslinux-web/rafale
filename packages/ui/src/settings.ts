@@ -19,7 +19,7 @@ export type ArcadeDifficultyPref = 'easy' | 'normal' | 'hard';
 export type ArcadeGameModePref = 'campaign' | 'endless';
 export const ARCADE_DIFFICULTY_IDS: readonly ArcadeDifficultyPref[] = ['easy', 'normal', 'hard'];
 export const ARCADE_GAME_MODE_IDS: readonly ArcadeGameModePref[] = ['campaign', 'endless'];
-export const PRACTICE_LANGUAGE_IDS = ['tr', 'en', 'fr', 'de'] as const;
+export const PRACTICE_LANGUAGE_IDS = ['tr', 'en', 'fr', 'de', 'es', 'it', 'pt'] as const;
 export type PracticeLanguageId = (typeof PRACTICE_LANGUAGE_IDS)[number];
 export const SPEED_UNITS: readonly SpeedUnit[] = ['wpm', 'cpm'];
 export const ERROR_MODES: readonly ErrorMode[] = ['stop', 'advance'];
@@ -93,6 +93,9 @@ export function guessLayoutId(languageTag: string | undefined): string {
   if (tag.startsWith('fr')) return 'fr-FR';
   if (tag === 'de-ch') return 'de-CH';
   if (tag.startsWith('de')) return 'de-DE';
+  if (tag.startsWith('es')) return 'es-ES';
+  if (tag.startsWith('it')) return 'it-IT';
+  if (tag.startsWith('pt')) return 'pt-PT';
   return 'en-US';
 }
 

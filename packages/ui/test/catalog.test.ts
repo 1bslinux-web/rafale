@@ -10,7 +10,7 @@ const rawDoc = JSON.parse(readFileSync(docPath, 'utf8')) as unknown;
 describe('keyboard layout catalog', () => {
   const layouts = parseKeyboardLayouts(rawDoc);
 
-  it('contains the eight initial layouts with unique ids', () => {
+  it('contains the thirteen layouts with unique ids', () => {
     expect(layouts.map((l) => l.id)).toEqual([
       'fr-CH',
       'de-CH',
@@ -20,8 +20,13 @@ describe('keyboard layout catalog', () => {
       'fr-CA',
       'de-DE',
       'en-US',
+      'es-ES',
+      'it-IT',
+      'pt-PT',
+      'en-DV',
+      'en-CO',
     ]);
-    expect(new Set(layouts.map((l) => l.id)).size).toBe(8);
+    expect(new Set(layouts.map((l) => l.id)).size).toBe(13);
   });
 
   it('gives every layout a normal layer on every key and a usable fingerprint', () => {
@@ -68,6 +73,39 @@ describe('keyboard layout catalog', () => {
     ]);
   });
 
+  it('resolves representative symbols on the Spanish, Italian, Portuguese and alternative layouts', () => {
+    const esEs = findLayout(layouts, 'es-ES');
+    const itIt = findLayout(layouts, 'it-IT');
+    const ptPt = findLayout(layouts, 'pt-PT');
+    const dvorak = findLayout(layouts, 'en-DV');
+    const colemak = findLayout(layouts, 'en-CO');
+    expect(esEs && resolveCharacter(esEs, 'ñ')).toEqual([{ key: 'Semicolon', modifiers: [] }]);
+    expect(esEs && resolveCharacter(esEs, '@')).toEqual([{ key: 'Digit2', modifiers: ['altGr'] }]);
+    expect(esEs && resolveCharacter(esEs, 'á')).toEqual([
+      { key: 'Quote', modifiers: [], dead: '´' },
+      { key: 'KeyA', modifiers: [] },
+    ]);
+    expect(esEs && resolveCharacter(esEs, 'Á')).toEqual([
+      { key: 'Quote', modifiers: [], dead: '´' },
+      { key: 'KeyA', modifiers: ['shift'] },
+    ]);
+    expect(itIt && resolveCharacter(itIt, 'à')).toEqual([{ key: 'Quote', modifiers: [] }]);
+    expect(itIt && resolveCharacter(itIt, 'ç')).toEqual([{ key: 'Semicolon', modifiers: ['shift'] }]);
+    expect(itIt && resolveCharacter(itIt, '@')).toEqual([{ key: 'Semicolon', modifiers: ['altGr'] }]);
+    expect(ptPt && resolveCharacter(ptPt, 'ç')).toEqual([{ key: 'Semicolon', modifiers: [] }]);
+    expect(ptPt && resolveCharacter(ptPt, 'ã')).toEqual([
+      { key: 'Backslash', modifiers: [], dead: '~' },
+      { key: 'KeyA', modifiers: [] },
+    ]);
+    expect(ptPt && resolveCharacter(ptPt, '«')).toEqual([{ key: 'Equal', modifiers: [] }]);
+    expect(dvorak && resolveCharacter(dvorak, 'q')).toEqual([{ key: 'KeyX', modifiers: [] }]);
+    expect(dvorak && resolveCharacter(dvorak, 's')).toEqual([{ key: 'Semicolon', modifiers: [] }]);
+    expect(dvorak && resolveCharacter(dvorak, '@')).toEqual([{ key: 'Digit2', modifiers: ['shift'] }]);
+    expect(colemak && resolveCharacter(colemak, 'f')).toEqual([{ key: 'KeyE', modifiers: [] }]);
+    expect(colemak && resolveCharacter(colemak, ';')).toEqual([{ key: 'KeyP', modifiers: [] }]);
+    expect(colemak && resolveCharacter(colemak, 'ñ')).toEqual([{ key: 'KeyJ', modifiers: ['altGr'] }]);
+  });
+
   it('keeps dead-key tables consistent with their accent keys', () => {
     for (const layout of layouts) {
       for (const deadChar of Object.keys(layout.deadKeys)) {
@@ -81,9 +119,13 @@ describe('keyboard layout catalog', () => {
 
   it('groups layouts by language for the picker', () => {
     const languages = languageOptions(layouts);
-    expect(languages.map((l) => l.code)).toEqual(['fr', 'de', 'tr', 'en']);
+    expect(languages.map((l) => l.code)).toEqual(['fr', 'de', 'tr', 'en', 'es', 'it', 'pt']);
     expect(layoutsForLanguage(layouts, 'tr').map((l) => l.id)).toEqual(['tr-Q', 'tr-F']);
     expect(layoutsForLanguage(layouts, 'fr').map((l) => l.id)).toEqual(['fr-CH', 'fr-FR', 'fr-CA']);
+    expect(layoutsForLanguage(layouts, 'en').map((l) => l.id)).toEqual(['en-US', 'en-DV', 'en-CO']);
+    expect(layoutsForLanguage(layouts, 'es').map((l) => l.id)).toEqual(['es-ES']);
+    expect(layoutsForLanguage(layouts, 'it').map((l) => l.id)).toEqual(['it-IT']);
+    expect(layoutsForLanguage(layouts, 'pt').map((l) => l.id)).toEqual(['pt-PT']);
   });
 
   it('rejects malformed documents and unknown layout lookups safely', () => {

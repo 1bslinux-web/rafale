@@ -10,6 +10,9 @@ export const PRACTICE_LANGUAGES = [
   { id: 'en', label: 'English' },
   { id: 'fr', label: 'Français' },
   { id: 'de', label: 'Deutsch' },
+  { id: 'es', label: 'Español' },
+  { id: 'it', label: 'Italiano' },
+  { id: 'pt', label: 'Português' },
 ] as const;
 
 export type PracticeLanguageId = (typeof PRACTICE_LANGUAGES)[number]['id'];
@@ -57,6 +60,9 @@ const FRAGMENTS_AND_FILLERS: Readonly<Record<string, readonly string[]>> = {
     'in', 'ın', 'un', 'ün', 'nin', 'nın', 'nun', 'nün', 'dan', 'den', 'ta', 'te', 'lan', 'oh', 'hey',
     'ah', 'eh', 'ha',
   ],
+  es: ['eh', 'oh', 'ah', 'mm', 'ok', 'okay', 'uy'],
+  it: ['eh', 'oh', 'ah', 'mm', 'ok', 'okay', 'boh', 'mah'],
+  pt: ['eh', 'oh', 'ah', 'mm', 'ok', 'okay', 'tá', 'pra'],
 };
 
 const OFFENSIVE: Readonly<Record<string, readonly string[]>> = {
@@ -64,6 +70,9 @@ const OFFENSIVE: Readonly<Record<string, readonly string[]>> = {
   fr: ['bordel', 'con', 'cul', 'foutre', 'merde', 'putain'],
   de: ['arsch', 'arschloch', 'scheiße', 'sex', 'verdammt', 'verdammte'],
   tr: ['kahretsin', 'lanet', 'seks', 'siktir'],
+  es: ['mierda', 'joder', 'puta', 'puto', 'coño', 'sexo', 'culo', 'polla'],
+  it: ['merda', 'cazzo', 'puttana', 'troia', 'culo', 'sesso', 'stronzo'],
+  pt: ['merda', 'caralho', 'porra', 'puta', 'puto', 'foder', 'sexo', 'buceta'],
 };
 
 export const EXCLUDED_WORDS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(

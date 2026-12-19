@@ -36,6 +36,33 @@
         "extended": "words/de/1k.json"
       },
       "quotes": "quotes/de.json"
+    },
+    {
+      "id": "es",
+      "label": "Español",
+      "words": {
+        "common": "words/es/200.json",
+        "extended": "words/es/1k.json"
+      },
+      "quotes": "quotes/es.json"
+    },
+    {
+      "id": "it",
+      "label": "Italiano",
+      "words": {
+        "common": "words/it/200.json",
+        "extended": "words/it/1k.json"
+      },
+      "quotes": "quotes/it.json"
+    },
+    {
+      "id": "pt",
+      "label": "Português",
+      "words": {
+        "common": "words/pt/200.json",
+        "extended": "words/pt/1k.json"
+      },
+      "quotes": "quotes/pt.json"
     }
   ],
   "code": "code/snippets.json",
