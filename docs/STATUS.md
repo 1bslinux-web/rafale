@@ -22,12 +22,13 @@ remote's redesigned README and screenshots were re-committed on top of the anony
 so the landing page is the newer one. Every commit and tag on the remote is authored and
 tagged as `1bslinux-web@users.noreply.github.com`; `main` is the only branch.
 
-Signed releases **v0.2.0** and **v0.2.1** were published on 2026-12-19 by the Release
-workflow: the NSIS installer, its `.exe.sig` signature and `latest.json`. The in-app update
-from 0.2.0 to 0.2.1 was verified end to end in the installed app on this PC (D26). CI also
+Signed releases **v0.2.0**, **v0.2.1** and **v0.3.0** were published on 2026-12-19 by the
+Release workflow: the NSIS installer, its `.exe.sig` signature and `latest.json`. The
+in-app update from 0.2.0 to 0.2.1 and from 0.2.1 to 0.3.0 was verified end to end in the
+installed app on this PC (D26); for 0.3.0 the release notes travelled from the
+`CHANGELOG.md` section into both the GitHub release and the update manifest (D27). CI also
 runs `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings` on the
-Windows desktop job, and release notes are taken from the matching `CHANGELOG.md` section
-(D27). Manifests are at **0.3.0**.
+Windows desktop job. Manifests are at **0.3.0**.
 
 ## Verified commands
 
@@ -46,6 +47,10 @@ Windows desktop job, and release notes are taken from the matching `CHANGELOG.md
 | Anonymous publication (2026-12-19) | `git push --force-with-lease` main `188067b → c7f99c6`; `v0.1.0` tag moved `be5f0fe → 889d9f9` (points to rewritten `4f29297`, identical tree to the old `c7424e2`); `feat/progress-and-new-modes` deleted remotely and locally; `gh api` shows a single author/committer email `1bslinux-web@users.noreply.github.com` on all 13 commits and on the tag tagger; release `v0.1.0` asset untouched (`Rafale_0.1.0_x64-setup.exe`, 2,277,462 bytes) |
 | Release `v0.2.0` — run `50510598979` | success (8m13s) — `Rafale_0.2.0_x64-setup.exe` (3,430,264 bytes), `Rafale_0.2.0_x64-setup.exe.sig` (436 bytes), `latest.json` (712 bytes); manifest `version: 0.2.0`, signature equals the `.sig` asset |
 | Release `v0.2.1` — run `50511796760` | success — `Rafale_0.2.1_x64-setup.exe` (3,426,750 bytes), `.sig`, `latest.json`; `latest.json` now `version: 0.2.1`, signature equals the `.sig` asset, latest release is `Rafale v0.2.1` |
+| Release `v0.3.0` — run `50519731116` | success — `Rafale_0.3.0_x64-setup.exe` (3,438,518 bytes, MZ header, sha256 `87ca7e95…58f77ac`), `.sig` (436 bytes), `latest.json` (1,298 bytes); manifest `version: 0.3.0`, signature equals the `.sig` asset, notes equal the `CHANGELOG.md` `[0.3.0]` section and are the GitHub release body; latest release is `Rafale v0.3.0` |
+| CI on `main` for Stage 4 and the 0.3.0 bump — runs `50519471265`, `50519726527` | success |
+| End-to-end in-app update 0.2.1 → 0.3.0 (2026-12-19) | Settings → Updates in 0.2.1 showed "Güncelleme var: v0.3.0"; "İndir ve kur" ran the passive installer and the app restarted as 0.3.0 (registry `DisplayVersion` 0.3.0, `rafale.exe` ProductVersion 0.3.0); `settings.json` and `history.json` SHA-256 hashes are identical before, after the restart and after closing the app (`a3d56ca…`, `e51ac9e…`) |
+| Installed 0.3.0 keyboard picker check (2026-12-19) | the picker listed seven languages (Español, Italiano, Português included); the English group showed English (US), English (US Dvorak) and English (US Colemak); choosing Colemak showed the "English (US Colemak)" preview; the test selection was reverted and `settings.json` restored to its pre-check SHA-256 (`a3d56ca…`) |
 | CI on rewritten `main` — runs `50510515199`, `50511793617` | success — web (tests, typecheck, build:ui) and Windows desktop (cargo check/test) jobs |
 | Manual install of v0.2.0 over v0.1.0 (`Rafale_0.2.0_x64-setup.exe /S`) | exit 0; uninstall registry `DisplayVersion` 0.2.0; `rafale.exe` ProductVersion 0.2.0 |
 | End-to-end in-app update (2026-12-19) | Settings → Updates in 0.2.0 showed "Uygulama güncel" while `latest.json` was 0.2.0; after `v0.2.1` was published it showed "Güncelleme var: v0.2.1"; "İndir ve kur" downloaded, the passive NSIS installer ran and the app restarted as 0.2.1 (registry `DisplayVersion` 0.2.1, `rafale.exe` ProductVersion 0.2.1, Settings shows "Sürüm 0.2.1"). `settings.json` and `history.json` SHA-256 hashes are identical before install, after the restart and after closing the app (16 sessions, 3 bests, 2 ghosts kept) |
@@ -56,10 +61,12 @@ Windows desktop job, and release notes are taken from the matching `CHANGELOG.md
   (SmartScreen warns).
 - **macOS/Linux builds and updates:** the plugin supports them; the release workflow builds
   Windows only.
-- **Local `pnpm build` (installer):** not re-run on 2026-12-19; the two Release runs and CI
-  cover it. `pnpm build:ui` passed locally on 2026-12-19.
+- **Local `pnpm build` (installer):** not re-run on 2026-12-19; the three Release runs
+  (v0.2.0, v0.2.1, v0.3.0) and CI cover it. `pnpm build:ui` passed locally on 2026-12-19.
 - **Visual QA scenes for the new layouts / keyboard picker:** not captured with the browser
-  script; the catalogue, detection, labels and picker are covered by unit and component tests.
+  script; instead the installed 0.3.0 picker was inspected by screenshot (seven languages,
+  three English layouts, Colemak preview) and the catalogue, detection, labels and picker
+  are covered by unit and component tests.
 - **Visual QA scenes for the Updates section:** not added; `UpdatePanel` has component tests
   plus storage `flushAppStorage` tests.
 - **A second "up to date" check on 0.2.1 in the UI:** not captured; the foreground click did
@@ -69,8 +76,8 @@ Windows desktop job, and release notes are taken from the matching `CHANGELOG.md
 
 - Windows 11 (git-bash), Node v26.15.0, pnpm 10.34.7, rustc/cargo 1.100.0.
 - Repository `github.com/1bslinux-web/rafale`: public, one branch `main`, tags `v0.1.0`,
-  `v0.2.0`, `v0.2.1`; releases `v0.1.0` (pre-updater, one manual reinstall needed),
-  `v0.2.0` and `v0.2.1` (signed, with `latest.json`). Version **0.3.0** in every manifest
+  `v0.2.0`, `v0.2.1`, `v0.3.0`; releases `v0.1.0` (pre-updater, one manual reinstall needed),
+  `v0.2.0`, `v0.2.1` and `v0.3.0` (signed, with `latest.json`). Version **0.3.0** in every manifest
   (`package.json` files, `Cargo.toml`/`Cargo.lock`, `tauri.conf.json`).
 - Updater key material (keep private, back it up): `~/.tauri/rafale-updater.key`,
   `rafale-updater.key.pub`, `rafale-updater.password.txt`. The public key in
@@ -84,9 +91,10 @@ Windows desktop job, and release notes are taken from the matching `CHANGELOG.md
   (`!'C:/Program Files/GitHub CLI/gh.exe' auth git-credential`, with the reset entry) instead
   of the bundled git's `helper-selector`, which hangs. `gh` (winget, 2.108.0) is logged in as
   `1bslinux-web` through the keyring.
-- E2E artefacts (outside the repo): v0.2.0 installer, pre-update config copy and hashes in
-  `%TEMP%\rafale-e2e\`; the app is installed at `%LOCALAPPDATA%\Rafale` (0.2.1) and was left
-  closed; the real config in `%APPDATA%\app.rafale.desktop` was not modified.
+- E2E artefacts (outside the repo): installers, pre-update config copy and hashes in
+  `%TEMP%\rafale-e2e\`; the app is installed at `%LOCALAPPDATA%\Rafale` (0.3.0) and was left
+  closed; the config in `%APPDATA%\app.rafale.desktop` is byte-identical to its pre-test
+  state (`settings.json` `a3d56ca…`, `history.json` `e51ac9e…`).
 
 ## Known risks
 
@@ -111,9 +119,9 @@ Windows desktop job, and release notes are taken from the matching `CHANGELOG.md
 
 ## First next step
 
-1. Stage 4's first wave is done (five layouts and three practice languages, D28). Next
-   feature work: more layouts (Nordic, Cyrillic, AZERTY variants) and interface languages, or
-   Windows code signing when a certificate becomes available.
-2. Cut the next release (0.3.0, since layouts and languages were added) with the documented
-   bump → CHANGELOG section → commit → annotated tag → push flow (`CONTRIBUTING.md`,
-   "Releasing"); its release notes come from the `CHANGELOG.md` section.
+1. Stage 4's first wave is shipped in v0.3.0 (five layouts and three practice languages,
+   D28). Next feature work: more layouts (Nordic, Cyrillic, AZERTY variants) and interface
+   languages, or Windows code signing when a certificate becomes available.
+2. Cut the next release (0.4.0 for new features) with the documented bump → CHANGELOG
+   section → commit → annotated tag → push flow (`CONTRIBUTING.md`, "Releasing"); its
+   release notes come from the `CHANGELOG.md` section.
