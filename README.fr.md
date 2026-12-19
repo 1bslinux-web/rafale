@@ -72,6 +72,9 @@
 L’installateur se trouve dans la [dernière version](https://github.com/1bslinux-web/rafale/releases/latest).
 Windows est la plateforme principale ; des versions macOS et Linux sont possibles avec Tauri mais
 n’ont pas encore été testées.
+L’installateur n’est pas encore signé (code signing Windows) : SmartScreen peut afficher un
+avertissement au premier lancement manuel — cliquez sur **Plus d’informations → Exécuter quand
+même**. Les mises à jour lancées depuis l’application n’affichent pas cet avertissement.
 
 <details>
 <summary><b>Compiler depuis les sources</b></summary>

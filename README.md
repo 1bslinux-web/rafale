@@ -71,6 +71,8 @@
 
 Get the installer from the [latest release](https://github.com/1bslinux-web/rafale/releases/latest).
 Windows is the primary platform; macOS and Linux builds are possible with Tauri but not tested yet.
+The installer is not code-signed yet, so Windows SmartScreen may warn on the first manual run:
+click **More info → Run anyway**. In-app updates, once Rafale is installed, do not show this prompt.
 
 <details>
 <summary><b>Build from source</b></summary>
