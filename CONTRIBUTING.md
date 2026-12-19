@@ -33,6 +33,25 @@ cd apps/desktop/src-tauri && cargo check
 Add or update tests when you change behaviour. Engines in `packages/core` are pure
 TypeScript with an injectable clock, so they can be tested without a browser.
 
+## Releasing
+
+Releases are cut from annotated tags; the Release workflow runs the tests, builds the Windows
+NSIS installer, signs it for the updater and publishes the installer, its `.exe.sig` and
+`latest.json` to the GitHub release. Installed apps then find the new version in
+Settings → Updates.
+
+1. Bump the version in the eight manifests: `package.json` (root), `apps/desktop/package.json`,
+   `packages/core/package.json`, `packages/ui/package.json`, `packages/datagen/package.json`,
+   `apps/desktop/src-tauri/Cargo.toml`, the `rafale` entry in
+   `apps/desktop/src-tauri/Cargo.lock`, and `apps/desktop/src-tauri/tauri.conf.json`.
+2. Commit (`chore: bump version to X.Y.Z`), create an annotated tag
+   (`git tag -a vX.Y.Z -m "Rafale X.Y.Z"`) and push `main` and the tag.
+3. Watch the Release workflow until it succeeds and confirm the release carries the `.exe`,
+   `.exe.sig` and `latest.json`.
+
+Never move or force-push a release tag: the workflow runs on every `v*` tag push and a move
+triggers a rebuild of that tag.
+
 ## Guidelines
 
 - Code, comments, commit messages and technical docs are written in English.

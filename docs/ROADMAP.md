@@ -6,13 +6,9 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
 ## Now — P1 gaps
 
 - **Code signing.** `.github/workflows/release.yml` builds and publishes the NSIS installer
-  from a `v*` tag; release `v0.1.0` is published, but without a Windows certificate the
-  installer stays unsigned and SmartScreen warns. Add the certificate and Tauri's signing
-  configuration when one is available.
-- **Ship the updater.** The updater, signing key, `latest.json` manifest and Settings section
-  are in place (DECISIONS D24), but the repository is private and `v0.1.0` predates the
-  updater. Make the repository public, publish `v0.2.0`, then `v0.2.1`, and verify the in-app
-  update with data intact; `v0.1.0` users need one manual reinstall.
+  from a `v*` tag; releases `v0.2.0` and `v0.2.1` are signed for the updater, but without a
+  Windows certificate the installer stays unsigned and SmartScreen warns. Add the certificate
+  and Tauri's signing configuration when one is available.
 
 ## Later
 
@@ -24,19 +20,28 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
 
 ## Known drift and small gaps — P2
 
-- **Stale remote branch:** `origin/feat/progress-and-new-modes` is already contained in `main`;
-  delete it once the owner agrees (needs a push).
 - **Test placement:** the SurvivalEngine and `cleanText` tests live in
   `packages/core/test/history/survival-text.test.ts` instead of `test/survival/` and
   `test/text/`.
-- **Unused diagnostic commands:** `app_version`, `desktop_info` and `config_dir` are registered
-  in `apps/desktop/src-tauri/src/lib.rs` but no interface code invokes them (`read_store`,
-  `write_store` and `active_keyboard_layout` are in use).
+- **Unused diagnostic commands:** `desktop_info` and `config_dir` are registered in
+  `apps/desktop/src-tauri/src/lib.rs` but no interface code invokes them (`app_version`,
+  `read_store`, `write_store` and `active_keyboard_layout` are in use; the Updates panel
+  shows `app_version`).
 - **Desktop-only features in the browser build:** file storage, close flush and system
   keyboard following are Tauri-only; `pnpm dev:ui` keeps localStorage and the manual picker.
 
 ## Done
 
+- **Public repository and anonymous history (2026-12-19).** Force-pushed the rewritten
+  anonymous `main` over the remote, moved `v0.1.0` to the rewritten commit and deleted the
+  stale `feat/progress-and-new-modes` branch (remote and local); the remote's redesigned
+  README and screenshots were re-committed on top of the anonymous history. All remote
+  commits and tags use `1bslinux-web@users.noreply.github.com` (DECISIONS D25, D26).
+- **Signed releases and verified in-app update (2026-12-19).** `v0.2.0` and `v0.2.1` were
+  published by the Release workflow with signed NSIS installers and `latest.json`. On this PC
+  v0.2.0 was installed over v0.1.0, Settings → Updates offered v0.2.1, downloaded and
+  passive-installed it, and the app restarted as 0.2.1 with `settings.json` and `history.json`
+  byte-identical before and after (DECISIONS D26).
 - **Desktop documents in files (2026-12-17).** Settings, history, saved texts and arcade
   bests are JSON files in the app config folder, with one-time migration from localStorage
   (DECISIONS D20).

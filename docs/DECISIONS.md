@@ -173,3 +173,22 @@ document may contain a personal Windows user name or private path — docs use `
 `%APPDATA%` instead. The repository page is kept minimal: an SVG banner, four badges, one
 short paragraph, one screenshot, tight bullets, one download call to action, three build
 commands; the French README mirrors the same structure.
+
+**D26. Published the anonymous history and cut the first signed releases (2026-12-19).** The
+rewritten anonymized history (D25) was force-pushed to the public `main`. The remote held a
+newer README redesign (webp screenshots, download badges, social preview) that was not in the
+rewritten history; it was re-committed on top of the anonymous history as `c7f99c6` instead of
+being dropped or merged, so the landing page kept its newer look without bringing back the
+old author address. `v0.1.0` was moved to the rewritten commit `4f29297` (identical tree to
+the old `c7424e2`), the stale `feat/progress-and-new-modes` branch was deleted remotely and
+locally, and the `v0.1.0` Release run triggered by moving the tag was cancelled before it
+touched the release assets. The public repository keeps one branch (`main`) and tags
+`v0.1.0`, `v0.2.0`, `v0.2.1`.
+
+Releases are cut by bumping the version in the eight manifests (five `package.json` files,
+`Cargo.toml`, the `rafale` entry in `Cargo.lock`, `tauri.conf.json`), committing, creating an
+annotated `vX.Y.Z` tag and pushing `main` plus the tag; the Release workflow tests, builds,
+signs the NSIS installer and publishes the `.exe`, `.exe.sig` and `latest.json`. Moving or
+force-pushing a release tag re-triggers that workflow, so release tags are never moved again.
+The `v0.2.0 → v0.2.1` update was verified end to end in the installed app on Windows with
+settings and history unchanged (STATUS.md).

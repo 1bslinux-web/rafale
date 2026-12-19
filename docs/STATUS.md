@@ -1,89 +1,105 @@
-# Status — 2026-12-17
+# Status — 2026-12-19
 
 ## Summary
 
 Rafale is a Tauri 2 + React 19 desktop touch typing tutor in a pnpm monorepo (about 21k
-lines of TypeScript/TSX). Five modes (Training, Flow, Survival, Zen, Arcade) plus Progress and
-the copy desk work against pure TypeScript engines in `packages/core`. On the desktop,
+lines of TypeScript/TSX/CSS). Five modes (Training, Flow, Survival, Zen, Arcade) plus Progress
+and the copy desk work against pure TypeScript engines in `packages/core`. On the desktop,
 settings, history, saved texts and arcade bests live as JSON files in the app config folder
 (DECISIONS D20), writes are flushed before the window closes, and the keyboard layout follows
 the Windows layout (Win+Space) unless picked by hand (D22). The first-run card opens in
 English and asks for the interface language (D21). A strict CSP protects the release build
 (D23). Progress offers a "Practice weak keys" lesson, and a Ctrl+K command palette reaches
-every mode, every lesson and the main settings actions. The desktop now updates itself:
-Settings → Updates checks the release `latest.json`, downloads the signed NSIS installer and
-installs it (D24), and the release workflow signs the installer, writes `latest.json` and
-uploads `.exe.sig` alongside it. Manifests are at **0.2.0**; `v0.1.0` is the only GitHub
-release so far, the repository is still private and `v0.2.0` is not tagged yet.
+every mode, every lesson and the main settings actions.
+
+The repository `github.com/1bslinux-web/rafale` is **public**. The anonymous history (D25) was
+published on 2026-12-19: `main` was force-pushed over the old history, `v0.1.0` was moved to
+the rewritten commit and the stale `feat/progress-and-new-modes` branch was deleted. The
+remote's redesigned README and screenshots were re-committed on top of the anonymous history,
+so the landing page is the newer one. Every commit and tag on the remote is authored and
+tagged as `1bslinux-web@users.noreply.github.com`; `main` is the only branch.
+
+Signed releases **v0.2.0** and **v0.2.1** were published on 2026-12-19 by the Release
+workflow: the NSIS installer, its `.exe.sig` signature and `latest.json`. The in-app update
+from 0.2.0 to 0.2.1 was verified end to end in the installed app on this PC (D26). Manifests
+are at **0.2.1**.
 
 ## Verified commands
 
 | Command | Result |
 | --- | --- |
-| `pnpm test` | passed — 42 test files, 340 tests (core 10 files / 118 tests, ui 31 / 219, datagen 1 / 3) |
-| `pnpm typecheck` | passed — all 4 workspace packages |
-| `pnpm build:ui` | passed — Vite built `apps/desktop/dist` |
-| `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo check --locked`, `cargo test --locked` in `apps/desktop/src-tauri` | passed — 6 tests; `tauri-plugin-updater` 2.14.1 and `tauri-plugin-process` 2.4.0 compile; capabilities `updater:default` and `process:default` validate |
-| Local signed release build (`pnpm build` with `TAURI_SIGNING_PRIVATE_KEY` / `…_PASSWORD` from `~/.tauri`) | passed — `Rafale_0.2.0_x64-setup.exe` (3.27 MiB) **and** `Rafale_0.2.0_x64-setup.exe.sig` (436 bytes, minisign signature) in `bundle/nsis` |
-| `node scripts/update-manifest.mjs --tag v0.2.0 --exe … --repo 1bslinux-web/rafale --out …` | wrote `version: 0.2.0`, `platforms.windows-x86_64.{signature,url}`; a non-version tag fails |
-| Workflow YAML (`ci.yml`, `release.yml`) | both parse with PyYAML; steps and action majors (`checkout@v7`, `setup-node@v7`, `upload-artifact@v7`, `pnpm/action-setup@v6`) updated off Node 20 |
-| GitHub Actions secrets | `gh secret list` shows `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (set 2026-12-17) |
-| Release 0.2.0 executable smoke | started `target/release/rafale.exe`: the Turkish Flow screen rendered and the Settings drawer opened (screenshot inspected); app closed and the real config restored from a backup afterwards. The Updates section itself was not driven here — it is covered by component tests and the pending end-to-end update test |
-| Release workflow on GitHub (v0.1.0) | run `50113742958` completed `success`; release "Rafale v0.1.0" has `Rafale_0.1.0_x64-setup.exe` (2,277,462 bytes, downloaded and checked) — built before the updater existed |
-| Command palette in the browser (`pnpm dev:ui`) | Ctrl+K opened 58 commands (Go to / Actions / Lessons for tr-Q); accent-insensitive search, Enter ran Flow and opened `2. Top row · 1` (saved `lastCourseId: top`, `lastLessonId: 1`), `toggle mute` flipped `muted` both ways; screenshot inspected |
-| Weak-keys lesson in the browser (`pnpm dev:ui`) | seeded history with weak `k` and `z` showed "Practice weak keys"; clicking opened Training with the "Weak keys" chip and a Turkish drill of words containing `k` or `z`; 1024×640 screenshot clean |
-| Visual QA at 1024×640 (`onboarding`, `settings`, `progress`) | inspected screenshots: no overflow or cut text |
+| `pnpm test` (2026-12-19) | passed — 42 test files, 340 tests (core 10 files / 118 tests, ui 31 / 219, datagen 1 / 3) |
+| `pnpm typecheck` (2026-12-19) | passed — all 4 workspace packages |
+| `cargo test --locked` in `apps/desktop/src-tauri` (2026-12-19) | passed — 6 tests |
+| Datagen reproducibility: `pnpm --filter @rafale/datagen exec tsx src/cli.ts --in data/practice/raw --out %TEMP%\…` (2026-12-19) | wrote 4 languages, 3910 words, 80 quotes, 12 code snippets; `diff -rq --exclude=raw` against `data/practice` is empty |
+| Anonymous publication (2026-12-19) | `git push --force-with-lease` main `188067b → c7f99c6`; `v0.1.0` tag moved `be5f0fe → 889d9f9` (points to rewritten `4f29297`, identical tree to the old `c7424e2`); `feat/progress-and-new-modes` deleted remotely and locally; `gh api` shows a single author/committer email `1bslinux-web@users.noreply.github.com` on all 13 commits and on the tag tagger; release `v0.1.0` asset untouched (`Rafale_0.1.0_x64-setup.exe`, 2,277,462 bytes) |
+| Release `v0.2.0` — run `50510598979` | success (8m13s) — `Rafale_0.2.0_x64-setup.exe` (3,430,264 bytes), `Rafale_0.2.0_x64-setup.exe.sig` (436 bytes), `latest.json` (712 bytes); manifest `version: 0.2.0`, signature equals the `.sig` asset |
+| Release `v0.2.1` — run `50511796760` | success — `Rafale_0.2.1_x64-setup.exe` (3,426,750 bytes), `.sig`, `latest.json`; `latest.json` now `version: 0.2.1`, signature equals the `.sig` asset, latest release is `Rafale v0.2.1` |
+| CI on rewritten `main` — runs `50510515199`, `50511793617` | success — web (tests, typecheck, build:ui) and Windows desktop (cargo check/test) jobs |
+| Manual install of v0.2.0 over v0.1.0 (`Rafale_0.2.0_x64-setup.exe /S`) | exit 0; uninstall registry `DisplayVersion` 0.2.0; `rafale.exe` ProductVersion 0.2.0 |
+| End-to-end in-app update (2026-12-19) | Settings → Updates in 0.2.0 showed "Uygulama güncel" while `latest.json` was 0.2.0; after `v0.2.1` was published it showed "Güncelleme var: v0.2.1"; "İndir ve kur" downloaded, the passive NSIS installer ran and the app restarted as 0.2.1 (registry `DisplayVersion` 0.2.1, `rafale.exe` ProductVersion 0.2.1, Settings shows "Sürüm 0.2.1"). `settings.json` and `history.json` SHA-256 hashes are identical before install, after the restart and after closing the app (16 sessions, 3 bests, 2 ghosts kept) |
 
 ## Skipped checks
 
-- **Updater end to end** (install `v0.2.0`, publish `v0.2.1`, update from Settings → Updates,
-  confirm the new version and intact settings/history): waiting for the owner's approval to
-  make the repository public and publish two releases. The repository is private, so a
-  running app cannot fetch `releases/latest/download/latest.json` yet.
-- Windows code signing: not configured — no certificate; installers remain unsigned.
-- macOS/Linux builds and updates: the plugin supports them; the release workflow builds
+- **Windows code signing:** not configured — no certificate; installers remain unsigned
+  (SmartScreen warns).
+- **macOS/Linux builds and updates:** the plugin supports them; the release workflow builds
   Windows only.
-- `pnpm data:generate`: not run — `data/practice/raw` untouched.
-- `node scripts/visual-qa.mjs` scenes for the Updates section: not added; `UpdatePanel` has
-  component tests (5) plus storage `flushAppStorage` tests (2).
+- **Local `pnpm build:ui` / `pnpm build`:** not re-run on 2026-12-19; CI (`build:ui`) and the two
+  Release runs (`pnpm build` + signing) exercised them. The previous local run (2026-12-17)
+  passed.
+- **Visual QA scenes for the Updates section:** not added; `UpdatePanel` has component tests
+  plus storage `flushAppStorage` tests.
+- **A second "up to date" check on 0.2.1 in the UI:** not captured; the foreground click did
+  not land while no window was foreground. The 0.2.0 up-to-date path was exercised.
 
 ## Environment
 
 - Windows 11 (git-bash), Node v26.15.0, pnpm 10.34.7, rustc/cargo 1.100.0.
-- Repository: branch `main`, version **0.2.0** in every manifest (`package.json` files,
-  `Cargo.toml`/`Cargo.lock`, `tauri.conf.json`). Tag `v0.1.0` and GitHub release "Rafale
-  v0.1.0" exist; the repository is **private**.
+- Repository `github.com/1bslinux-web/rafale`: public, one branch `main`, tags `v0.1.0`,
+  `v0.2.0`, `v0.2.1`; releases `v0.1.0` (pre-updater, one manual reinstall needed),
+  `v0.2.0` and `v0.2.1` (signed, with `latest.json`). Version **0.2.1** in every manifest
+  (`package.json` files, `Cargo.toml`/`Cargo.lock`, `tauri.conf.json`).
 - Updater key material (keep private, back it up): `~/.tauri/rafale-updater.key`,
-  `rafale-updater.key.pub` (public key, also in `tauri.conf.json`), `rafale-updater.password.txt`
-  (`%USERPROFILE%\.tauri\` on Windows).
-  Config: endpoint `https://github.com/1bslinux-web/rafale/releases/latest/download/latest.json`,
+  `rafale-updater.key.pub`, `rafale-updater.password.txt`. The public key in
+  `tauri.conf.json` matches the `.pub` file (minisign key id `449364A887C705AC`); GitHub
+  repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
+  were set on 2026-12-17. Endpoint:
+  `https://github.com/1bslinux-web/rafale/releases/latest/download/latest.json`,
   `windows.installMode: "passive"`, `bundle.createUpdaterArtifacts: true`.
-- Real app config backed up/restored at
-  `…\dev-agent\cache\scratch\rafale-cfg-backup-20261217b` (`settings.json`, `history.json`).
+- Git credentials on this machine: `~/.gitconfig` maps
+  `credential.https://github.com.helper` to the winget `gh.exe`
+  (`!'C:/Program Files/GitHub CLI/gh.exe' auth git-credential`, with the reset entry) instead
+  of the bundled git's `helper-selector`, which hangs. `gh` (winget, 2.108.0) is logged in as
+  `1bslinux-web` through the keyring.
+- E2E artefacts (outside the repo): v0.2.0 installer, pre-update config copy and hashes in
+  `%TEMP%\rafale-e2e\`; the app is installed at `%LOCALAPPDATA%\Rafale` (0.2.1) and was left
+  closed; the real config in `%APPDATA%\app.rafale.desktop` was not modified.
 
 ## Known risks
 
-- **Private repository blocks updates.** Installed apps fetch `latest.json` and the installer
-  without GitHub credentials; until the repository is public the update check fails with
-  "Could not check for updates." (that is the expected error state right now).
-- **`v0.1.0` cannot update itself.** It shipped before the updater; one manual reinstall of
-  `v0.2.0` is needed. Users then update from inside the app.
+- **Old commits may linger in GitHub caches.** The pre-rewrite commits (with the personal
+  author address) are unreachable from refs now, but GitHub can keep old objects reachable by
+  full SHA until it garbage-collects them; repository caches and search may lag.
 - **Losing the updater private key** (`~/.tauri/rafale-updater.key` + password) means no
   installed copy accepts another update until users manually reinstall with a new key.
   Back up both files.
 - **Unsigned installer.** Windows SmartScreen warns until a code-signing certificate is
   configured.
+- **`v0.1.0` cannot update itself.** It shipped before the updater; one manual reinstall of
+  `v0.2.0` or later is needed. `v0.2.0` is the first release with working in-app updates.
 - **Native keyboard following is Windows only.**
 - **Crash before flush.** Writes flush on close and before an update installs; a hard crash
   can still lose the last queued write.
+- **Moving a release tag retriggers the Release workflow.** The workflow runs on every `v*`
+  tag push; a tag move starts a rebuild of that tag (a `v0.1.0` rebuild was cancelled during
+  this publication). Do not move or force-push release tags.
 
 ## First next step
 
-1. Owner approves making the repository public (or names another public host for
-   `latest.json`) and publishing releases.
-2. Push tag `v0.2.0` → workflow publishes the signed installer, `.sig` and `latest.json`.
-3. Commit a version bump to `0.2.1`, tag and push → install `v0.2.0`, put known data in
-   `settings.json`/`history.json`, use Settings → Updates in the installed app, confirm the
-   passive installer runs, the app restarts as `0.2.1` and the settings/history are intact.
-4. Then Stage 4: new layouts (Spanish, Italian, Portuguese, Dvorak, Colemak) with practice
-   data and licence entries.
+1. Next feature work (Stage 4): new layouts (Spanish, Italian, Portuguese, Dvorak, Colemak)
+   with practice data and licence entries — or the P2 cleanups in ROADMAP (test placement,
+   unused diagnostic commands).
+2. Cut each release with the documented bump → commit → annotated tag → push flow
+   (`CONTRIBUTING.md`, "Releasing").
+3. Consider Windows code signing when a certificate becomes available.

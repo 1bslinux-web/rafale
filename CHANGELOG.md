@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-19
+
+### Changed
+
+- Version bump to publish and verify the in-app update from 0.2.0 to 0.2.1.
+
+## [0.2.0] - 2026-12-19
+
 ### Added
 
 - Desktop app built with Tauri 2 and React.
