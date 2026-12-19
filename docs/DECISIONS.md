@@ -224,3 +224,13 @@ retrieved 2026-12-19, filtered by `parseWordList`, plus per-language filler and 
 exclusions in the datagen), and each language has 20 quotes written for this release whose
 characters all resolve on that language's layout. `settings.ts` guesses `es-ES`, `it-IT`
 and `pt-PT` from a matching system language.
+
+**D29. One public release and no Claude stub (2026-12-19).** The earlier releases `v0.1.0`,
+`v0.2.0` and `v0.2.1` were turned into drafts and their remote tags deleted (the local
+annotated tags are kept), so the public Releases and Tags pages list only `v0.3.0` — the
+first release a visitor sees. The drafts stay visible to maintainers with their assets and
+can be republished (`gh release edit <tag> --draft=false` and re-pushing the local tag) or
+deleted for good. `CLAUDE.md` is only a 10-line pointer for Claude Code, which is not in
+use; `AGENTS.md` remains the single working-rules file, loaded automatically by Hermes and
+other coding agents. `CHANGELOG.md` and the dated history in this file and `STATUS.md` keep
+the record of the earlier versions.

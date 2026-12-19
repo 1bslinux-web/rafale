@@ -26,8 +26,10 @@ Signed releases **v0.2.0**, **v0.2.1** and **v0.3.0** were published on 2026-12-
 Release workflow: the NSIS installer, its `.exe.sig` signature and `latest.json`. The
 in-app update from 0.2.0 to 0.2.1 and from 0.2.1 to 0.3.0 was verified end to end in the
 installed app on this PC (D26); for 0.3.0 the release notes travelled from the
-`CHANGELOG.md` section into both the GitHub release and the update manifest (D27). CI also
-runs `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings` on the
+`CHANGELOG.md` section into both the GitHub release and the update manifest (D27). Only
+**v0.3.0** is public now: `v0.1.0`, `v0.2.0` and `v0.2.1` are drafts and their remote tags
+were deleted (local tags kept), so the public Releases and Tags pages show a single release
+(D29). CI also runs `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings` on the
 Windows desktop job. Manifests are at **0.3.0**.
 
 ## Verified commands
@@ -51,6 +53,7 @@ Windows desktop job. Manifests are at **0.3.0**.
 | CI on `main` for Stage 4 and the 0.3.0 bump — runs `50519471265`, `50519726527` | success |
 | End-to-end in-app update 0.2.1 → 0.3.0 (2026-12-19) | Settings → Updates in 0.2.1 showed "Güncelleme var: v0.3.0"; "İndir ve kur" ran the passive installer and the app restarted as 0.3.0 (registry `DisplayVersion` 0.3.0, `rafale.exe` ProductVersion 0.3.0); `settings.json` and `history.json` SHA-256 hashes are identical before, after the restart and after closing the app (`a3d56ca…`, `e51ac9e…`) |
 | Installed 0.3.0 keyboard picker check (2026-12-19) | the picker listed seven languages (Español, Italiano, Português included); the English group showed English (US), English (US Dvorak) and English (US Colemak); choosing Colemak showed the "English (US Colemak)" preview; the test selection was reverted and `settings.json` restored to its pre-check SHA-256 (`a3d56ca…`) |
+| Release visibility cleanup (2026-12-19) | `gh release edit --draft` on `v0.1.0`, `v0.2.0`, `v0.2.1`; `git push origin :refs/tags/…` deleted the three remote tags (local tags kept); anonymous `api.github.com/.../releases` lists only `v0.3.0`, `git ls-remote --tags origin` lists only `v0.3.0`, the old tag pages return 404, `releases/latest/download/latest.json` still serves `version: 0.3.0` |
 | CI on rewritten `main` — runs `50510515199`, `50511793617` | success — web (tests, typecheck, build:ui) and Windows desktop (cargo check/test) jobs |
 | Manual install of v0.2.0 over v0.1.0 (`Rafale_0.2.0_x64-setup.exe /S`) | exit 0; uninstall registry `DisplayVersion` 0.2.0; `rafale.exe` ProductVersion 0.2.0 |
 | End-to-end in-app update (2026-12-19) | Settings → Updates in 0.2.0 showed "Uygulama güncel" while `latest.json` was 0.2.0; after `v0.2.1` was published it showed "Güncelleme var: v0.2.1"; "İndir ve kur" downloaded, the passive NSIS installer ran and the app restarted as 0.2.1 (registry `DisplayVersion` 0.2.1, `rafale.exe` ProductVersion 0.2.1, Settings shows "Sürüm 0.2.1"). `settings.json` and `history.json` SHA-256 hashes are identical before install, after the restart and after closing the app (16 sessions, 3 bests, 2 ghosts kept) |
@@ -75,9 +78,10 @@ Windows desktop job. Manifests are at **0.3.0**.
 ## Environment
 
 - Windows 11 (git-bash), Node v26.15.0, pnpm 10.34.7, rustc/cargo 1.100.0.
-- Repository `github.com/1bslinux-web/rafale`: public, one branch `main`, tags `v0.1.0`,
-  `v0.2.0`, `v0.2.1`, `v0.3.0`; releases `v0.1.0` (pre-updater, one manual reinstall needed),
-  `v0.2.0`, `v0.2.1` and `v0.3.0` (signed, with `latest.json`). Version **0.3.0** in every manifest
+- Repository `github.com/1bslinux-web/rafale`: public, one branch `main`. Public tags and
+  releases: only `v0.3.0` (signed, with `latest.json`). `v0.1.0`, `v0.2.0` and `v0.2.1` are
+  drafts (invisible to the public, visible to maintainers) and their remote tags are gone;
+  their local annotated tags are kept (D29). Version **0.3.0** in every manifest
   (`package.json` files, `Cargo.toml`/`Cargo.lock`, `tauri.conf.json`).
 - Updater key material (keep private, back it up): `~/.tauri/rafale-updater.key`,
   `rafale-updater.key.pub`, `rafale-updater.password.txt`. The public key in
@@ -107,7 +111,7 @@ Windows desktop job. Manifests are at **0.3.0**.
 - **Unsigned installer.** Windows SmartScreen warns until a code-signing certificate is
   configured.
 - **`v0.1.0` cannot update itself.** It shipped before the updater; one manual reinstall of
-  `v0.2.0` or later is needed. `v0.2.0` is the first release with working in-app updates.
+  a later release is needed. It is now a hidden draft (D29).
 - **A pre-existing quote is not typeable on its layout.** `fr-15` (Pascal) contains `œ`,
   which `fr-FR` has no key for; Flow shows the quote as it is.
 - **Native keyboard following is Windows only.**
