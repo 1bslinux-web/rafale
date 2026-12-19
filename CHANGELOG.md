@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-19
+
 ### Added
 
 - Five more keyboard layouts: Spanish (Spain), Italian, Portuguese, US Dvorak and US Colemak,

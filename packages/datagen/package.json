@@ -1,6 +1,6 @@
 {
   "name": "@rafale/datagen",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Builds the bundled practice data (word lists, quotes, code snippets) from data/practice/raw.",

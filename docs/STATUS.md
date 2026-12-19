@@ -27,7 +27,7 @@ workflow: the NSIS installer, its `.exe.sig` signature and `latest.json`. The in
 from 0.2.0 to 0.2.1 was verified end to end in the installed app on this PC (D26). CI also
 runs `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings` on the
 Windows desktop job, and release notes are taken from the matching `CHANGELOG.md` section
-(D27). Manifests are at **0.2.1**.
+(D27). Manifests are at **0.3.0**.
 
 ## Verified commands
 
@@ -70,7 +70,7 @@ Windows desktop job, and release notes are taken from the matching `CHANGELOG.md
 - Windows 11 (git-bash), Node v26.15.0, pnpm 10.34.7, rustc/cargo 1.100.0.
 - Repository `github.com/1bslinux-web/rafale`: public, one branch `main`, tags `v0.1.0`,
   `v0.2.0`, `v0.2.1`; releases `v0.1.0` (pre-updater, one manual reinstall needed),
-  `v0.2.0` and `v0.2.1` (signed, with `latest.json`). Version **0.2.1** in every manifest
+  `v0.2.0` and `v0.2.1` (signed, with `latest.json`). Version **0.3.0** in every manifest
   (`package.json` files, `Cargo.toml`/`Cargo.lock`, `tauri.conf.json`).
 - Updater key material (keep private, back it up): `~/.tauri/rafale-updater.key`,
   `rafale-updater.key.pub`, `rafale-updater.password.txt`. The public key in
