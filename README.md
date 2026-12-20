@@ -8,10 +8,21 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/1bslinux-web/rafale/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/1bslinux-web/rafale/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="CI status"></a>
+  <a href="https://github.com/1bslinux-web/rafale/releases/latest"><img src="https://img.shields.io/github/v/release/1bslinux-web/rafale?style=flat-square&amp;label=release" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/1bslinux-web/rafale?style=flat-square" alt="License: MIT"></a>
+  <a href="https://github.com/1bslinux-web/rafale/releases"><img src="https://img.shields.io/github/downloads/1bslinux-web/rafale/total?style=flat-square&amp;label=downloads" alt="Downloads"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/1bslinux-web/rafale/releases/latest"><img src="docs/images/download.svg" alt="Download for Windows" height="46"></a>
 </p>
 
 <p align="center"><b>English</b> &nbsp; <a href="README.fr.md">Français</a></p>
+
+<p align="center">
+  <img src="docs/images/gameplay.gif" alt="Arcade: type the word on a ship to destroy it before it reaches your base. Survival: clean words buy time and every mistake costs a second." width="100%">
+</p>
 
 <br>
 

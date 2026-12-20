@@ -8,10 +8,21 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/1bslinux-web/rafale/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/1bslinux-web/rafale/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="Statut CI"></a>
+  <a href="https://github.com/1bslinux-web/rafale/releases/latest"><img src="https://img.shields.io/github/v/release/1bslinux-web/rafale?style=flat-square&amp;label=version" alt="Dernière version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/1bslinux-web/rafale?style=flat-square" alt="Licence : MIT"></a>
+  <a href="https://github.com/1bslinux-web/rafale/releases"><img src="https://img.shields.io/github/downloads/1bslinux-web/rafale/total?style=flat-square&amp;label=t%C3%A9l%C3%A9chargements" alt="Téléchargements"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/1bslinux-web/rafale/releases/latest"><img src="docs/images/download.fr.svg" alt="Télécharger pour Windows" height="46"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> &nbsp; <b>Français</b></p>
+
+<p align="center">
+  <img src="docs/images/gameplay.gif" alt="Arcade : tapez le mot affiché sur un vaisseau pour le détruire avant qu’il n’atteigne votre base. Survie : un mot sans faute rapporte du temps, chaque faute coûte une seconde." width="100%">
+</p>
 
 <br>
 

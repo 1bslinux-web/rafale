@@ -1,0 +1,52 @@
+name: Feature request
+description: Suggest a new mode, keyboard layout, language, translation or improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. For translations and keyboard layouts, see
+        [CONTRIBUTING.md](https://github.com/1bslinux-web/rafale/blob/main/CONTRIBUTING.md) —
+        a contribution is very welcome.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Your idea
+      description: What should Rafale do? Add sketches or examples if you have them.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - Training
+        - Flow
+        - Survival
+        - Arcade
+        - Zen
+        - Progress and history
+        - Keyboard layouts
+        - Practice languages and texts
+        - Interface and translations
+        - Installer and updates
+        - Other
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to work on this myself

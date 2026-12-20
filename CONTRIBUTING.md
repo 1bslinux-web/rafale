@@ -4,6 +4,9 @@ Thanks for helping. Bug reports, translations, new keyboard layouts and code are
 
 ## Before you start
 
+- New to the codebase? [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) maps the packages, entry
+  points and storage; [docs/STATUS.md](docs/STATUS.md) records the verified current state and
+  what to do next.
 - For anything larger than a small fix, open an issue first so we can agree on the approach.
 - Be kind and constructive in issues and reviews.
 

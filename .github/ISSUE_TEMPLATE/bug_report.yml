@@ -1,0 +1,71 @@
+name: Bug report
+description: Something does not work as expected
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem. Please search the existing issues first.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: |
+        1. Go to ...
+        2. Type ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Rafale version
+      description: Shown at the bottom of Settings, or in the installer file name.
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: layout
+    attributes:
+      label: Keyboard layout, keyboard shape and interface language
+      placeholder: e.g. French (Switzerland) ISO laptop, English interface
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Training
+        - Flow
+        - Survival
+        - Arcade
+        - Zen
+        - Progress and history
+        - Settings
+        - Copy desk or custom text
+        - Startup, installer or updates
+        - Not mode specific
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots or a screen recording
+      description: Drag and drop images or videos here if you can.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Logs, related issues or details that might help.

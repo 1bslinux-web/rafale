@@ -234,3 +234,17 @@ deleted for good. `CLAUDE.md` is only a 10-line pointer for Claude Code, which i
 use; `AGENTS.md` remains the single working-rules file, loaded automatically by Hermes and
 other coding agents. `CHANGELOG.md` and the dated history in this file and `STATUS.md` keep
 the record of the earlier versions.
+
+**D30. Agent instruction files removed; repo page polish (2026-12-19).** The owner deleted
+`CLAUDE.md` (`d3db874`) and `AGENTS.md` (`a051fc0`) from `main`; the repository no longer
+carries coding-assistant instruction files, so `CONTRIBUTING.md` and `docs/ARCHITECTURE.md`
+are the source for how to work in the codebase (the D19 and D29 sentences about those two
+files are superseded; the rest of D29 stands). The README now opens with CI, release,
+license and download badges and a 5-second gameplay GIF (`docs/images/gameplay.gif`: Arcade
+then Survival, 800×556, 60 frames at 12 fps) generated from the dev server with a CDP
+screencast; the gameplay was driven through the real interface (Arcade hard campaign,
+Survival with effects on). `.github/ISSUE_TEMPLATE/` has bug report and feature request
+forms, and three `good first issue` tasks are open: Spanish interface translation, the
+`en-GB` keyboard layout, and 20 more practice quotes. Repository topics gain `typing-game`,
+`keyboard`, `rust` and `open-source`. GitHub has no API for the social preview image, so
+uploading `docs/images/social-preview.png` (1280×640) stays a manual Settings step.
