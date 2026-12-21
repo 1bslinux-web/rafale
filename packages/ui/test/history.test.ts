@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { HISTORY_KEY, createHistoryStore, flowTrack, sessionId, trainingTrack } from '../src/index';
+import {
+  HISTORY_BACKUP_KEY,
+  HISTORY_KEY,
+  createHistoryStore,
+  flowTrack,
+  sessionId,
+  trainingTrack,
+} from '../src/index';
 import type { SessionRecord } from '@rafale/core';
 
 function memoryStorage() {
@@ -50,6 +57,17 @@ describe('history store', () => {
     expect(store.importJson('{"version":7}')).toBe(false);
     expect(store.importJson(backup)).toBe(true);
     expect(store.get().sessions).toHaveLength(1);
+  });
+
+  it('keeps the unreadable history before a fresh save replaces it', () => {
+    const storage = memoryStorage();
+    storage.setItem(HISTORY_KEY, '{not json');
+    const store = createHistoryStore(storage);
+    expect(store.get().sessions).toEqual([]);
+    expect(storage.getItem(HISTORY_BACKUP_KEY)).toBe('{not json');
+    store.record(record);
+    expect(storage.getItem(HISTORY_BACKUP_KEY)).toBe('{not json');
+    expect(JSON.parse(storage.getItem(HISTORY_KEY)!).sessions).toHaveLength(1);
   });
 
   it('names tracks and session ids', () => {

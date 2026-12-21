@@ -7,6 +7,8 @@ import { appStorage } from '../storage';
 import type { KeyValueStorage } from '../storage';
 
 export const HISTORY_KEY = 'rafale:history:v1';
+/** Copy of a history document that could not be parsed, kept before the next save. */
+export const HISTORY_BACKUP_KEY = 'rafale:history:v1.corrupt';
 
 export interface HistoryStore {
   get(): HistoryData;
@@ -27,10 +29,26 @@ export function createHistoryStore(storage: KeyValueStorage | null = appStorage(
 
   const load = (): HistoryData => {
     if (data !== null) return data;
+    let raw: string | null = null;
     try {
-      const raw = storage?.getItem(HISTORY_KEY);
-      data = raw ? normalizeHistory(JSON.parse(raw)) : emptyHistory();
+      raw = storage?.getItem(HISTORY_KEY) ?? null;
     } catch {
+      raw = null;
+    }
+    if (raw === null) {
+      data = emptyHistory();
+      return data;
+    }
+    try {
+      data = normalizeHistory(JSON.parse(raw));
+    } catch {
+      // The document is unreadable: keep a copy for manual recovery; the next save replaces
+      // the history key with a fresh document.
+      try {
+        storage?.setItem(HISTORY_BACKUP_KEY, raw);
+      } catch {
+        // Storage full or unavailable: the backup is best-effort, like every other write.
+      }
       data = emptyHistory();
     }
     return data;

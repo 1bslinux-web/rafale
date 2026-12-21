@@ -8,7 +8,13 @@ use std::path::{Path, PathBuf};
 use tauri::Manager;
 
 /// Documents the interface may keep on disk (each becomes `<name>.json` in the app config dir).
-const STORE_NAMES: [&str; 4] = ["settings", "history", "texts", "arcade-best"];
+const STORE_NAMES: [&str; 5] = [
+    "settings",
+    "history",
+    "history-corrupt",
+    "texts",
+    "arcade-best",
+];
 /// Upper bound for one document, so a runaway write cannot fill the disk and the IPC payload
 /// stays bounded. The history keeps at most 1000 sessions, well below this.
 const MAX_STORE_BYTES: usize = 32 * 1024 * 1024;
@@ -220,5 +226,17 @@ mod tests {
         assert!(klid_from_utf16(&short).is_err());
         let bad: Vec<u16> = "0001041G".encode_utf16().collect();
         assert!(klid_from_utf16(&bad).is_err());
+    }
+
+    #[test]
+    fn history_backup_is_an_allowed_store() {
+        let tmp = TempDir::new();
+        write_store_file(&tmp.0, "history-corrupt", "{}").unwrap();
+        assert_eq!(
+            read_store_file(&tmp.0, "history-corrupt")
+                .unwrap()
+                .as_deref(),
+            Some("{}")
+        );
     }
 }

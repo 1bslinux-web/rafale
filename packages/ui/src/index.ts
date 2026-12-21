@@ -244,7 +244,14 @@ export type {
 } from './arcade';
 
 // ---- Session history ----
-export { HISTORY_KEY, createHistoryStore, historyStore, sessionId, useHistory } from './history/store';
+export {
+  HISTORY_BACKUP_KEY,
+  HISTORY_KEY,
+  createHistoryStore,
+  historyStore,
+  sessionId,
+  useHistory,
+} from './history/store';
 export type { HistoryStore } from './history/store';
 export {
   ZEN_TRACK,
