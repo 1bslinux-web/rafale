@@ -13,6 +13,7 @@ import { courseLabel, lessonLabel } from '../utils/lessons';
 import { formatDuration, formatMs, formatPercent, formatSpeed, speedUnitLabel } from '../utils/format';
 import { charLabel } from '../utils/combo';
 import { Segmented } from '../components/ui/Segmented';
+import { Dialog } from '../components/ui/Dialog';
 import { Icon } from '../components/ui/Icon';
 import { SpeedChart } from './SpeedChart';
 
@@ -91,6 +92,7 @@ export function ProgressView({
   const modeLabel = (m: SessionRecord['mode']) => t(MODE_LABELS[m]);
   const [confirmClear, setConfirmClear] = useState(false);
   const [importError, setImportError] = useState(false);
+  const [pendingImport, setPendingImport] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const unit = speedUnitLabel(speedUnit);
   const empty = history.sessions.length === 0;
@@ -131,7 +133,13 @@ export function ProgressView({
             const file = e.target.files?.[0];
             e.target.value = '';
             if (file === undefined) return;
-            setImportError(!onImport(await file.text()));
+            const json = await file.text();
+            setImportError(false);
+            if (empty) {
+              setImportError(!onImport(json));
+            } else {
+              setPendingImport(json);
+            }
           }}
         />
         <button
@@ -219,6 +227,33 @@ export function ProgressView({
           </>
         )}
       </main>
+      <Dialog
+        open={pendingImport !== null}
+        onClose={() => setPendingImport(null)}
+        ariaLabel={t('Import history')}
+        className="rf-confirm"
+      >
+        <h2 className="rf-confirm-title">{t('Replace your history?')}</h2>
+        <p className="rf-confirm-text">
+          {t('Importing replaces the history saved on this computer. This cannot be undone.')}
+        </p>
+        <div className="rf-confirm-actions">
+          <button type="button" className="rf-btn rf-btn-ghost" onClick={() => setPendingImport(null)}>
+            {t('Cancel')}
+          </button>
+          <button
+            type="button"
+            className="rf-btn rf-btn-danger"
+            onClick={() => {
+              const json = pendingImport;
+              setPendingImport(null);
+              if (json !== null) setImportError(!onImport(json));
+            }}
+          >
+            {t('Replace')}
+          </button>
+        </div>
+      </Dialog>
     </>
   );
 }

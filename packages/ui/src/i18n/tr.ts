@@ -357,4 +357,10 @@ export const TR: Readonly<Record<string, string>> = {
   'Could not check for updates.': 'Güncellemeler denetlenemedi.',
   'Update failed. Check your connection and try again.': 'Güncelleme başarısız. Bağlantını denetleyip yeniden dene.',
   'Your history and settings are kept when updating.': 'Güncellemede geçmişin ve ayarların korunur.',
+  'Import history': 'Geçmişi içe aktar',
+  'Replace your history?': 'Geçmişin değiştirilsin mi?',
+  'Importing replaces the history saved on this computer. This cannot be undone.':
+    'İçe aktarmak bu bilgisayarda kayıtlı geçmişin yerine geçer. Bu işlem geri alınamaz.',
+  'Replace': 'Değiştir',
+  'Cancel': 'İptal',
 };

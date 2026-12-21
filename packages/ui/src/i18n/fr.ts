@@ -358,4 +358,10 @@ export const FR: Readonly<Record<string, string>> = {
   'Could not check for updates.': 'Impossible de vérifier les mises à jour.',
   'Update failed. Check your connection and try again.': 'La mise à jour a échoué. Vérifiez votre connexion et réessayez.',
   'Your history and settings are kept when updating.': 'Votre historique et vos réglages sont conservés pendant la mise à jour.',
+  'Import history': 'Importer l’historique',
+  'Replace your history?': 'Remplacer votre historique ?',
+  'Importing replaces the history saved on this computer. This cannot be undone.':
+    'L’import remplace l’historique enregistré sur cet ordinateur. Cette action est irréversible.',
+  'Replace': 'Remplacer',
+  'Cancel': 'Annuler',
 };

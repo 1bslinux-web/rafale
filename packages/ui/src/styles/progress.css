@@ -332,3 +332,32 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Confirm dialog for replacing the history on import. */
+.rf-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(420px, calc(100vw - 32px));
+  padding: 22px 24px;
+  background: var(--c-bg-2);
+  border: 1px solid var(--rail-line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-2);
+}
+.rf-confirm-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.rf-confirm-text {
+  margin: 0;
+  color: var(--c-text-muted);
+  line-height: 1.5;
+}
+.rf-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Curriculum, HistoryData, KeyStat, LogicalLayout, SessionRecord } from '@rafale/core';
 import { ProgressView } from '../src/progress/ProgressView';
 import { identityTranslator as t } from '../src/i18n/i18n';
@@ -84,5 +84,58 @@ describe('ProgressView weak-keys practice', () => {
   it('hides the button when every key is steady', () => {
     renderProgress(historyWith({ a: stat(40, 120), b: stat(40, 118) }));
     expect(screen.queryByRole('button', { name: 'Practice weak keys' })).toBeNull();
+  });
+});
+
+function importFile(text: string) {
+  const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+  const file = new File([text], 'backup.json', { type: 'application/json' });
+  Object.defineProperty(file, 'text', { value: async () => text });
+  fireEvent.change(input, { target: { files: [file] } });
+}
+
+function renderWithImport(history: HistoryData, onImport: (json: string) => boolean) {
+  render(
+    <ProgressView
+      history={history}
+      curriculum={curriculum}
+      layout={layout}
+      speedUnit="wpm"
+      locale="en"
+      t={t}
+      onOpenLesson={vi.fn()}
+      onExport={vi.fn()}
+      onImport={onImport}
+      onClear={vi.fn()}
+      now={NOW}
+    />,
+  );
+}
+
+describe('ProgressView import', () => {
+  it('asks before replacing a non-empty history', async () => {
+    const onImport = vi.fn(() => true);
+    renderWithImport(historyWith({}), onImport);
+
+    importFile('{"version":1}');
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(onImport).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onImport).not.toHaveBeenCalled();
+
+    importFile('{"version":1}');
+    fireEvent.click(await screen.findByRole('button', { name: 'Replace' }));
+    expect(onImport).toHaveBeenCalledWith('{"version":1}');
+  });
+
+  it('imports immediately when there is no history yet', async () => {
+    const onImport = vi.fn(() => true);
+    const empty: HistoryData = { version: 1, sessions: [], keyStats: {}, bests: {}, ghosts: {} };
+    renderWithImport(empty, onImport);
+
+    importFile('{"version":1}');
+    await waitFor(() => expect(onImport).toHaveBeenCalledWith('{"version":1}'));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
