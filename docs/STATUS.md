@@ -1,4 +1,4 @@
-# Status — 2026-12-19
+# Status — 2026-12-21
 
 ## Summary
 
@@ -37,10 +37,26 @@ quotes; the owner removed `CLAUDE.md` and `AGENTS.md`, so `CONTRIBUTING.md` and
 and `cargo clippy --locked --all-targets -- -D warnings` on the
 Windows desktop job. Manifests are at **0.3.0**.
 
+The 2026-12-21 audit fixes are in the working tree: the Windows layout command returns the
+full KLID with `GetKeyboardLayoutNameW` (D31), a literal dead key resolves to the dead key
+plus Space and the space bar flows through the dead-key machine, practice words and quotes
+are typeable on every layout of their language (the generator drops 20 untypeable words and
+three quotes were rewritten) and code snippets are filtered by the active layout, a corrupt
+history is backed up to `history-corrupt.json` before a new save, imports ask for
+confirmation, storage failures raise a toast, the Training mode has an error boundary, and
+dropped files are decoded as UTF-8, UTF-16 or Windows-1252. `main` is still 0.3.0; these
+changes ship with the next release.
+
 ## Verified commands
 
 | Command | Result |
 | --- | --- |
+| `pnpm test` (2026-12-21) | passed — 47 test files, 370 tests (core 11 / 119, ui 35 / 248, datagen 1 / 3) |
+| `pnpm typecheck` (2026-12-21) | passed — all 4 workspace packages |
+| `pnpm build:ui` (2026-12-21) | passed — Vite built `apps/desktop/dist` |
+| `pnpm data:generate` (2026-12-21) | wrote 7 languages, 6863 words, 140 quotes, 12 code snippets; a second run left `data/practice` unchanged (`git diff --exit-code` empty); `fr` 1k 980 words, `de` 1k 968, `de` 200 200 |
+| `cargo test --locked` in `apps/desktop/src-tauri` (2026-12-21) | passed — 9 tests (6 existing + `klid_from_utf16` parsing + `history-corrupt` store) |
+| `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings` in `apps/desktop/src-tauri` (2026-12-21) | passed |
 | `pnpm test` (2026-12-19) | passed — 43 test files, 342 tests (core 11 files / 118 tests, ui 31 / 221, datagen 1 / 3) |
 | `pnpm typecheck` (2026-12-19) | passed — all 4 workspace packages |
 | `pnpm build:ui` (2026-12-19) | passed — Vite built `apps/desktop/dist` |
@@ -83,6 +99,10 @@ Windows desktop job. Manifests are at **0.3.0**.
   plus storage `flushAppStorage` tests.
 - **A second "up to date" check on 0.2.1 in the UI:** not captured; the foreground click did
   not land while no window was foreground. The 0.2.0 up-to-date path was exercised.
+- **Visual QA of the import-confirmation dialog and storage toast (2026-12-21):** not
+  captured; the behaviour is covered by `progress.test.tsx`, `storageErrors.test.ts` and
+  `pnpm build:ui`, and the Windows KLID path by the Rust tests and the `detect.ts` tests
+  (no variant layout was installed on this PC for an end-to-end run).
 - **Social preview upload:** GitHub has no REST or GraphQL endpoint for the repository
   social preview image (checked 2026-12-19), and the automation browser had no GitHub login
   (the local profile copy could not decrypt Brave's cookies). Upload
@@ -130,9 +150,11 @@ Windows desktop job. Manifests are at **0.3.0**.
   configured.
 - **`v0.1.0` cannot update itself.** It shipped before the updater; one manual reinstall of
   a later release is needed. It is now a hidden draft (D29).
-- **A pre-existing quote is not typeable on its layout.** `fr-15` (Pascal) contains `œ`,
-  which `fr-FR` has no key for; Flow shows the quote as it is.
 - **Native keyboard following is Windows only.**
+- **Keyboard detection assumes the main thread.** `GetKeyboardLayoutNameW` reads the calling
+  thread's layout; the Tauri command is synchronous, so it runs on the main thread. If the
+  command ever becomes `async` or is called from another thread, it can read the wrong
+  layout.
 - **Crash before flush.** Writes flush on close and before an update installs; a hard crash
   can still lose the last queued write.
 - **Moving a release tag retriggers the Release workflow.** The workflow runs on every `v*`
@@ -148,4 +170,7 @@ Windows desktop job. Manifests are at **0.3.0**.
    languages, or Windows code signing when a certificate becomes available.
 3. Cut the next release (0.4.0 for new features) with the documented bump → CHANGELOG
    section → commit → annotated tag → push flow (`CONTRIBUTING.md`, "Releasing"); its
-   release notes come from the `CHANGELOG.md` section.
+   release notes come from the `CHANGELOG.md` section. The 2026-12-21 audit fixes are in
+   `[Unreleased]` and should be part of it.
+4. Optionally run a real-build visual check of the import-confirmation dialog and the
+   storage-error toast before releasing.

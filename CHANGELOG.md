@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Variant keyboard layouts (Turkish F, US Dvorak, US Colemak) are detected when
+  `keyboardAuto` is on: the Windows layout id is read in full instead of the language id.
+- A dead key followed by Space now types the dead character (`` ` ``, `^`, `~`, `´`, `¨`),
+  and the key hint shows the Space step.
+- Practice words and quotes are typeable on every layout of their language (French `œ`,
+  Swiss German `ß`), and code snippets that need a character the active layout cannot type
+  are left out.
+- An unreadable history is copied to `history-corrupt.json` before a new save replaces it,
+  and importing a history asks for confirmation before replacing the current one.
+- Storage failures now show a warning instead of only logging to the console.
+- The Training mode is covered by the error boundary like every other mode; dropped files
+  saved as UTF-16 or Windows-1252 are read correctly.
+
+### Changed
+
+- Turkish comments in the TypeScript sources were translated to English.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

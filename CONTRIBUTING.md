@@ -86,6 +86,8 @@ in constants are marked with `msg()` so the tests can find them.
 The files in `data/practice` are generated. Edit the sources in `data/practice/raw` and the
 generator in `packages/datagen`, then run `pnpm data:generate`. Only add text you have the right
 to share under the project's licenses, and record its source in `THIRD-PARTY-NOTICES.md`.
+Every word and quote must be typeable on every layout of its language (for example no `œ`
+in French and no `ß` in German); `packages/ui/test/practice-data.test.ts` enforces this.
 
 ## Commit messages
 

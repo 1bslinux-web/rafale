@@ -248,3 +248,16 @@ forms, and three `good first issue` tasks are open: Spanish interface translatio
 `en-GB` keyboard layout, and 20 more practice quotes. Repository topics gain `typing-game`,
 `keyboard`, `rust` and `open-source`. GitHub has no API for the social preview image, so
 uploading `docs/images/social-preview.png` (1280×640) stays a manual Settings step.
+
+**D31. Keyboard input, content typeability and data safety (2026-12-21).** The Windows
+command now reads the full KLID with `GetKeyboardLayoutNameW` (Tauri runs synchronous
+commands on the main thread), so variant layouts are no longer collapsed to their language
+id. A literal dead key resolves to `[dead key, Space]` only when the layout's space
+combination yields that character; `DeadKeyMachine` handles Space while a dead key is
+pending, and `resolveCharacter` returns `null` for dead keys without a literal Space
+combination (`fr-CH` `¨`, `fr-CA` `¸`). Practice data must be typeable on every layout of
+its language: the generator drops untypeable words (`UNTYPEABLE_WORDS`) and code snippets
+are filtered by the active layout with `typeableCodeSnippets`. A corrupt history is backed
+up to `history-corrupt.json` (`HISTORY_BACKUP_KEY`) before it is replaced, and importing a
+history asks for confirmation. Storage errors flow through `reportStorageError` to a toast
+in the shell. Dropped files are decoded as UTF-8, UTF-16 with a BOM, or Windows-1252.
