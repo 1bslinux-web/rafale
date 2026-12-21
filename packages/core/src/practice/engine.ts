@@ -270,7 +270,7 @@ export class PracticeEngine {
     this.checkTime(this.effectiveNow(now));
   }
 
-  /** Testi elle bitirir. */
+  /** Finishes the test manually. */
   finish(now: number = this.clock.now()): void {
     if (this.status === 'finished') return;
     now = this.effectiveNow(now);

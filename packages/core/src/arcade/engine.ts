@@ -1,5 +1,5 @@
 // engine.ts — Space Defense engine: difficulty presets, waves, enemy variants,
-// (drone/scout/zigzag/tank/splitter/boss), kilitlenme, karakter ilerletme, geri itme,
+// (drone/scout/zigzag/tank/splitter/boss), lock-on, character progress, knockback,
 // wrong-key rules, combo multiplier, flawless bonus, power-ups, EMP, wave summary,
 // campaign and endless modes, and game over.
 import { arcadeMulberry32, arcadeRandomSeed, type ArcadeRng } from './rng';

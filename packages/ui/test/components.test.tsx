@@ -38,7 +38,7 @@ describe('TypingArea', () => {
     render(<TypingArea {...baseProps} text={long} results={results} position={100} />);
     const box = screen.getByRole('textbox');
     expect(box.textContent).toContain('…');
-    // pencere: 100-24=76 .. 100+240=340 → 264 karakter span + 2 ellipsis
+    // window: 100-24=76 .. 100+240=340 → 264 character spans + 2 ellipses
     const spans = box.querySelectorAll('.rf-char');
     expect(spans.length).toBe(264 + 2);
   });
