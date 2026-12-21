@@ -18,6 +18,7 @@ import {
   keyboardCode,
   lessonLabel,
   msg,
+  subscribeStorageError,
   translatorFor,
   useKeyboardEngine,
   useSettings,
@@ -93,6 +94,8 @@ function isEditable(target: EventTarget | null): boolean {
 export function App() {
   const [settings, updateSettings] = useSettings();
   const t = useMemo(() => translatorFor(settings.locale), [settings.locale]);
+  const [storageError, setStorageError] = useState(false);
+  useEffect(() => subscribeStorageError(() => setStorageError(true)), []);
 
   // ---- App version and in-app updates (desktop only) ----
   const [version, setVersion] = useState('');
@@ -587,6 +590,11 @@ export function App() {
       {dropError !== null && (
         <p className="rf-toast" role="alert">
           {t(dropError)}
+        </p>
+      )}
+      {storageError && (
+        <p className="rf-toast" role="alert">
+          {t('Could not save your data. Check that the app can write to its folder.')}
         </p>
       )}
 

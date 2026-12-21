@@ -364,4 +364,6 @@ export const FR: Readonly<Record<string, string>> = {
     'L’import remplace l’historique enregistré sur cet ordinateur. Cette action est irréversible.',
   'Replace': 'Remplacer',
   'Cancel': 'Annuler',
+  'Could not save your data. Check that the app can write to its folder.':
+    'Impossible d’enregistrer vos données. Vérifiez que l’application peut écrire dans son dossier.',
 };

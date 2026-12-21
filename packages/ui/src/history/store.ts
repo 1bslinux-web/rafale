@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { addSession, emptyHistory, normalizeHistory } from '@rafale/core';
 import type { AddSessionExtras, AddSessionResult, HistoryData, SessionRecord } from '@rafale/core';
 import { appStorage } from '../storage';
+import { reportStorageError } from '../storage/errors';
 import type { KeyValueStorage } from '../storage';
 
 export const HISTORY_KEY = 'rafale:history:v1';
@@ -58,8 +59,9 @@ export function createHistoryStore(storage: KeyValueStorage | null = appStorage(
     data = next;
     try {
       storage?.setItem(HISTORY_KEY, JSON.stringify(next));
-    } catch {
-      // Storage full or unavailable: keep the history in memory for this session.
+    } catch (error) {
+      // Keep the history in memory for this session and let the app warn the user.
+      reportStorageError(error);
     }
     for (const l of listeners) l();
   };

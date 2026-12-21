@@ -363,4 +363,6 @@ export const TR: Readonly<Record<string, string>> = {
     'İçe aktarmak bu bilgisayarda kayıtlı geçmişin yerine geçer. Bu işlem geri alınamaz.',
   'Replace': 'Değiştir',
   'Cancel': 'İptal',
+  'Could not save your data. Check that the app can write to its folder.':
+    'Verileriniz kaydedilemedi. Uygulamanın klasörüne yazabildiğinden emin olun.',
 };

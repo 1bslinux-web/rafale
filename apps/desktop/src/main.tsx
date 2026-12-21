@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { openFileBackedStorage, setAppStorage } from '@rafale/ui';
+import { openFileBackedStorage, reportStorageError, setAppStorage } from '@rafale/ui';
 import '@rafale/ui/themes.css';
 import '@rafale/ui/styles.css';
 import './app.css';
@@ -30,7 +30,10 @@ async function installDesktopStorage(): Promise<void> {
       write: (name, contents) => invoke<void>('write_store', { name, contents }),
     },
     browserStorage(),
-    (error) => console.error('Rafale: could not persist an app data file', error),
+    (error) => {
+      console.error('Rafale: could not persist an app data file', error);
+      reportStorageError(error);
+    },
   );
   setAppStorage(storage);
 
