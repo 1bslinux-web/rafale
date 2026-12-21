@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { Keystroke, LogicalLayout, StumbleReport } from '@rafale/core';
 import { Rail } from '../src/components/Rail';
 import { stumbleRows } from '../src/components/StumbleList';
-import { canTypeOn } from '../src/components/CopyDesk';
+import { canTypeOn } from '../src/keyboards/typeable';
 import { createHistoryStore } from '../src/history/store';
 import { recordSession } from '../src/history/recorders';
 import { MAX_SAVED_TEXTS, createTextStore, normalizeTexts, titleFor } from '../src/history/texts';

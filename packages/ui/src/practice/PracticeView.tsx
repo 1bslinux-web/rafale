@@ -10,6 +10,7 @@ import { analyzeKeystrokes, ghostLeadMs, ghostPosition, resolveCharacter } from 
 import type { GhostRun, KeyInput, LogicalLayout, PersonalBest, PracticeConfig, PracticeSnapshot } from '@rafale/core';
 import { ComboHint } from '../components/ComboHint';
 import type { PhysicalGeometry } from '../keyboards/types';
+import { typeableCodeSnippets } from '../keyboards/typeable';
 import { useSmartTypingInput } from '../keyboards/useSmartTypingInput';
 import type { ComboSteps } from '../keyboards/useKeyboardEngine';
 import { LiveMeter } from './LiveMeter';
@@ -72,7 +73,14 @@ export function PracticeView({
   const activeSource =
     sources.find((s) => s.id === language) ??
     sources[0] ?? { id: 'en', label: 'English', source: EMPTY_PRACTICE_SOURCE };
-  const test = usePracticeTest({ source: activeSource.source, config });
+  const source = useMemo(() => {
+    const base = activeSource.source;
+    const code = base.code;
+    if (code === undefined || code.length === 0) return base;
+    const typeable = typeableCodeSnippets(layout, code);
+    return typeable.length > 0 ? { ...base, code: typeable } : base;
+  }, [activeSource, layout]);
+  const test = usePracticeTest({ source, config });
   const { snapshot } = test;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [dockOpen, setDockOpen] = useState(false);

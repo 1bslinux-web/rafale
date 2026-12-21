@@ -75,10 +75,27 @@ const OFFENSIVE: Readonly<Record<string, readonly string[]>> = {
   pt: ['merda', 'caralho', 'porra', 'puta', 'puto', 'foder', 'sexo', 'buceta'],
 };
 
+/**
+ * Words that cannot be typed on at least one layout of their language: French layouts have
+ * no œ (cœur, sœur) and the Swiss German layout has no ß. They are left out of the generated
+ * word lists; `packages/ui/test/practice-data.test.ts` guards the result.
+ */
+const UNTYPEABLE_WORDS: Readonly<Record<string, readonly string[]>> = {
+  fr: ['cœur', 'sœur'],
+  de: [
+    'weiß', 'weißt', 'heißt', 'draußen', 'große', 'spaß', 'bloß', 'außer', 'großen',
+    'scheiß', 'groß', 'straße', 'daß', 'großer', 'heißen', 'außerdem', 'großartig', 'süß',
+  ],
+};
+
 export const EXCLUDED_WORDS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
   Object.keys(FRAGMENTS_AND_FILLERS).map((lang) => [
     lang,
-    [...(FRAGMENTS_AND_FILLERS[lang] ?? []), ...(OFFENSIVE[lang] ?? [])],
+    [
+      ...(FRAGMENTS_AND_FILLERS[lang] ?? []),
+      ...(UNTYPEABLE_WORDS[lang] ?? []),
+      ...(OFFENSIVE[lang] ?? []),
+    ],
   ]),
 );
 

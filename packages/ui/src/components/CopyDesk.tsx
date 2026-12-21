@@ -2,9 +2,10 @@
 // Ctrl+V, is cleaned (quotes, dashes, invisible characters, Markdown, characters your keyboard
 // cannot type) and opened in Flow, as a lesson, or in Zen. Texts are kept for later.
 import { useEffect, useMemo, useState } from 'react';
-import { cleanText, looksLikeCode, resolveCharacter } from '@rafale/core';
+import { cleanText, looksLikeCode } from '@rafale/core';
 import type { CleanKind, LogicalLayout } from '@rafale/core';
 import type { Translator } from '../i18n/i18n';
+import { canTypeOn } from '../keyboards/typeable';
 import { textStore, titleFor, useSavedTexts } from '../history/texts';
 import { Button } from './ui/Button';
 import { Dialog } from './ui/Dialog';
@@ -26,20 +27,6 @@ export interface CopyDeskProps {
   t: Translator;
   onClose: () => void;
   onUse: (target: CopyDeskTarget, text: { title: string; text: string }) => void;
-}
-
-/** Can this character be typed on the layout (directly, with a modifier or a dead key)? */
-export function canTypeOn(layout: LogicalLayout): (ch: string) => boolean {
-  const cache = new Map<string, boolean>();
-  return (ch) => {
-    if (ch === ' ' || ch === '\n') return true;
-    let ok = cache.get(ch);
-    if (ok === undefined) {
-      ok = resolveCharacter(layout, ch) !== null;
-      cache.set(ch, ok);
-    }
-    return ok;
-  };
 }
 
 export function CopyDesk({ open, source, layout, t, onClose, onUse }: CopyDeskProps) {
