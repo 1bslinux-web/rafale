@@ -22,30 +22,29 @@ remote's redesigned README and screenshots were re-committed on top of the anony
 so the landing page is the newer one. Every commit and tag on the remote is authored and
 tagged as `1bslinux-web@users.noreply.github.com`; `main` is the only branch.
 
-Signed releases **v0.2.0**, **v0.2.1** and **v0.3.0** were published on 2026-12-19 by the
-Release workflow: the NSIS installer, its `.exe.sig` signature and `latest.json`. The
-in-app update from 0.2.0 to 0.2.1 and from 0.2.1 to 0.3.0 was verified end to end in the
-installed app on this PC (D26); for 0.3.0 the release notes travelled from the
-`CHANGELOG.md` section into both the GitHub release and the update manifest (D27). Only
-**v0.3.0** is public now: `v0.1.0`, `v0.2.0` and `v0.2.1` are drafts and their remote tags
-were deleted (local tags kept), so the public Releases and Tags pages show a single release
-(D29). The README carries CI, release, license and download badges plus a 5-second gameplay
+Signed releases **v0.2.0**, **v0.2.1** and **v0.3.0** were published on 2026-12-19 and
+**v0.4.0** on 2026-12-21 by the Release workflow: the NSIS installer, its `.exe.sig`
+signature and `latest.json`. The in-app update from 0.2.0 to 0.2.1, from 0.2.1 to 0.3.0 and
+from 0.3.0 to 0.4.0 was verified end to end in the installed app on this PC (D26, D32); for
+0.3.0 and 0.4.0 the release notes travelled from the `CHANGELOG.md` section into both the
+GitHub release and the update manifest (D27). **v0.4.0** (latest) and **v0.3.0** are public;
+`v0.1.0`, `v0.2.0` and `v0.2.1` are drafts and their remote tags were deleted (local tags
+kept) (D29). The README carries CI, release, license and download badges plus a 5-second gameplay
 GIF (`docs/images/gameplay.gif`), `.github/ISSUE_TEMPLATE/` holds bug and feature forms,
 and issues #1–#3 are open `good first issue` tasks for translations, keyboard layouts and
 quotes; the owner removed `CLAUDE.md` and `AGENTS.md`, so `CONTRIBUTING.md` and
 `docs/ARCHITECTURE.md` are the working references (D30). CI also runs `cargo fmt --check`
 and `cargo clippy --locked --all-targets -- -D warnings` on the
-Windows desktop job. Manifests are at **0.3.0**.
+Windows desktop job. Manifests are at **0.4.0**.
 
-The 2026-12-21 audit fixes are in the working tree: the Windows layout command returns the
-full KLID with `GetKeyboardLayoutNameW` (D31), a literal dead key resolves to the dead key
-plus Space and the space bar flows through the dead-key machine, practice words and quotes
-are typeable on every layout of their language (the generator drops 20 untypeable words and
-three quotes were rewritten) and code snippets are filtered by the active layout, a corrupt
-history is backed up to `history-corrupt.json` before a new save, imports ask for
+The 2026-12-21 audit fixes shipped in **v0.4.0** (`dc272a4`): the Windows layout command
+returns the full KLID with `GetKeyboardLayoutNameW` (D31), a literal dead key resolves to the
+dead key plus Space and the space bar flows through the dead-key machine, practice words and
+quotes are typeable on every layout of their language (the generator drops 20 untypeable
+words and three quotes were rewritten) and code snippets are filtered by the active layout,
+a corrupt history is backed up to `history-corrupt.json` before a new save, imports ask for
 confirmation, storage failures raise a toast, the Training mode has an error boundary, and
-dropped files are decoded as UTF-8, UTF-16 or Windows-1252. `main` is still 0.3.0; these
-changes ship with the next release.
+dropped files are decoded as UTF-8, UTF-16 or Windows-1252.
 
 ## Verified commands
 
@@ -57,6 +56,9 @@ changes ship with the next release.
 | `pnpm data:generate` (2026-12-21) | wrote 7 languages, 6863 words, 140 quotes, 12 code snippets; a second run left `data/practice` unchanged (`git diff --exit-code` empty); `fr` 1k 980 words, `de` 1k 968, `de` 200 200 |
 | `cargo test --locked` in `apps/desktop/src-tauri` (2026-12-21) | passed — 9 tests (6 existing + `klid_from_utf16` parsing + `history-corrupt` store) |
 | `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings` in `apps/desktop/src-tauri` (2026-12-21) | passed |
+| CI on `main` for 0.4.0 — run `50885318462` (2026-12-21) | success (`dc272a4`) |
+| Release `v0.4.0` — run `50886046609` (2026-12-21) | success (started 19:57:12Z, completed 20:02:52Z) — `Rafale_0.4.0_x64-setup.exe` (3,440,148 bytes, MZ header, sha256 `72fd0336…746755`), `.sig` (436 bytes), `latest.json` (1,709 bytes); manifest `version: 0.4.0`, pub_date `2026-12-21T20:02:17.387Z`, signature equals the `.sig` asset, notes equal the `CHANGELOG.md` `[0.4.0]` section (989 chars) and the GitHub release body; latest release is `Rafale v0.4.0`; anonymous `latest.json` and installer return HTTP 200 and the downloaded manifest is identical to the release asset |
+| End-to-end in-app update 0.3.0 → 0.4.0 (2026-12-21) | Settings → Updates in 0.3.0 showed "Güncelleme var: v0.4.0"; "İndir ve kur" ran the passive installer and the app restarted as 0.4.0 (new PID 33836, registry `DisplayVersion` 0.4.0, `rafale.exe` ProductVersion 0.4.0, Settings showed "Sürüm 0.4.0"); `settings.json`, `history.json` and `arcade-best.json` SHA-256 hashes are identical before install, after the restart and after closing the app (`ecba3d8f…`, `b513d4f4…`, `4bdc7027…`); the app was closed afterwards |
 | `pnpm test` (2026-12-19) | passed — 43 test files, 342 tests (core 11 files / 118 tests, ui 31 / 221, datagen 1 / 3) |
 | `pnpm typecheck` (2026-12-19) | passed — all 4 workspace packages |
 | `pnpm build:ui` (2026-12-19) | passed — Vite built `apps/desktop/dist` |
@@ -112,10 +114,11 @@ changes ship with the next release.
 
 - Windows 11 (git-bash), Node v26.15.0, pnpm 10.34.7, rustc/cargo 1.100.0.
 - Repository `github.com/1bslinux-web/rafale`: public, one branch `main`. Public tags and
-  releases: only `v0.3.0` (signed, with `latest.json`). `v0.1.0`, `v0.2.0` and `v0.2.1` are
-  drafts (invisible to the public, visible to maintainers) and their remote tags are gone;
-  their local annotated tags are kept (D29). Version **0.3.0** in every manifest
-  (`package.json` files, `Cargo.toml`/`Cargo.lock`, `tauri.conf.json`).
+  releases: **v0.4.0** (latest, signed, with `latest.json`) and **v0.3.0** (signed, with
+  `latest.json`). `v0.1.0`, `v0.2.0` and `v0.2.1` are drafts (invisible to the public,
+  visible to maintainers) and their remote tags are gone; their local annotated tags are
+  kept (D29). Version **0.4.0** in every manifest (`package.json` files,
+  `Cargo.toml`/`Cargo.lock`, `tauri.conf.json`).
 - Repository page: topics `keyboard, open-source, react, rust, tauri, touch-typing,
   typescript, typing-game, typing-tutor, windows`; issue templates in
   `.github/ISSUE_TEMPLATE/`; open issues #1–#3 (`good first issue`). Social preview image
@@ -134,9 +137,11 @@ changes ship with the next release.
   of the bundled git's `helper-selector`, which hangs. `gh` (winget, 2.108.0) is logged in as
   `1bslinux-web` through the keyring.
 - E2E artefacts (outside the repo): installers, pre-update config copy and hashes in
-  `%TEMP%\rafale-e2e\`; the app is installed at `%LOCALAPPDATA%\Rafale` (0.3.0) and was left
-  closed; the config in `%APPDATA%\app.rafale.desktop` is byte-identical to its pre-test
-  state (`settings.json` `a3d56ca…`, `history.json` `e51ac9e…`).
+  `%TEMP%\rafale-e2e\` (the 0.4.0 release assets and the `pre-040` config backup are under
+  `v0.4.0-release` and `pre-040`); the app is installed at `%LOCALAPPDATA%\Rafale` (0.4.0)
+  and was left closed; the config in `%APPDATA%\app.rafale.desktop` is byte-identical to
+  its pre-update state for the 0.3.0 → 0.4.0 run (`settings.json` `ecba3d8f…`,
+  `history.json` `b513d4f4…`, `arcade-best.json` `4bdc7027…`).
 
 ## Known risks
 
@@ -165,12 +170,12 @@ changes ship with the next release.
 
 1. Upload `docs/images/social-preview.png` in Settings → Social preview (no API; one click)
    and check the link card.
-2. Stage 4's first wave is shipped in v0.3.0 (five layouts and three practice languages,
-   D28). Next feature work: more layouts (Nordic, Cyrillic, AZERTY variants) and interface
-   languages, or Windows code signing when a certificate becomes available.
-3. Cut the next release (0.4.0 for new features) with the documented bump → CHANGELOG
+2. Stage 4's first wave shipped in v0.3.0 (five layouts and three practice languages, D28)
+   and the 2026-12-21 audit fixes shipped in v0.4.0 (D31, D32). Next feature work: more
+   layouts (Nordic, Cyrillic, AZERTY variants) and interface languages, or Windows code
+   signing when a certificate becomes available.
+3. Cut the next release (0.5.0 for new features) with the documented bump → CHANGELOG
    section → commit → annotated tag → push flow (`CONTRIBUTING.md`, "Releasing"); its
-   release notes come from the `CHANGELOG.md` section. The 2026-12-21 audit fixes are in
-   `[Unreleased]` and should be part of it.
+   release notes come from the `CHANGELOG.md` section.
 4. Optionally run a real-build visual check of the import-confirmation dialog and the
-   storage-error toast before releasing.
+   storage-error toast (shipped in 0.4.0 with unit/component tests only).

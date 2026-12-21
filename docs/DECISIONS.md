@@ -261,3 +261,12 @@ are filtered by the active layout with `typeableCodeSnippets`. A corrupt history
 up to `history-corrupt.json` (`HISTORY_BACKUP_KEY`) before it is replaced, and importing a
 history asks for confirmation. Storage errors flow through `reportStorageError` to a toast
 in the shell. Dropped files are decoded as UTF-8, UTF-16 with a BOM, or Windows-1252.
+
+**D32. v0.4.0 published (2026-12-21).** The audit fixes of D31 shipped as `v0.4.0`: `main`
+at `dc272a4` (CI run `50885318462`), annotated tag `v0.4.0`, Release run `50886046609`
+succeeded and published `Rafale_0.4.0_x64-setup.exe` (3,440,148 bytes, sha256
+`72fd0336…746755`), its `.sig` (436 bytes) and `latest.json` (1,709 bytes, version 0.4.0,
+notes equal the `CHANGELOG.md` `[0.4.0]` section). The in-app update from the installed
+0.3.0 to 0.4.0 was verified end to end on this PC (Settings → Updates, passive installer,
+restart; registry and exe report 0.4.0; settings, history and arcade-best hashes unchanged).
+Public releases are now `v0.4.0` (latest) and `v0.3.0`; `v0.1.0`–`v0.2.1` remain drafts.

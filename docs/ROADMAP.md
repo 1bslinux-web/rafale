@@ -6,7 +6,7 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
 ## Now — P1 gaps
 
 - **Code signing.** `.github/workflows/release.yml` builds and publishes the NSIS installer
-  from a `v*` tag; release `v0.3.0` is signed for the updater, but without a
+  from a `v*` tag; releases `v0.3.0` and `v0.4.0` are signed for the updater, but without a
   Windows certificate the installer stays unsigned and SmartScreen warns. Add the certificate
   and Tauri's signing configuration when one is available.
 
