@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-21
+
 ### Fixed
 
 - Variant keyboard layouts (Turkish F, US Dvorak, US Colemak) are detected when

@@ -1,6 +1,6 @@
 [package]
 name = "rafale"
-version = "0.3.0"
+version = "0.4.0"
 description = "Rafale: a touch typing tutor for the desktop"
 authors = ["Rafale contributors"]
 license = "MIT"
