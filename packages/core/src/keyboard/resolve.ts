@@ -49,8 +49,9 @@ function stepOf(hit: DirectHit, ch: string): ComboStep | DeadComboStep {
 /**
  * Returns the steps needed to type a character:
  * - one step: target key plus modifiers (e.g. TR-Q '$' → Digit4 + altGr)
- * - dead key: [dead key step, base character step] (e.g. 'ê' → '^' then KeyE)
- * Bulunamazsa null.
+ * - dead key composition: [dead key step, base character step] (e.g. 'ê' → '^' then KeyE)
+ * - literal dead key: [dead key step, Space] (e.g. '^' → '^' then Space)
+ * Returns null when the character cannot be typed on the layout.
  */
 export function resolveCharacter(
   layout: LogicalLayout,
@@ -58,13 +59,19 @@ export function resolveCharacter(
 ): (ComboStep | DeadComboStep)[] | null {
   if (!ch) return null;
 
-  // 1) Direct (non-dead) key match.
+  // 1) Direct (non-dead) key match. `findCharHit(..., false)` falls back to dead keys, so a
+  //    dead hit is handled below instead of being returned as a one-step combination.
   const direct = findCharHit(layout, ch, false);
-  if (direct) return [stepOf(direct, ch)];
+  if (direct && !direct.dead) return [stepOf(direct, ch)];
 
-  // 2) The target itself is a dead character (e.g. '^').
-  const deadLiteral = findCharHit(layout, ch, true);
-  if (deadLiteral) return [stepOf(deadLiteral, ch)];
+  // 2) The target itself is a dead character: type the dead key and then Space. Only when
+  //    the layout's space combination yields that character (fr-CH '¨' + ' ' → '"').
+  if (direct?.dead) {
+    const spaceHit = findCharHit(layout, ' ', false);
+    if (spaceHit && layout.deadKeys[ch]?.[' '] === ch) {
+      return [stepOf(direct, ch), { key: spaceHit.key, modifiers: modifiersOf(spaceHit.layer) }];
+    }
+  }
 
   // 3) Dead key composition: deadChar + baseChar → ch.
   for (const [deadChar, table] of Object.entries(layout.deadKeys)) {

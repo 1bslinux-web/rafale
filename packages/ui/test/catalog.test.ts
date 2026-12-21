@@ -109,10 +109,22 @@ describe('keyboard layout catalog', () => {
   it('keeps dead-key tables consistent with their accent keys', () => {
     for (const layout of layouts) {
       for (const deadChar of Object.keys(layout.deadKeys)) {
-        expect(
-          resolveCharacter(layout, deadChar),
-          `${layout.id}: literal dead char ${deadChar}`,
-        ).not.toBeNull();
+        const steps = resolveCharacter(layout, deadChar);
+        const literal = layout.deadKeys[deadChar]?.[' '] === deadChar;
+        if (literal) {
+          expect(steps, `${layout.id}: literal dead char ${deadChar}`).not.toBeNull();
+          if (steps !== null && 'dead' in steps[0]!) {
+            expect(steps).toHaveLength(2);
+            expect(steps[1]).toMatchObject({ key: 'Space', modifiers: [] });
+          }
+        } else {
+          // Not on any non-dead key and the space combination is not the literal itself
+          // (fr-CH '¨' + ' ' → '"'; fr-CA '¸' has no space combination), so it is untypeable.
+          expect(
+            steps,
+            `${layout.id}: dead char ${deadChar} has no literal space combination`,
+          ).toBeNull();
+        }
       }
     }
   });

@@ -34,10 +34,16 @@ describe('resolveCharacter', () => {
     ]);
   });
 
-  it('resolves a literal dead-key character to its dead step', () => {
+  it('resolves a literal dead-key character as the dead key and then Space', () => {
     expect(resolveCharacter(fixtureLayout, '^')).toEqual([
       { key: 'BracketLeft', modifiers: [], dead: '^' },
+      { key: 'Space', modifiers: [] },
     ]);
+  });
+
+  it('returns null for a dead key whose space combination is a different character', () => {
+    // fixture: '¨' + ' ' → '"' (like fr-CH), so the literal '¨' cannot be typed.
+    expect(resolveCharacter(fixtureLayout, '¨')).toBeNull();
   });
 
   it('returns null for unknown or empty characters', () => {

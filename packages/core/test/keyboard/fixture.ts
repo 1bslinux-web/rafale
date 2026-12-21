@@ -15,9 +15,10 @@ export const fixtureLayout: LogicalLayout = {
     KeyA: { normal: 'a', shift: 'A' },
     KeyX: { normal: 'x', shift: 'X', altGr: '…', shiftAltGr: '»' },
     BracketLeft: { normal: '^', shift: '¨', altGr: '[', dead: ['normal', 'shift'] },
+    Space: { normal: ' ' },
   },
   deadKeys: {
-    '^': { a: 'â', e: 'ê', E: 'Ê', i: 'î' },
-    '¨': { a: 'ä', e: 'ë' },
+    '^': { a: 'â', e: 'ê', E: 'Ê', i: 'î', ' ': '^' },
+    '¨': { a: 'ä', e: 'ë', ' ': '"' },
   },
 };
