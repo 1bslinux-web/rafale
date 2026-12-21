@@ -1,5 +1,5 @@
-// ErrorBoundary.tsx — if a mode (Flow or Arcade) crashes, shows a reload button instead of
-// blanking the whole app; "Reload mode" resets the boundary.
+// ErrorBoundary.tsx — if a mode crashes, shows a reload button instead of blanking the whole
+// app; "Reload mode" resets the boundary.
 import { Component, Fragment, type ErrorInfo, type ReactNode } from 'react';
 
 export interface ErrorBoundaryProps {

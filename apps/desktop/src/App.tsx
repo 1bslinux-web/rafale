@@ -472,23 +472,25 @@ export function App() {
   let stage;
   if (screen === 'training') {
     stage = (
-      <TrainingMode
-        settings={settings}
-        keyboard={keyboard}
-        curriculum={curriculum}
-        onSelectLesson={(ref) => {
-          clearCustom();
-          selectLesson(ref);
-        }}
-        onSound={playSound}
-        t={t}
-        modalBlocking={modalBlocking}
-        dialogOpen={dialogOpen}
-        onFocusChange={setFocus}
-        custom={customFor('training')}
-        onClearCustom={clearCustom}
-        autoFocusOnMount={autoFocus}
-      />
+      <ErrorBoundary key={screen} title={t('Mode failed to load')} retryLabel={t('Reload mode')}>
+        <TrainingMode
+          settings={settings}
+          keyboard={keyboard}
+          curriculum={curriculum}
+          onSelectLesson={(ref) => {
+            clearCustom();
+            selectLesson(ref);
+          }}
+          onSound={playSound}
+          t={t}
+          modalBlocking={modalBlocking}
+          dialogOpen={dialogOpen}
+          onFocusChange={setFocus}
+          custom={customFor('training')}
+          onClearCustom={clearCustom}
+          autoFocusOnMount={autoFocus}
+        />
+      </ErrorBoundary>
     );
   } else {
     stage = (
