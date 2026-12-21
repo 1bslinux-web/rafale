@@ -84,6 +84,33 @@ describe('useSmartTypingInput', () => {
     expect(result.current.pendingDead).toBeNull();
   });
 
+  it('finishes a dead key with Space (tr-Q: ^ then Space types ^)', () => {
+    const { out, result } = setup(trQ);
+    act(() => {
+      result.current.handleKeyDown({ key: '^', code: 'Digit3', shiftKey: true });
+    });
+    expect(result.current.pendingDead).toBe('^');
+    act(() => {
+      result.current.handleKeyDown({ key: ' ', code: 'Space' });
+    });
+    expect(out).toEqual([{ kind: 'char', char: '^' }]);
+    expect(result.current.pendingDead).toBeNull();
+  });
+
+  it('uses the layout space composition for a pending dead key (fr-CH: ¨ then Space types ")', () => {
+    const frCh = layouts.find((l) => l.id === 'fr-CH')!;
+    const { out, result } = setup(frCh);
+    act(() => {
+      result.current.handleKeyDown({ key: '¨', code: 'BracketRight' });
+    });
+    expect(result.current.pendingDead).toBe('¨');
+    act(() => {
+      result.current.handleKeyDown({ key: ' ', code: 'Space' });
+    });
+    expect(out).toEqual([{ kind: 'char', char: '"' }]);
+    expect(result.current.pendingDead).toBeNull();
+  });
+
   it('passes special keys through when no dead key is pending', () => {
     const { out, result } = setup(trQ);
     act(() => {

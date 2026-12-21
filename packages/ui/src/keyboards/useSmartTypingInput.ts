@@ -83,7 +83,17 @@ export function useSmartTypingInput({ layout, onKey }: UseSmartTypingInputOption
         return true;
       }
 
-      if (e.key === ' ') {
+      if (e.key === ' ' || e.code === 'Space') {
+        // A pending dead key composes with the space bar (e.g. '^' + ' ' → '^'); the space
+        // key goes through the same state machine as any other layout key.
+        if (machine.pending !== null) {
+          const resolved = machine.handle({ code: 'Space', shift: e.shiftKey === true, altGr });
+          if (resolved.type === 'char') {
+            setPendingDead(null);
+            emitChar(resolved.char);
+            return true;
+          }
+        }
         clearPending();
         onKeyRef.current({ kind: 'space', char: ' ' });
         return true;
