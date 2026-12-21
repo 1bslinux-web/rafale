@@ -67,37 +67,38 @@ pub fn write_store(app: tauri::AppHandle, name: String, contents: String) -> Res
     write_store_file(&dir, &name, &contents)
 }
 
-/// Active keyboard layout of the foreground window as a Windows layout id (KLID), e.g.
-/// "0000041F" for Turkish Q. Errors on platforms without system layout detection.
+/// Active keyboard layout of the app as a Windows layout id (KLID), e.g. "0001041F" for
+/// Turkish F. Errors on platforms without system layout detection.
 #[tauri::command]
 pub fn active_keyboard_layout() -> Result<String, String> {
     keyboard_layout::active_klid()
 }
 
+/// Parses the eight UTF-16 digits written by `GetKeyboardLayoutNameW` into an uppercase KLID.
+fn klid_from_utf16(units: &[u16]) -> Result<String, String> {
+    let text = String::from_utf16(units).map_err(|e| format!("invalid keyboard layout id: {e}"))?;
+    if text.len() != 8 || !text.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err(format!("unexpected keyboard layout id: {text:?}"));
+    }
+    Ok(text.to_ascii_uppercase())
+}
+
 #[cfg(windows)]
 mod keyboard_layout {
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyboardLayout;
-    use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetForegroundWindow, GetWindowThreadProcessId,
-    };
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyboardLayoutNameW;
 
-    /// Active keyboard layout of the foreground window as a KLID (the low word of the HKL).
+    /// The keyboard layout id (KLID) of the calling thread's active layout, e.g. "0001041F"
+    /// for Turkish F. Tauri runs synchronous commands on the main thread, so while the app
+    /// has focus this is the active layout of the foreground window.
     pub fn active_klid() -> Result<String, String> {
-        // SAFETY: the three Win32 calls take plain handles and out-pointers. The foreground
-        // window handle is only passed to GetWindowThreadProcessId, which accepts a null
-        // process-id pointer, and GetKeyboardLayout only reads the thread's input state.
-        unsafe {
-            let window = GetForegroundWindow();
-            if window.is_null() {
-                return Err("no foreground window".into());
-            }
-            let thread = GetWindowThreadProcessId(window, std::ptr::null_mut());
-            if thread == 0 {
-                return Err("the foreground window has no thread".into());
-            }
-            let hkl = GetKeyboardLayout(thread);
-            Ok(format!("{:08X}", (hkl as usize) & 0xFFFF))
+        // KLID strings are eight hex digits plus the NUL terminator (KL_NAMELENGTH = 9).
+        let mut buffer = [0u16; 9];
+        // SAFETY: buffer is a valid writable buffer of KL_NAMELENGTH UTF-16 code units.
+        let ok = unsafe { GetKeyboardLayoutNameW(buffer.as_mut_ptr()) };
+        if ok == 0 {
+            return Err("could not read the active keyboard layout".into());
         }
+        super::klid_from_utf16(&buffer[..8])
     }
 }
 
@@ -203,5 +204,21 @@ mod tests {
             read_store_file(&nested, "settings").unwrap().as_deref(),
             Some("{}")
         );
+    }
+
+    #[test]
+    fn klid_from_utf16_accepts_uppercase_and_lowercase_hex() {
+        let upper: Vec<u16> = "0001041F".encode_utf16().collect();
+        assert_eq!(klid_from_utf16(&upper).unwrap(), "0001041F");
+        let lower: Vec<u16> = "0001041f".encode_utf16().collect();
+        assert_eq!(klid_from_utf16(&lower).unwrap(), "0001041F");
+    }
+
+    #[test]
+    fn klid_from_utf16_rejects_short_or_non_hex_input() {
+        let short: Vec<u16> = "0000".encode_utf16().collect();
+        assert!(klid_from_utf16(&short).is_err());
+        let bad: Vec<u16> = "0001041G".encode_utf16().collect();
+        assert!(klid_from_utf16(&bad).is_err());
     }
 }
