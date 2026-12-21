@@ -285,4 +285,5 @@ export type { CommandItem } from './utils/commands';
 export { MAX_SAVED_TEXTS, TEXTS_KEY, createTextStore, normalizeTexts, textStore, titleFor, useSavedTexts } from './history/texts';
 export type { SavedText, TextStore } from './history/texts';
 export { createWordPicker } from './utils/words';
+export { decodeTextBytes } from './utils/textDecode';
 export { useReducedMotion } from './utils/useReducedMotion';
