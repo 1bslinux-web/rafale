@@ -229,7 +229,7 @@ export function ArcadeGame({
   // refreshed live when the document theme changes.
   useEffect(() => {
     const sync = () => {
-      paletteRef.current = readArcadePalette(rootRef.current);
+      paletteRef.current = readArcadePalette(canvasRef.current);
     };
     sync();
     if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return;

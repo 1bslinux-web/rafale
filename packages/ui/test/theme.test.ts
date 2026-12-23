@@ -7,6 +7,22 @@ import { contrastRatio } from '../src/utils/contrast';
 const repoRoot = resolve(process.cwd(), '../..');
 const themesCss = readFileSync(resolve(repoRoot, 'packages/ui/src/themes/themes.css'), 'utf8');
 
+const blockFor = (theme: (typeof THEME_IDS)[number]): string => {
+  if (theme === 'ultraviolet') {
+    const m = /:root\s*\{([^}]*)\}/.exec(themesCss);
+    if (!m) throw new Error('missing :root block');
+    return m[1]!;
+  }
+  const m = new RegExp(`:root\\[data-theme='${theme}'\\]\\s*\\{([^}]*)\\}`).exec(themesCss);
+  if (!m) throw new Error(`missing block for theme ${theme}`);
+  return m[1]!;
+};
+const tokenIn = (block: string, name: string): string => {
+  const m = new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(block);
+  if (!m) throw new Error(`missing token ${name}`);
+  return m[1]!;
+};
+
 describe('Themes', () => {
   it('exposes Ultraviolet, Daylight and High contrast and rejects retired themes', () => {
     expect([...THEME_IDS]).toEqual(['ultraviolet', 'daylight', 'high-contrast']);
@@ -100,21 +116,6 @@ describe('Themes', () => {
   });
 
   it('all three themes meet WCAG AA contrast (≥4.5:1) for text, mode accents and primary buttons', () => {
-    const blockFor = (theme: (typeof THEME_IDS)[number]): string => {
-      if (theme === 'ultraviolet') {
-        const m = /:root\s*\{([^}]*)\}/.exec(themesCss);
-        if (!m) throw new Error('missing :root block');
-        return m[1]!;
-      }
-      const m = new RegExp(`:root\\[data-theme='${theme}'\\]\\s*\\{([^}]*)\\}`).exec(themesCss);
-      if (!m) throw new Error(`missing block for theme ${theme}`);
-      return m[1]!;
-    };
-    const tokenIn = (block: string, name: string): string => {
-      const m = new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(block);
-      if (!m) throw new Error(`missing token ${name}`);
-      return m[1]!;
-    };
     for (const theme of THEME_IDS) {
       const block = blockFor(theme);
       const bg = tokenIn(block, '--c-bg');
@@ -134,5 +135,24 @@ describe('Themes', () => {
     }
     const uv = blockFor('ultraviolet');
     expect(contrastRatio(tokenIn(uv, '--c-text-dim'), tokenIn(uv, '--c-surface'))).toBeLessThan(3.2);
+  });
+
+  it('the arcade arena keeps light text on its dark ground in Daylight', () => {
+    const arena = /:root\[data-theme='daylight'\] \.rf-arcade-canvas-wrap\s*\{([^}]*)\}/.exec(themesCss)?.[1];
+    expect(arena).toBeDefined();
+    const ground = tokenIn(blockFor('daylight'), '--arc-space');
+    for (const token of [
+      '--c-text', '--c-text-muted', '--c-accent', '--mode-arcade', '--c-ok', '--c-err', '--c-amber', '--c-violet',
+    ]) {
+      expect(contrastRatio(tokenIn(arena!, token), ground), token).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrastRatio(tokenIn(arena!, '--c-on-accent'), tokenIn(arena!, '--c-accent'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('arcade selects do not reset the arrow of .rf-select', () => {
+    const css = readFileSync(resolve(repoRoot, 'packages/ui/src/styles/arcade.css'), 'utf8');
+    const rule = /\.rf-arcade-config select \{([^}]*)\}/.exec(css)![1]!;
+    expect(rule).not.toMatch(/background\s*:/);
+    expect(rule).toContain('background-color:');
   });
 });

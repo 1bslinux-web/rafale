@@ -290,6 +290,37 @@
   --arc-label-bg: rgba(14, 11, 30, 0.9);
 }
 
+/* The arcade arena stays dark in Daylight too: everything drawn on it takes the light-on-dark
+ * tokens of Ultraviolet (the canvas palette is read from here as well). */
+:root[data-theme='daylight'] .rf-arcade-canvas-wrap {
+  color-scheme: dark;
+  color: var(--c-text);
+  --c-bg: #040607;
+  --c-surface: #13101F;
+  --c-surface-2: #1B1630;
+  --c-surface-hover: #251E40;
+  --c-border: rgba(227, 217, 252, 0.08);
+  --c-border-strong: rgba(227, 217, 252, 0.16);
+  --c-text: #E3D9FC;
+  --c-text-muted: #A396C8;
+  --c-text-dim: #5E537E;
+  --c-on-accent: #0A0612;
+  --c-amber: #FFB86B;
+  --c-amber-soft: rgba(255, 184, 107, 0.14);
+  --c-ok: #5BE3A9;
+  --c-err: #FF5D7D;
+  --c-violet: #8B6DFF;
+  --mode-arcade: #FF5CCB;
+  --glow-amber: rgba(255, 184, 107, 0.35);
+  --brand-gradient-text: linear-gradient(135deg, #E3D9FC 0%, #D58BFF 42%, #BF40FA 70%, #8B6DFF 100%);
+  --panel-shadow: inset 0 1px 0 rgba(227, 217, 252, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4),
+    0 18px 40px -24px rgba(73, 40, 194, 0.55);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --c-accent: #FF5CCB;
+  --c-accent-soft: color-mix(in srgb, var(--c-accent) 16%, transparent);
+  --glow-accent: color-mix(in srgb, var(--c-accent) 38%, transparent);
+}
+
 /* ---- High contrast: pure black, bright AAA accents, clear non-color error & focus cues ---- */
 :root[data-theme='high-contrast'] {
   color-scheme: dark;
