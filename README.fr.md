@@ -8,14 +8,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/1bslinux-web/rafale/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/1bslinux-web/rafale/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="Statut CI"></a>
-  <a href="https://github.com/1bslinux-web/rafale/releases/latest"><img src="https://img.shields.io/github/v/release/1bslinux-web/rafale?style=flat-square&amp;label=version" alt="Dernière version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/1bslinux-web/rafale?style=flat-square" alt="Licence : MIT"></a>
-  <a href="https://github.com/1bslinux-web/rafale/releases"><img src="https://img.shields.io/github/downloads/1bslinux-web/rafale/total?style=flat-square&amp;label=t%C3%A9l%C3%A9chargements" alt="Téléchargements"></a>
+  <a href="https://github.com/nazreb/rafale/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/nazreb/rafale/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="Statut CI"></a>
+  <a href="https://github.com/nazreb/rafale/releases/latest"><img src="https://img.shields.io/github/v/release/nazreb/rafale?style=flat-square&amp;label=version" alt="Dernière version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/nazreb/rafale?style=flat-square" alt="Licence : MIT"></a>
+  <a href="https://github.com/nazreb/rafale/releases"><img src="https://img.shields.io/github/downloads/nazreb/rafale/total?style=flat-square&amp;label=t%C3%A9l%C3%A9chargements" alt="Téléchargements"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/1bslinux-web/rafale/releases/latest"><img src="docs/images/download.fr.svg" alt="Télécharger pour Windows" height="46"></a>
+  <a href="https://github.com/nazreb/rafale/releases/latest"><img src="docs/images/download.fr.svg" alt="Télécharger pour Windows" height="46"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> &nbsp; <b>Français</b></p>
@@ -80,7 +80,7 @@
 
 ## Installation
 
-L’installateur se trouve dans la [dernière version](https://github.com/1bslinux-web/rafale/releases/latest).
+L’installateur se trouve dans la [dernière version](https://github.com/nazreb/rafale/releases/latest).
 Windows est la plateforme principale ; des versions macOS et Linux sont possibles avec Tauri mais
 n’ont pas encore été testées.
 L’installateur n’est pas encore signé (code signing Windows) : SmartScreen peut afficher un
