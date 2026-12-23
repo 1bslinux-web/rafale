@@ -62,7 +62,7 @@ export function FlowMode({
   const config = useMemo<PracticeConfig>(
     () =>
       custom !== null
-        ? { mode: 'custom', customText: custom.text }
+        ? { mode: 'custom', customText: custom.text, customKind: custom.kind }
         : {
             mode: prefs.practiceMode,
             durationSec: prefs.practiceDuration,

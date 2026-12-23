@@ -131,6 +131,14 @@ describe('WordStream + chart + meter', () => {
     expect(container.querySelector('.rf-flow-caret')).not.toBeNull();
   });
 
+  it('marks the space the caret waits at while extra letters are typed', () => {
+    const { container, rerender } = render(<WordStream targetText="ab cd" typed="ab" extra={1} status="running" />);
+    const space = () => container.querySelector('[data-index="2"]')!.className.split(' ');
+    expect(space()).toEqual(expect.arrayContaining(['is-wrong', 'is-active']));
+    rerender(<WordStream targetText="ab cd" typed="ab" extra={0} status="running" />);
+    expect(space()).toEqual(expect.arrayContaining(['is-pending', 'is-active']));
+  });
+
   it('renders a consistency chart with one dot per sample', () => {
     const { container } = render(<ConsistencyChart samples={[1, 2, 3, 2]} />);
     expect(screen.getByRole('img', { name: 'Consistency chart' })).toBeTruthy();
@@ -240,6 +248,42 @@ describe('PracticeView integration', () => {
     );
     expect(container.querySelector('.rf-flow-stream')?.textContent?.replace(/\s+/g, '')).toBe('abcd');
     expect(screen.getByText('Test code')).toBeTruthy();
+  });
+
+  it('prose waits at a space after an extra letter; code keeps every position', () => {
+    const onSound = vi.fn();
+    const view = (customKind: 'prose' | 'code') => (
+      <PracticeView
+        sources={sources}
+        language="en"
+        onLanguageChange={vi.fn()}
+        config={{ mode: 'custom', customText: 'ab cd', customKind }}
+        onConfigChange={vi.fn()}
+        layout={trQ}
+        geometry={geometry}
+        onSound={onSound}
+      />
+    );
+    const press = (key: string) =>
+      fireEvent.keyDown(screen.getByLabelText('Typing test'), {
+        key,
+        code: key === ' ' ? 'Space' : `Key${key.toUpperCase()}`,
+      });
+    const { container, rerender } = render(view('prose'));
+    const charClass = (i: number) => container.querySelector(`[data-index="${i}"]`)!.className;
+    press('a');
+    press('b');
+    press('x');
+    expect(onSound).toHaveBeenLastCalledWith('error', expect.anything());
+    expect(charClass(2)).toContain('is-wrong is-active');
+    [' ', 'c', 'd'].forEach(press);
+    expect(screen.getByRole('region', { name: 'Test results' })).toBeTruthy();
+
+    rerender(view('code'));
+    press('a');
+    press(' ');
+    expect(charClass(1)).toContain('is-wrong');
+    expect(charClass(2)).toContain('is-active');
   });
 
   it('focus-loss overlay: first key dismisses without typing and restores focus', () => {

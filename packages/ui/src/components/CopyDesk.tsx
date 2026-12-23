@@ -26,7 +26,7 @@ export interface CopyDeskProps {
   layout: LogicalLayout;
   t: Translator;
   onClose: () => void;
-  onUse: (target: CopyDeskTarget, text: { title: string; text: string }) => void;
+  onUse: (target: CopyDeskTarget, text: { title: string; text: string; kind: CleanKind }) => void;
 }
 
 export function CopyDesk({ open, source, layout, t, onClose, onUse }: CopyDeskProps) {
@@ -74,7 +74,7 @@ export function CopyDesk({ open, source, layout, t, onClose, onUse }: CopyDeskPr
     if (!ready) return;
     if (save) textStore().save({ title: finalTitle, text: cleaned.text, kind });
     const useTitle = parts.length > 1 ? `${finalTitle} (${safePart + 1}/${parts.length})` : finalTitle;
-    onUse(target, { title: useTitle, text: activePart });
+    onUse(target, { title: useTitle, text: activePart, kind });
   };
 
   return (

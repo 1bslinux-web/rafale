@@ -39,6 +39,7 @@ export function usePracticeTest({ source, config, seed }: UsePracticeTestOptions
       config.codeId,
       config.codeLanguage,
       config.customText,
+      config.customKind,
       seed,
     ],
   );

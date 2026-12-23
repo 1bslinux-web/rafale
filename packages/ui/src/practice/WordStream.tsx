@@ -7,6 +7,8 @@ import type { PracticeStatus } from '@rafale/core';
 export interface WordStreamProps {
   targetText: string;
   typed: string;
+  /** Wrong keys typed while the caret waits at a space; the space then shows as wrong. */
+  extra?: number;
   status: PracticeStatus;
   className?: string;
   ariaLabel?: string;
@@ -18,7 +20,7 @@ const WIN_AHEAD = 450;
 const WIN_BACK_TRIGGER = 600;
 const WIN_BACK_KEEP = 300;
 
-export function WordStream({ targetText, typed, status, className, ariaLabel, ghostIndex }: WordStreamProps) {
+export function WordStream({ targetText, typed, extra = 0, status, className, ariaLabel, ghostIndex }: WordStreamProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const textRef = useRef<HTMLDivElement | null>(null);
@@ -139,8 +141,9 @@ export function WordStream({ targetText, typed, status, className, ariaLabel, gh
   const chars = [];
   for (let i = renderStart; i < renderEnd; i++) {
     const ch = targetText[i]!;
-    const stateCls = i >= typed.length ? 'is-pending' : typed[i] === ch ? 'is-correct' : 'is-wrong';
     const active = i === activeIndex;
+    const waiting = active && extra > 0;
+    const stateCls = i >= typed.length && !waiting ? 'is-pending' : typed[i] === ch ? 'is-correct' : 'is-wrong';
     chars.push(
       <span
         key={i}

@@ -4,7 +4,7 @@
 // is recorded in the history. A text from the copy desk can stand in for a lesson.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ghostLeadMs, ghostPosition, lessonStars, rateLesson, readGhost } from '@rafale/core';
-import type { Curriculum, LessonGoals, PersonalBest, PressOutcome, StumbleReport } from '@rafale/core';
+import type { CleanKind, Curriculum, LessonGoals, PersonalBest, PressOutcome, StumbleReport } from '@rafale/core';
 import {
   ComboHint,
   HintBar,
@@ -44,6 +44,8 @@ const SPEED_WINDOW_MS = 2500;
 export interface CustomLesson {
   title: string;
   text: string;
+  /** Code is typed position by position in Flow; prose realigns on Space. */
+  kind?: CleanKind;
 }
 
 export interface TrainingModeProps {

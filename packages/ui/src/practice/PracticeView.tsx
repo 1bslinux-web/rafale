@@ -160,6 +160,7 @@ export function PracticeView({
     config.quoteId,
     config.codeId,
     config.customText,
+    config.customKind,
     refocus,
   ]);
 
@@ -385,6 +386,7 @@ export function PracticeView({
             <WordStream
               targetText={snapshot.targetText}
               typed={snapshot.typed}
+              extra={snapshot.extra}
               status={snapshot.status}
               ariaLabel={t('Test text')}
               ghostIndex={showGhost ? ghostIndex : null}
