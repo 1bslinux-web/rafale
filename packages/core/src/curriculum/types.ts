@@ -2,7 +2,7 @@
 import type { LessonGoals } from '../lesson/types';
 
 /** Course kinds, in teaching order. The interface translates their titles. */
-export type CourseKind = 'home' | 'top' | 'bottom' | 'capitals' | 'punctuation' | 'numbers' | 'words';
+export type CourseKind = 'home' | 'top' | 'bottom' | 'capitals' | 'accents' | 'punctuation' | 'numbers' | 'words';
 
 /**
  * Lesson kinds:

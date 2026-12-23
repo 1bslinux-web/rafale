@@ -36,13 +36,25 @@ export function compareChars(targetText: string, typed: string): CharComparison 
   return { states, correctChars, wrongChars };
 }
 
+/** Counts correct and wrong characters without allocating a states array. */
+export function countChars(targetText: string, typed: string): { correctChars: number; wrongChars: number } {
+  const len = Math.min(targetText.length, typed.length);
+  let correctChars = 0;
+  let wrongChars = 0;
+  for (let i = 0; i < len; i++) {
+    if (typed[i] === targetText[i]) correctChars++;
+    else wrongChars++;
+  }
+  return { correctChars, wrongChars };
+}
+
 /**
  * Consistency from the coefficient of variation of the per-second raw WPM samples:
  * `100 * (1 - std/mean)`, clamped to [0,100]. 0 without samples.
  */
 export function computeConsistency(secondSamples: readonly number[]): number {
   if (secondSamples.length === 0) return 0;
-  const wpms = secondSamples.map((chars) => Math.max(0, chars) * 12); // chars/sn → WPM
+  const wpms = secondSamples.map((chars) => Math.max(0, chars) * 12); // chars/s → WPM
   const mean = wpms.reduce((a, b) => a + b, 0) / wpms.length;
   if (mean <= 0) return 0;
   const variance = wpms.reduce((a, b) => a + (b - mean) ** 2, 0) / wpms.length;
@@ -54,7 +66,7 @@ export function computeConsistency(secondSamples: readonly number[]): number {
 export function computeStats(input: ComputeStatsInput): PracticeStats {
   const elapsedMs = Math.max(0, input.elapsedMs);
   const minutes = elapsedMs / 60000;
-  const { correctChars, wrongChars } = compareChars(input.targetText, input.typed);
+  const { correctChars, wrongChars } = countChars(input.targetText, input.typed);
   const typedChars = input.typed.length;
   const wpm = minutes > 0 ? correctChars / 5 / minutes : 0;
   const rawWpm = minutes > 0 ? typedChars / 5 / minutes : 0;

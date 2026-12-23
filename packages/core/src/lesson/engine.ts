@@ -36,6 +36,7 @@ export class LessonEngine {
   private correctKeystrokes = 0;
   private wrongKeystrokes = 0;
   private backspaces = 0;
+  private correctCharCount = 0;
   private readonly log: Keystroke[] = [];
 
   constructor(text: string, options: LessonEngineOptions = {}) {
@@ -80,7 +81,7 @@ export class LessonEngine {
     if (input.kind === 'backspace') return this.stepBack();
 
     const typed = input.kind === 'space' ? ' ' : input.kind === 'enter' ? '\n' : input.char;
-    if (typed === undefined || typed === '') return 'ignored';
+    if (typed === undefined || [...typed].length !== 1) return 'ignored';
 
     const now = this.clock.now();
     if (this.status === 'idle') {
@@ -94,6 +95,8 @@ export class LessonEngine {
     const t = Math.max(0, now - this.startedAt);
     if (typed === expected) {
       this.correctKeystrokes++;
+      const prev = this.results[this.pos];
+      if (prev !== 'correct' && prev !== 'corrected') this.correctCharCount++;
       this.results[this.pos] = this.missed[this.pos] ? 'corrected' : 'correct';
       this.advance(now);
       this.log.push({ t, i: from, to: this.pos, expected, typed, ok: true });
@@ -116,7 +119,7 @@ export class LessonEngine {
 
   resume(): void {
     if (this.status !== 'paused') return;
-    this.startedAt += this.clock.now() - this.pausedAt;
+    this.startedAt += Math.max(0, this.clock.now() - this.pausedAt);
     this.status = 'active';
   }
 
@@ -135,8 +138,7 @@ export class LessonEngine {
 
   stats(): LessonStats {
     const elapsedMs = this.elapsedMs();
-    let correctChars = 0;
-    for (const r of this.results) if (r === 'correct' || r === 'corrected') correctChars++;
+    const correctChars = this.correctCharCount;
     return {
       elapsedMs,
       keystrokes: this.keystrokes,
@@ -168,6 +170,8 @@ export class LessonEngine {
     } else {
       if (this.pos === 0) return 'ignored';
       this.pos--;
+      const prev = this.results[this.pos];
+      if (prev === 'correct' || prev === 'corrected') this.correctCharCount--;
       this.results[this.pos] = 'pending';
     }
     this.backspaces++;

@@ -17,6 +17,7 @@ import {
   normalizeHistory,
   readGhost,
   summarize,
+  todayPracticeMs,
   MAX_GHOSTS,
 } from '../../src/index';
 import type { Clock, KeyInput, Keystroke, SessionRecord } from '../../src/index';
@@ -226,5 +227,23 @@ describe('history records', () => {
     expect(data.ghosts.u).toBeUndefined();
     expect(normalizeHistory('nope')).toEqual(emptyHistory());
     expect(normalizeHistory({ version: 2 })).toEqual(emptyHistory());
+  });
+
+  it('tracks per-bigram stats and today practice time', () => {
+    const now = Date.UTC(2026, 11, 23, 12);
+    const day = 86_400_000;
+    const report = analyzeKeystrokes([
+      { t: 0, i: 0, to: 1, expected: 't', typed: 't', ok: true },
+      { t: 120, i: 1, to: 2, expected: 'h', typed: 'h', ok: true },
+      { t: 220, i: 2, to: 3, expected: 'e', typed: 'x', ok: false },
+      { t: 380, i: 2, to: 3, expected: 'e', typed: 'e', ok: true },
+    ]);
+    expect(report.perBigram?.th).toEqual({ char: 'th', hits: 1, samples: 1, avgMs: 120, misses: 0 });
+    expect(report.perBigram?.he).toEqual({ char: 'he', hits: 1, samples: 1, avgMs: 160, misses: 1 });
+    let data = addSession(emptyHistory(), session({ id: 't1', startedAt: now - 1000, durationMs: 25_000 }), { report }).data;
+    data = addSession(data, session({ id: 'y1', startedAt: now - day, durationMs: 60_000 })).data;
+    expect(data.bigramStats?.['en-US']?.he).toEqual({ hits: 1, samples: 1, totalMs: 160, misses: 1 });
+    expect(normalizeHistory(data).bigramStats?.['en-US']?.th?.hits).toBe(1);
+    expect(todayPracticeMs(data, now)).toBe(25_000);
   });
 });

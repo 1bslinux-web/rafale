@@ -16,7 +16,7 @@ export type ArcadeKillSource = 'type' | 'emp';
 
 /**
  * Enemy variants:
- * - drone: temel hedef
+ * - drone: basic target
  * - scout: fast, short word
  * - zigzag: sways sideways
  * - tank: slow, long word, barely pushed back by hits

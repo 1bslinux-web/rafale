@@ -10,6 +10,7 @@ export interface WordGenOptions {
   punctuation?: boolean;
   numbers?: boolean;
   seed?: number;
+  language?: string;
 }
 
 function poolOf(source: PracticeSource, wordSet: PracticeWordSet): readonly string[] {
@@ -19,22 +20,50 @@ function poolOf(source: PracticeSource, wordSet: PracticeWordSet): readonly stri
   return source.words;
 }
 
-function capitalize(word: string): string {
-  return word.length === 0 ? word : word[0]!.toUpperCase() + word.slice(1);
+function capitalize(word: string, language?: string): string {
+  if (word.length === 0) return word;
+  const first = word[0]!;
+  let upper: string;
+  if (language !== undefined && language.length > 0) {
+    try {
+      upper = first.toLocaleUpperCase(language);
+    } catch {
+      upper = first.toUpperCase();
+    }
+  } else {
+    upper = first.toUpperCase();
+  }
+  return upper + word.slice(1);
 }
 
 /** Generates one word; advances the same RNG. */
-export function nextWord(source: PracticeSource, rng: Rng, options: WordGenOptions = {}): string {
+export function nextWord(
+  source: PracticeSource,
+  rng: Rng,
+  options: WordGenOptions = {},
+  lastWord?: string,
+): string {
   const pool = poolOf(source, options.wordSet ?? 'common');
   if (pool.length === 0) return 'the';
   let word = pool[Math.floor(rng() * pool.length)] ?? 'the';
+  if (lastWord !== undefined && pool.length > 1 && word === lastWord) {
+    let idx = pool.indexOf(word);
+    for (let attempt = 0; attempt < 4 && word === lastWord; attempt++) {
+      idx = Math.floor(rng() * pool.length);
+      word = pool[idx] ?? 'the';
+    }
+    if (word === lastWord) {
+      word = pool[(pool.indexOf(word) + 1) % pool.length] ?? word;
+    }
+  }
 
   if (options.numbers === true && rng() < 0.15) {
     return String(1 + Math.floor(rng() * 9999));
   }
 
   if (options.punctuation === true) {
-    if (rng() < 0.12) word = capitalize(word);
+    const lang = options.language ?? source.language;
+    if (rng() < 0.12) word = capitalize(word, lang);
     const r = rng();
     if (r < 0.1) word += ',';
     else if (r < 0.18) word += '.';
@@ -57,7 +86,12 @@ export function buildWordList(source: PracticeSource, options: BuildWordOptions)
   const rng = mulberry32(options.seed);
   const count = Math.max(0, Math.floor(options.count));
   const out: string[] = [];
-  for (let i = 0; i < count; i++) out.push(nextWord(source, rng, options));
+  let last: string | undefined;
+  for (let i = 0; i < count; i++) {
+    const word = nextWord(source, rng, options, last);
+    out.push(word);
+    last = word.replace(/^"|"$/g, '').replace(/[.,!?;:]$/, '').toLowerCase();
+  }
   return out;
 }
 
@@ -67,5 +101,10 @@ export function createWordGenerator(
   rng: Rng,
   options: WordGenOptions = {},
 ): () => string {
-  return () => nextWord(source, rng, options);
+  let last: string | undefined;
+  return () => {
+    const word = nextWord(source, rng, options, last);
+    last = word.replace(/^"|"$/g, '').replace(/[.,!?;:]$/, '').toLowerCase();
+    return word;
+  };
 }

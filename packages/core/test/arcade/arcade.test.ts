@@ -596,7 +596,7 @@ describe('Arcade — flawless bonus and power-ups', () => {
   it('power-ups: slow slows the world, shield adds a life (capped), emp charges the EMP; none block the wave end', () => {
     const engine = streakEngine(3);
     const internal = engine as unknown as { lives: number; spawnPowerup: () => void; powerCycle: number };
-    // shield: can eksikken
+    // shield: when a life is missing
     internal.lives = 2;
     internal.spawnPowerup();
     let p = engine.snapshot().enemies.find((e) => e.variant === 'powerup')!;

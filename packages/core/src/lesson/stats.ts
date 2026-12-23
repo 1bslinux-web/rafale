@@ -13,7 +13,7 @@ export function wordsPerMinute(chars: number, elapsedMs: number): number {
 /** Keystroke accuracy in percent; 100 when nothing has been typed yet. */
 export function accuracyPercent(correct: number, total: number): number {
   if (total <= 0) return 100;
-  return (Math.max(0, correct) / total) * 100;
+  return Math.min(100, (Math.max(0, correct) / total) * 100);
 }
 
 /**

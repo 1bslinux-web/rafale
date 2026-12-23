@@ -61,6 +61,14 @@ describe('practice rng + word generation', () => {
     expect(plain.every((w) => /^[a-z]+$/.test(w))).toBe(true);
     expect(buildWordList(source, { count: 80, seed: 11, punctuation: true, numbers: true })).toEqual(decorated);
   });
+
+  it('avoids immediate duplicate words and capitalizes with the language locale', () => {
+    const list = buildWordList({ words: ['alpha', 'beta'] }, { count: 30, seed: 7 });
+    for (let i = 1; i < list.length; i++) expect(list[i]).not.toBe(list[i - 1]);
+    const tr = buildWordList({ language: 'tr', words: ['için'] }, { count: 40, seed: 3, punctuation: true });
+    expect(tr.some((w) => w.includes('İ'))).toBe(true);
+    expect(tr.some((w) => w.includes('I'))).toBe(false);
+  });
 });
 
 describe('practice stats', () => {
@@ -312,7 +320,7 @@ describe('practice pause / resume (focus lost)', () => {
     expect(engine.snapshot().elapsedMs).toBe(1500);
     engine.reset(4);
     expect(engine.isPaused).toBe(false);
-    engine.resume(); // duraklama yokken etkisiz
+    engine.resume(); // no-op when not paused
     expect(engine.currentStatus).toBe('idle');
   });
 });
@@ -323,5 +331,19 @@ describe('custom practice text', () => {
     expect(engine.snapshot().targetText).toBe('hi there');
     for (const ch of 'hi there') engine.pressChar(ch);
     expect(engine.snapshot().status).toBe('finished');
+  });
+
+  it('filters code snippets by codeLanguage and falls back when empty', () => {
+    const multi: PracticeSource = {
+      words: ['a'],
+      code: [
+        { id: 'js1', title: 'JS', language: 'js', text: 'const x = 1;' },
+        { id: 'rs1', title: 'RS', language: 'rs', text: 'let x = 1;' },
+      ],
+    };
+    const rs = new PracticeEngine(multi, { mode: 'code', codeLanguage: 'rs', seed: 1 }, new FakeClock());
+    expect(rs.snapshot().code?.id).toBe('rs1');
+    const missing = new PracticeEngine(multi, { mode: 'code', codeLanguage: 'zig', seed: 1 }, new FakeClock());
+    expect(missing.snapshot().code).toBeDefined();
   });
 });

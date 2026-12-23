@@ -34,16 +34,18 @@ export function introPatterns(keys: readonly string[]): string[] {
  * (the new keys), the rest from `pool`.
  */
 export function letterGroup(rng: Rng, focus: readonly string[], pool: readonly string[]): string {
+  if (focus.length === 0 && pool.length === 0) return '';
   const len = 2 + Math.floor(rng() * 4);
   let out = '';
-  let prev = '';
   for (let i = 0; i < len; i++) {
     const source = focus.length > 0 && (pool.length === 0 || rng() < 0.5) ? focus : pool;
     let ch = pick(rng, source);
-    // Avoid triple repeats, which read as noise.
-    if (ch === prev && out.endsWith(ch)) ch = pick(rng, pool.length > 0 ? pool : source);
+    // Avoid triple repeats, which read as noise (doubles are fine).
+    if (out.length >= 2 && out[out.length - 1] === ch && out[out.length - 2] === ch) {
+      const alt = pool.filter((c) => c !== ch);
+      ch = alt.length > 0 ? pick(rng, alt) : pick(rng, source);
+    }
     out += ch;
-    prev = ch;
   }
   return out;
 }
@@ -79,7 +81,10 @@ export function wordPicker(rng: Rng, words: readonly string[]): () => string {
         return w;
       }
     }
-    return words[0]!;
+    const idx = words.indexOf(last);
+    const fallback = words[(idx + 1) % words.length]!;
+    last = fallback;
+    return fallback;
   };
 }
 
@@ -100,8 +105,10 @@ export function sentence(
   const count = 3 + Math.floor(rng() * 5);
   const words: string[] = [];
   for (let i = 0; i < count; i++) words.push(nextWord());
-  // Prefer an opening word whose first letter has a capital on this layout.
-  for (let tries = 0; tries < 6 && !upper.has(words[0]![0] ?? ''); tries++) words[0] = nextWord();
+  // Prefer an opening word whose first letter has a capital on this layout and differs from words[1].
+  for (let tries = 0; tries < 6 && (!upper.has(words[0]![0] ?? '') || words[0] === words[1]); tries++) {
+    words[0] = nextWord();
+  }
   if (comma !== null && count >= 5 && rng() < 0.5) {
     const at = 1 + Math.floor(rng() * (count - 3));
     words[at] = `${words[at]}${comma}`;

@@ -304,10 +304,12 @@ export class ArcadeEngine {
   private spawnPowerup(): void {
     if (!this.config.powerups) return;
     if (this.enemies.some((e) => e.variant === 'powerup')) return;
-    // Shield first when a life is missing; otherwise slow motion and EMP in turn.
+    // Shield first when a life is missing; otherwise slow motion and EMP (if not already full).
     let power: ArcadePowerKind;
     if (this.lives < this.config.lives) {
       power = 'shield';
+    } else if (this.empCharge >= EMP_MAX) {
+      power = 'slow';
     } else {
       power = this.powerCycle % 2 === 0 ? 'slow' : 'emp';
       this.powerCycle++;
@@ -397,7 +399,10 @@ export class ArcadeEngine {
       this.perfectStreak++;
       if (this.perfectStreak >= POWERUP_STREAK) {
         this.perfectStreak = 0;
-        this.spawnPowerup();
+        const waveContinues =
+          this.nextSpawnIndex < this.wavePlan.enemies.length ||
+          this.enemies.some((e) => e.variant !== 'powerup');
+        if (waveContinues) this.spawnPowerup();
       }
     } else if (source === 'type') {
       this.perfectStreak = 0;
@@ -410,7 +415,8 @@ export class ArcadeEngine {
     for (const dx of [-46, 46]) {
       const initials = this.activeInitials();
       const word = pickArcadeWord(this.pool(), this.waveRng, 'scout', (w) => !initials.has(w[0] ?? ''));
-      const x = Math.min(ARCADE_WIDTH - 40, Math.max(40, parent.x + dx));
+      const half = Math.max(40, arcadeLabelWidth(word) / 2 + 12);
+      const x = Math.min(ARCADE_WIDTH - half, Math.max(half, parent.x + dx));
       const child = this.spawn(
         {
           word,
@@ -508,25 +514,29 @@ export class ArcadeEngine {
     if (!Number.isFinite(dtMs) || dtMs <= 0) return;
     this.waveElapsedMs += dtMs;
     this.elapsedMs += dtMs;
-    const worldDt = this.slowMs > 0 ? dtMs * SLOW_FACTOR : dtMs;
+    const slowPortion = this.slowMs > 0 ? Math.min(dtMs, this.slowMs) : 0;
+    const worldDt = slowPortion * SLOW_FACTOR + (dtMs - slowPortion);
     this.slowMs = Math.max(0, this.slowMs - dtMs);
     this.spawnClockMs += worldDt;
 
+    const spawnedDt = new Map<number, number>();
     while (
       this.nextSpawnIndex < this.wavePlan.enemies.length &&
       this.wavePlan.enemies[this.nextSpawnIndex]!.spawnAtMs <= this.spawnClockMs
     ) {
       const plan = this.wavePlan.enemies[this.nextSpawnIndex]!;
       this.nextSpawnIndex++;
-      this.spawn(plan);
+      const created = this.spawn(plan);
+      spawnedDt.set(created.id, Math.max(0, this.spawnClockMs - plan.spawnAtMs));
     }
 
-    const dtSeconds = worldDt / 1000;
     for (const enemy of this.enemies) {
-      enemy.y += enemy.speed * dtSeconds;
+      const moveMs = spawnedDt.get(enemy.id) ?? worldDt;
+      enemy.y += enemy.speed * (moveMs / 1000);
       if (enemy.variant === 'zigzag') {
-        const lo = 40;
-        const hi = ARCADE_WIDTH - 40;
+        const half = Math.max(40, arcadeLabelWidth(enemy.word) / 2 + 12);
+        const lo = half;
+        const hi = ARCADE_WIDTH - half;
         const x = enemy.baseX + Math.sin(enemy.phase + enemy.y / 45) * ZIGZAG_AMPLITUDE;
         enemy.x = Math.round(Math.min(hi, Math.max(lo, x)) * 100) / 100;
       }

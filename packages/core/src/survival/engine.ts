@@ -107,6 +107,15 @@ export class SurvivalEngine {
       if (word.length === 0) break;
       this.target = this.target.length === 0 ? word : `${this.target} ${word}`;
     }
+    // Keep target bounded during long runs by dropping characters well behind the caret.
+    if (this.pos > 1200) {
+      const drop = this.target.indexOf(' ', this.pos - 80);
+      if (drop >= 0) {
+        const cut = drop + 1;
+        this.target = this.target.slice(cut);
+        this.pos -= cut;
+      }
+    }
   }
 
   private now(): number {
@@ -139,6 +148,7 @@ export class SurvivalEngine {
 
   pressChar(ch: string): 'correct' | 'wrong' | 'ignored' {
     if (this.status === 'over' || ch.length !== 1) return 'ignored';
+    if (this.pos >= this.target.length) return 'ignored';
     if (this.pausedAt !== null) this.resume();
     const now = this.clock.now();
     if (this.status === 'idle') {
@@ -150,7 +160,7 @@ export class SurvivalEngine {
     if (this.status !== 'running') return 'ignored';
 
     const expected = this.target[this.pos] ?? '';
-    const t = now - this.startedAt;
+    const t = Math.max(0, now - this.startedAt);
     this.keystrokes++;
     if (ch === expected) {
       this.correct++;
@@ -183,8 +193,9 @@ export class SurvivalEngine {
       const letters = Math.max(1, end - startOfWord);
       const bonus = Math.round(this.bonusAt(now - this.startedAt) * Math.min(2, Math.max(0.6, (letters + 1) / 6)));
       const before = this.deadline;
-      this.deadline = Math.min(this.deadline + bonus, now + this.opts.maxBankMs);
-      this.event('bonus', Math.max(0, this.deadline - before));
+      this.deadline = Math.max(before, Math.min(this.deadline + bonus, now + this.opts.maxBankMs));
+      const gained = this.deadline - before;
+      if (gained > 0) this.event('bonus', gained);
     }
     this.wordErrors = 0;
   }
@@ -192,14 +203,15 @@ export class SurvivalEngine {
   /** Freezes the clock (focus lost). */
   pause(): void {
     if (this.status !== 'running' || this.pausedAt !== null) return;
-    this.pausedAt = this.clock.now();
-    this.check(this.pausedAt);
-    if (this.status !== 'running') this.pausedAt = null;
+    const now = this.clock.now();
+    this.check(now);
+    if (this.status !== 'running') return;
+    this.pausedAt = now;
   }
 
   resume(): void {
     if (this.pausedAt === null) return;
-    const away = this.clock.now() - this.pausedAt;
+    const away = Math.max(0, this.clock.now() - this.pausedAt);
     this.startedAt += away;
     this.deadline += away;
     this.pausedAt = null;
@@ -208,6 +220,20 @@ export class SurvivalEngine {
   /** Ends the round when the time is up; call it from a timer. */
   tick(): void {
     this.check(this.clock.now());
+  }
+
+  /** Lightweight per-frame state for animation loops without allocating a full snapshot. */
+  frameState(): { status: SurvivalStatus; remainingMs: number; momentum: number } {
+    const now = this.now();
+    this.check(now);
+    const elapsedMs = this.elapsed(now);
+    const remainingMs =
+      this.status === 'idle' ? this.opts.startMs : this.status === 'over' ? 0 : Math.max(0, this.deadline - now);
+    return {
+      status: this.status,
+      remainingMs,
+      momentum: this.momentum(elapsedMs),
+    };
   }
 
   private momentum(elapsed: number): number {

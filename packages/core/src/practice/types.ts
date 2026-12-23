@@ -17,11 +17,13 @@ export interface PracticeQuote {
 export interface PracticeCodeSnippet {
   id: string;
   title: string;
+  language?: string;
   text: string;
 }
 
 /** Word and quote pool of a language. `words` is the extended set (1k), `commonWords` the common set (200). */
 export interface PracticeSource {
+  language?: string;
   words: readonly string[];
   commonWords?: readonly string[];
   quotes?: readonly PracticeQuote[];
@@ -30,9 +32,9 @@ export interface PracticeSource {
 
 export interface PracticeConfig {
   mode?: PracticeMode;
-  /** time modu: 15/30/60/120 (sn). */
+  /** time mode: 15/30/60/120 (s). */
   durationSec?: number;
-  /** words modu: 10/25/50/100. */
+  /** words mode: 10/25/50/100. */
   wordCount?: number;
   punctuation?: boolean;
   numbers?: boolean;
@@ -43,6 +45,8 @@ export interface PracticeConfig {
   quoteId?: string;
   /** Picks a fixed snippet in code mode (optional). */
   codeId?: string;
+  /** Filters snippets by language in code mode (optional, 'all' keeps everything). */
+  codeLanguage?: string;
   /** The text of custom mode (your own text). */
   customText?: string;
 }
@@ -57,6 +61,7 @@ export interface NormalizedPracticeConfig {
   seed: number;
   quoteId?: string;
   codeId?: string;
+  codeLanguage?: string;
   customText?: string;
 }
 

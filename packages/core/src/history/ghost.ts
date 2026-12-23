@@ -49,7 +49,7 @@ export function encodeMarks(marks: readonly number[]): number[] {
   const out: number[] = [];
   let prev = 0;
   for (const m of marks) {
-    const v = Math.max(0, Math.round(m));
+    const v = Math.max(prev, Math.round(m));
     out.push(v - prev);
     prev = v;
   }

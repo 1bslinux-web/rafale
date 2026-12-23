@@ -41,6 +41,9 @@ export function normalizePracticeConfig(config: PracticeConfig = {}): Normalized
     seed,
     ...(typeof config.quoteId === 'string' ? { quoteId: config.quoteId } : {}),
     ...(typeof config.codeId === 'string' ? { codeId: config.codeId } : {}),
+    ...(typeof config.codeLanguage === 'string' && config.codeLanguage.length > 0
+      ? { codeLanguage: config.codeLanguage }
+      : {}),
     ...(typeof config.customText === 'string' && config.customText.length > 0 ? { customText: config.customText } : {}),
   };
 }
@@ -171,11 +174,17 @@ export class PracticeEngine {
     }
 
     if (mode === 'code') {
-      const snippets = this.source.code ?? [];
+      const allSnippets = this.source.code ?? [];
+      const langFilter = this.config.codeLanguage;
+      const filtered =
+        langFilter !== undefined && langFilter !== 'all'
+          ? allSnippets.filter((c) => c.language === langFilter)
+          : allSnippets;
+      const snippets = filtered.length > 0 ? filtered : allSnippets;
       if (snippets.length > 0) {
         const chosen =
           this.config.codeId !== undefined
-            ? snippets.find((c) => c.id === this.config.codeId)
+            ? allSnippets.find((c) => c.id === this.config.codeId)
             : undefined;
         const snippet = chosen ?? snippets[Math.floor(this.rng() * snippets.length)]!;
         this.code = snippet;
@@ -222,18 +231,17 @@ export class PracticeEngine {
 
   /** Handles one printable character (space and newline included). */
   pressChar(ch: string): void {
-    if (this.status === 'finished') return;
+    if (this.status === 'finished' || ch.length !== 1) return;
     if (this.pausedAt !== null) this.resume();
+    const now = this.clock.now();
     if (this.status === 'idle') {
       this.status = 'running';
-      this.startedAt = this.clock.now();
+      this.startedAt = now;
     }
-    const now = this.clock.now();
     if (this.config.mode === 'time') {
       this.checkTime(now);
       if (this.currentStatus === 'finished') return;
     }
-    if (ch.length !== 1) return;
     if (this.config.mode !== 'time' && this.typedText.length >= this.targetText.length) return;
 
     const expected = this.targetText[this.typedText.length];
@@ -249,7 +257,7 @@ export class PracticeEngine {
 
     if (this.config.mode === 'time') {
       this.extendTimeStream();
-      this.checkTime(this.clock.now());
+      this.checkTime(now);
     } else if (this.typedText.length >= this.targetText.length) {
       this.finishAt(now);
     }
@@ -257,12 +265,12 @@ export class PracticeEngine {
 
   /** Deletes the last typed character; keystroke counters are kept. */
   backspace(): void {
-    if (this.status === 'finished' || this.typedText.length === 0) return;
+    if (this.status === 'finished' || this.pausedAt !== null || this.typedText.length === 0) return;
     const from = this.typedText.length;
     this.typedText = this.typedText.slice(0, -1);
     const now = this.effectiveNow(this.clock.now());
     const t = Math.max(0, now - (this.startedAt ?? now));
-    this.log.push({ t, i: from, to: from - 1, expected: this.targetText[from] ?? '', typed: '\b', ok: false });
+    this.log.push({ t, i: from, to: from - 1, expected: this.targetText[from - 1] ?? '', typed: '\b', ok: false });
   }
 
   /** UI timer: finishes the test when time is up. */

@@ -36,6 +36,11 @@ const ROW_GROUPS: Readonly<Record<'home' | 'top' | 'bottom', readonly (readonly 
   bottom: [['KeyV', 'KeyM'], ['KeyC', 'Comma'], ['KeyX', 'Period'], ['KeyZ', 'Slash'], ['KeyB', 'KeyN'], ['IntlBackslash']],
 };
 
+const NUMBER_ROW_CODES: readonly KeyCode[] = [
+  'Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6',
+  'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal',
+];
+
 const PUNCTUATION_GROUPS: readonly (readonly string[])[] = [
   ['.', ','],
   ['?', '!'],
@@ -57,6 +62,7 @@ export const COURSE_GOALS: Readonly<Record<CourseKind, LessonGoals>> = {
   top: { wpm: 12, accuracy: 92 },
   bottom: { wpm: 12, accuracy: 92 },
   capitals: { wpm: 14, accuracy: 92 },
+  accents: { wpm: 14, accuracy: 90 },
   punctuation: { wpm: 12, accuracy: 90 },
   numbers: { wpm: 10, accuracy: 90 },
   words: { wpm: 20, accuracy: 94 },
@@ -100,6 +106,74 @@ function toUpper(ch: string, language: string): string {
   } catch {
     return ch.toUpperCase();
   }
+}
+
+function toLower(ch: string, language: string): string {
+  try {
+    return ch.toLocaleLowerCase(language);
+  } catch {
+    return ch.toLowerCase();
+  }
+}
+
+/** Collects extra lowercase/non-case-pair letters (number row, Shift, dead-key accents). */
+function extraAccentLetters(
+  layout: LogicalLayout,
+  learnedSet: ReadonlySet<string>,
+  upperValues: ReadonlySet<string>,
+  allWords: readonly string[],
+): string[] {
+  const extras: string[] = [];
+  const extrasSet = new Set<string>();
+  const wordChars = new Set<string>();
+  const freq = new Map<string, number>();
+  for (const word of allWords) {
+    for (const ch of word) {
+      wordChars.add(ch);
+      if (learnedSet.has(ch) || upperValues.has(ch)) continue;
+      if (!isLetter(ch) || ch !== toLower(ch, layout.language)) continue;
+      freq.set(ch, (freq.get(ch) ?? 0) + 1);
+    }
+  }
+  const add = (ch: string) => {
+    if (learnedSet.has(ch) || upperValues.has(ch) || extrasSet.has(ch)) return;
+    if (resolveCharacter(layout, ch) === null) return;
+    extrasSet.add(ch);
+    extras.push(ch);
+  };
+
+  // 1) Number-row unshifted non-dead letters (e.g. fr-FR é/è/ç/à, de-DE ß, it-IT ì).
+  // Skip Backquote ordinal indicators (e.g. es-ES º) unless they appear in the word list.
+  for (const code of NUMBER_ROW_CODES) {
+    const ch = baseLetter(layout, code);
+    if (ch === null || ch !== toLower(ch, layout.language)) continue;
+    if (code === 'Backquote' && allWords.length > 0 && !wordChars.has(ch)) continue;
+    add(ch);
+  }
+
+  // 2) Non-case-pair Shift letters (e.g. fr-CH ö/ä/ü, de-CH é/à/è).
+  for (const cap of Object.values(layout.keys)) {
+    if (cap.dead?.includes('shift') || !isLetter(cap.shift)) continue;
+    if (cap.shift !== toLower(cap.shift, layout.language)) continue;
+    if (allWords.length > 0 && !wordChars.has(cap.shift)) continue;
+    add(cap.shift);
+  }
+
+  // 3) Up to 6 most frequent dead-key composed lowercase letters appearing in the word list.
+  const ranked = [...freq.entries()]
+    .filter(([ch]) => !extrasSet.has(ch))
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    .map(([ch]) => ch);
+  let deadAdded = 0;
+  for (const ch of ranked) {
+    if (deadAdded >= 6) break;
+    const steps = resolveCharacter(layout, ch);
+    if (steps !== null && steps.length > 1) {
+      add(ch);
+      deadAdded++;
+    }
+  }
+  return extras;
 }
 
 /** True when `ch` can be typed with one key press (modifiers allowed, no dead key). */
@@ -171,6 +245,7 @@ export function buildCurriculum(layout: LogicalLayout, options: CurriculumOption
 
   // ---- Capitals ----
   const learnedSet = new Set(learned);
+  const baseLearnedPool = wordsUsing(allWords, learnedSet);
   const capitalPairs = learned.filter((ch) => upper.has(ch));
   if (capitalPairs.length > 0) {
     const course = new CourseBuilder(layout.id, 'capitals');
@@ -182,7 +257,7 @@ export function buildCurriculum(layout: LogicalLayout, options: CurriculumOption
       if (rowLower.length === 0) continue;
       const rowUpper = rowLower.map((ch) => upper.get(ch)!);
       const rng = course.rng();
-      const pool = wordsUsing(allWords, learnedSet).filter((w) => rowLower.includes(w[0]!));
+      const pool = baseLearnedPool.filter((w) => rowLower.includes(w[0]!));
       const nextWord = wordPicker(rng, pool);
       course.add(
         'keys',
@@ -194,20 +269,42 @@ export function buildCurriculum(layout: LogicalLayout, options: CurriculumOption
         }, length),
       );
     }
-    const pool = wordsUsing(allWords, learnedSet);
-    if (pool.length >= MIN_WORD_POOL) {
+    if (baseLearnedPool.length >= MIN_WORD_POOL) {
       const rng = course.rng();
-      const next = wordPicker(rng, pool);
+      const next = wordPicker(rng, baseLearnedPool);
       course.add('words', [], fillToLength(() => (rng() < 0.4 ? capitalize(next(), upper) : next()), length));
     }
     courses.push(course.build());
+  }
+
+  // ---- Accented and extra letters (number row, non-case-pair Shift, dead keys) ----
+  let fullLearnedPool = baseLearnedPool;
+  {
+    const extraLetters = extraAccentLetters(layout, learnedSet, new Set(upper.values()), allWords);
+    if (extraLetters.length > 0) {
+      const course = new CourseBuilder(layout.id, 'accents');
+      for (let i = 0; i < extraLetters.length; i += 2) {
+        const fresh = extraLetters.slice(i, i + 2);
+        learned.push(...fresh);
+        for (const ch of fresh) learnedSet.add(ch);
+        course.add('keys', fresh, keysLessonText(course.rng(), fresh, learned, allWords, length));
+      }
+      fullLearnedPool = wordsUsing(allWords, learnedSet);
+      const extraSet = new Set(extraLetters);
+      const pool = fullLearnedPool.filter((w) => [...w].some((ch) => extraSet.has(ch)));
+      if (pool.length >= MIN_WORD_POOL) {
+        const next = wordPicker(course.rng(), pool);
+        course.add('words', [], fillToLength(next, length));
+      }
+      if (course.lessons.length > 0) courses.push(course.build());
+    }
   }
 
   // ---- Punctuation ----
   const punctuation: string[] = [];
   {
     const course = new CourseBuilder(layout.id, 'punctuation');
-    const pool = wordsUsing(allWords, learnedSet);
+    const pool = fullLearnedPool;
     for (const group of PUNCTUATION_GROUPS) {
       const fresh = group.filter((ch) => singleStroke(layout, ch) && !punctuation.includes(ch));
       if (fresh.length === 0) continue;
@@ -244,8 +341,7 @@ export function buildCurriculum(layout: LogicalLayout, options: CurriculumOption
     }
     if (digits.length > 0) {
       const rng = course.rng();
-      const pool = wordsUsing(allWords, learnedSet);
-      const nextWord = pool.length >= MIN_WORD_POOL ? wordPicker(rng, pool) : () => letterGroup(rng, [], learned);
+      const nextWord = fullLearnedPool.length >= MIN_WORD_POOL ? wordPicker(rng, fullLearnedPool) : () => letterGroup(rng, [], learned);
       course.add(
         'review',
         [],

@@ -17,24 +17,60 @@ interface DirectHit {
   dead: boolean;
 }
 
+interface LayoutResolveIndex {
+  directHits: Map<string, DirectHit>;
+  deadHits: Map<string, DirectHit>;
+  composed: Map<string, { deadChar: string; baseChar: string }>;
+  spaceHit: DirectHit | null;
+}
+
+const resolveIndexCache = new WeakMap<LogicalLayout, LayoutResolveIndex>();
+
 function isDeadLayer(cap: KeyCap, layer: LayerName): boolean {
   return cap.dead?.includes(layer) ?? false;
 }
 
-/** Finds a character on the layout keys: non-dead matches first, then dead key matches. */
-function findCharHit(layout: LogicalLayout, ch: string, deadOnly: boolean): DirectHit | null {
-  for (const deadPass of deadOnly ? [true] : [false, true]) {
-    for (const layer of LAYER_ORDER) {
-      for (const [key, cap] of Object.entries(layout.keys)) {
-        if (cap[layer] !== ch) continue;
-        const dead = isDeadLayer(cap, layer);
-        if (deadPass && !dead) continue;
-        if (!deadPass && dead) continue;
-        return { key, layer, dead };
+function buildResolveIndex(layout: LogicalLayout): LayoutResolveIndex {
+  const directHits = new Map<string, DirectHit>();
+  const deadHits = new Map<string, DirectHit>();
+  const entries = Object.entries(layout.keys);
+
+  for (const layer of LAYER_ORDER) {
+    for (const [key, cap] of entries) {
+      const ch = cap[layer];
+      if (ch === undefined) continue;
+      if (isDeadLayer(cap, layer)) {
+        if (!deadHits.has(ch)) deadHits.set(ch, { key, layer, dead: true });
+      } else if (!directHits.has(ch)) {
+        directHits.set(ch, { key, layer, dead: false });
       }
     }
   }
-  return null;
+
+  const composed = new Map<string, { deadChar: string; baseChar: string }>();
+  for (const [deadChar, table] of Object.entries(layout.deadKeys)) {
+    if (!deadHits.has(deadChar)) continue;
+    for (const [baseChar, out] of Object.entries(table)) {
+      if (composed.has(out) || !directHits.has(baseChar)) continue;
+      composed.set(out, { deadChar, baseChar });
+    }
+  }
+
+  return {
+    directHits,
+    deadHits,
+    composed,
+    spaceHit: directHits.get(' ') ?? null,
+  };
+}
+
+function getResolveIndex(layout: LogicalLayout): LayoutResolveIndex {
+  let index = resolveIndexCache.get(layout);
+  if (index === undefined) {
+    index = buildResolveIndex(layout);
+    resolveIndexCache.set(layout, index);
+  }
+  return index;
 }
 
 function modifiersOf(layer: LayerName): ModifierName[] {
@@ -59,31 +95,29 @@ export function resolveCharacter(
 ): (ComboStep | DeadComboStep)[] | null {
   if (!ch) return null;
 
-  // 1) Direct (non-dead) key match. `findCharHit(..., false)` falls back to dead keys, so a
-  //    dead hit is handled below instead of being returned as a one-step combination.
-  const direct = findCharHit(layout, ch, false);
-  if (direct && !direct.dead) return [stepOf(direct, ch)];
+  const index = getResolveIndex(layout);
+
+  // 1) Direct (non-dead) key match.
+  const direct = index.directHits.get(ch);
+  if (direct !== undefined) return [stepOf(direct, ch)];
 
   // 2) The target itself is a dead character: type the dead key and then Space. Only when
   //    the layout's space combination yields that character (fr-CH '¨' + ' ' → '"').
-  if (direct?.dead) {
-    const spaceHit = findCharHit(layout, ' ', false);
-    if (spaceHit && layout.deadKeys[ch]?.[' '] === ch) {
-      return [stepOf(direct, ch), { key: spaceHit.key, modifiers: modifiersOf(spaceHit.layer) }];
-    }
+  const dead = index.deadHits.get(ch);
+  if (dead !== undefined && index.spaceHit !== null && layout.deadKeys[ch]?.[' '] === ch) {
+    return [stepOf(dead, ch), { key: index.spaceHit.key, modifiers: modifiersOf(index.spaceHit.layer) }];
   }
 
   // 3) Dead key composition: deadChar + baseChar → ch.
-  for (const [deadChar, table] of Object.entries(layout.deadKeys)) {
-    for (const [baseChar, composed] of Object.entries(table)) {
-      if (composed !== ch) continue;
-      const deadHit = findCharHit(layout, deadChar, true) ?? findCharHit(layout, deadChar, false);
-      const baseHit = findCharHit(layout, baseChar, false);
-      if (!deadHit || !baseHit) return null;
+  const pair = index.composed.get(ch);
+  if (pair !== undefined) {
+    const deadHit = index.deadHits.get(pair.deadChar);
+    const baseHit = index.directHits.get(pair.baseChar);
+    if (deadHit !== undefined && baseHit !== undefined) {
       const deadStep: DeadComboStep = {
         key: deadHit.key,
         modifiers: modifiersOf(deadHit.layer),
-        dead: deadChar,
+        dead: pair.deadChar,
       };
       const baseStep: ComboStep = { key: baseHit.key, modifiers: modifiersOf(baseHit.layer) };
       return [deadStep, baseStep];

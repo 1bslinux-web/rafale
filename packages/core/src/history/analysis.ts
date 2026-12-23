@@ -26,7 +26,11 @@ export interface StumbleReport {
   missed: CharTiming[];
   /** Every expected character, for long-term statistics. */
   perChar: Record<string, CharTiming>;
+  /** Consecutive non-whitespace character pairs (bigrams), for long-term statistics. */
+  perBigram?: Record<string, CharTiming>;
 }
+
+export const MAX_BIGRAM_STATS = 120;
 
 export interface AnalyzeOptions {
   /** How many entries to keep in `slowest` and `missed` (default 5). */
@@ -42,42 +46,64 @@ interface Acc {
   misses: number;
 }
 
+const isPrintableNonSpace = (ch: string): boolean => ch.length === 1 && !/\s/.test(ch);
+
 export function analyzeKeystrokes(keystrokes: readonly Keystroke[], options: AnalyzeOptions = {}): StumbleReport {
   const top = options.top ?? 5;
   const slowFactor = options.slowFactor ?? 1.35;
   const acc = new Map<string, Acc>();
-  const get = (ch: string): Acc => {
-    let a = acc.get(ch);
+  const bigramAcc = new Map<string, Acc>();
+  const get = (map: Map<string, Acc>, key: string): Acc => {
+    let a = map.get(key);
     if (a === undefined) {
       a = { total: 0, hits: 0, samples: 0, misses: 0 };
-      acc.set(ch, a);
+      map.set(key, a);
     }
     return a;
   };
 
   let sum = 0;
   let count = 0;
+  let prevExpected: string | null = null;
   for (let n = 0; n < keystrokes.length; n++) {
     const k = keystrokes[n]!;
-    if (k.typed === '\b' || k.expected === '') continue;
-    const a = get(k.expected);
+    if (k.typed === '\b' || k.expected === '') {
+      prevExpected = null;
+      continue;
+    }
+    const a = get(acc, k.expected);
+    const gap = n > 0 ? k.t - keystrokes[n - 1]!.t : 0;
+    const hasPair = prevExpected !== null && isPrintableNonSpace(k.expected);
     if (!k.ok) {
       a.misses++;
+      if (hasPair) get(bigramAcc, prevExpected! + k.expected).misses++;
       continue;
     }
     a.hits++;
-    if (n === 0) continue;
-    const gap = k.t - keystrokes[n - 1]!.t;
-    if (gap <= 0 || gap > MAX_KEY_GAP_MS) continue;
-    a.total += gap;
-    a.samples++;
-    sum += gap;
-    count++;
+    if (hasPair) {
+      const b = get(bigramAcc, prevExpected! + k.expected);
+      b.hits++;
+      if (gap > 0 && gap <= MAX_KEY_GAP_MS) {
+        b.total += gap;
+        b.samples++;
+      }
+    }
+    if (n > 0 && gap > 0 && gap <= MAX_KEY_GAP_MS) {
+      a.total += gap;
+      a.samples++;
+      sum += gap;
+      count++;
+    }
+    prevExpected = isPrintableNonSpace(k.expected) ? k.expected : null;
   }
 
   const perChar: Record<string, CharTiming> = {};
   for (const [char, a] of acc) {
     perChar[char] = { char, hits: a.hits, samples: a.samples, avgMs: a.samples > 0 ? a.total / a.samples : 0, misses: a.misses };
+  }
+  const perBigram: Record<string, CharTiming> = {};
+  for (const [pair, a] of bigramAcc) {
+    perBigram[pair] = { char: pair, hits: a.hits, samples: a.samples, avgMs: a.samples > 0 ? a.total / a.samples : 0, misses: a.misses };
   }
   const avgMs = count > 0 ? sum / count : 0;
   const all = Object.values(perChar);
@@ -89,7 +115,13 @@ export function analyzeKeystrokes(keystrokes: readonly Keystroke[], options: Ana
     .filter((c) => c.misses > 0)
     .sort((a, b) => b.misses - a.misses || b.avgMs - a.avgMs)
     .slice(0, top);
-  return { avgMs, slowest, missed, perChar };
+  return {
+    avgMs,
+    slowest,
+    missed,
+    perChar,
+    ...(bigramAcc.size > 0 ? { perBigram } : {}),
+  };
 }
 
 /** Running per-key statistics kept across sessions. */
@@ -118,6 +150,31 @@ export function mergeKeyStats(
     };
   }
   return out;
+}
+
+/** Merges bigram statistics and caps the table to the most informative pairs. */
+export function mergeBigramStats(
+  into: Readonly<Record<string, KeyStat>>,
+  report: StumbleReport,
+): Record<string, KeyStat> {
+  const out: Record<string, KeyStat> = { ...into };
+  const bigrams = report.perBigram;
+  if (bigrams === undefined) return out;
+  for (const c of Object.values(bigrams)) {
+    const prev = out[c.char] ?? { hits: 0, samples: 0, totalMs: 0, misses: 0 };
+    out[c.char] = {
+      hits: prev.hits + c.hits,
+      samples: prev.samples + c.samples,
+      totalMs: prev.totalMs + c.avgMs * c.samples,
+      misses: prev.misses + c.misses,
+    };
+  }
+  const entries = Object.entries(out);
+  if (entries.length <= MAX_BIGRAM_STATS) return out;
+  entries.sort((a, b) => (b[1].samples + b[1].misses) - (a[1].samples + a[1].misses));
+  const trimmed: Record<string, KeyStat> = {};
+  for (const [k, v] of entries.slice(0, MAX_BIGRAM_STATS)) trimmed[k] = v;
+  return trimmed;
 }
 
 /** Average time of one key in milliseconds (0 without timed presses). */

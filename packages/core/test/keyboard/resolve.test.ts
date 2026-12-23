@@ -46,6 +46,25 @@ describe('resolveCharacter', () => {
     expect(resolveCharacter(fixtureLayout, '¨')).toBeNull();
   });
 
+  it('continues past an untypeable dead-key path to find a valid composition', () => {
+    const multi = {
+      ...fixtureLayout,
+      keys: {
+        ...fixtureLayout.keys,
+        KeyC: { normal: 'ç', shift: 'Ç' },
+        Equal: { normal: '´', dead: ['normal' as const] },
+      },
+      deadKeys: {
+        '¨': { ć: 'ḉ' },
+        '´': { ç: 'ḉ' },
+      },
+    };
+    expect(resolveCharacter(multi, 'ḉ')).toEqual([
+      { key: 'Equal', modifiers: [], dead: '´' },
+      { key: 'KeyC', modifiers: [] },
+    ]);
+  });
+
   it('returns null for unknown or empty characters', () => {
     expect(resolveCharacter(fixtureLayout, 'z')).toBeNull();
     expect(resolveCharacter(fixtureLayout, '')).toBeNull();

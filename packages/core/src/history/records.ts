@@ -1,7 +1,7 @@
 // records.ts — the long-term history: finished sessions, per-key statistics, personal bests and
 // the ghost of the best run of every track. Pure data in, new data out; storage lives in the UI.
 import type { StarCount } from '../lesson/types';
-import { mergeKeyStats } from './analysis';
+import { mergeBigramStats, mergeKeyStats } from './analysis';
 import type { KeyStat, StumbleReport } from './analysis';
 import { decodeMarks, encodeMarks, isBetterGhost } from './ghost';
 import type { GhostRun } from './ghost';
@@ -48,6 +48,8 @@ export interface StoredGhost {
   wpm: number;
   accuracy: number;
   at: number;
+  /** Last time this ghost was updated or raced (for LRU eviction). */
+  usedAt?: number;
 }
 
 export interface HistoryData {
@@ -56,6 +58,8 @@ export interface HistoryData {
   sessions: SessionRecord[];
   /** Per layout id, per character. */
   keyStats: Record<string, Record<string, KeyStat>>;
+  /** Per layout id, per 2-character pair (bigram). */
+  bigramStats?: Record<string, Record<string, KeyStat>>;
   bests: Record<string, PersonalBest>;
   ghosts: Record<string, StoredGhost>;
 }
@@ -105,16 +109,21 @@ export function addSession(data: HistoryData, record: SessionRecord, extras: Add
     const stars = Math.max(record.stars ?? 0, previousBest?.stars ?? 0) as StarCount;
     if (record.stars !== undefined || previousBest?.stars !== undefined) best.stars = stars;
     bests[record.track] = best;
-  } else if (record.stars !== undefined && previousBest !== undefined && (previousBest.stars ?? 0) < record.stars) {
-    bests[record.track] = { ...previousBest, stars: record.stars };
   }
 
   let keyStats = data.keyStats;
+  let bigramStats = data.bigramStats;
   if (extras.report !== undefined) {
     keyStats = {
       ...data.keyStats,
       [record.layoutId]: mergeKeyStats(data.keyStats[record.layoutId] ?? {}, extras.report),
     };
+    if (extras.report.perBigram !== undefined && Object.keys(extras.report.perBigram).length > 0) {
+      bigramStats = {
+        ...(data.bigramStats ?? {}),
+        [record.layoutId]: mergeBigramStats(data.bigramStats?.[record.layoutId] ?? {}, extras.report),
+      };
+    }
   }
 
   let ghosts = data.ghosts;
@@ -128,19 +137,33 @@ export function addSession(data: HistoryData, record: SessionRecord, extras: Add
           wpm: extras.ghost.wpm,
           accuracy: extras.ghost.accuracy,
           at: extras.ghost.recordedAt,
+          usedAt: extras.ghost.recordedAt,
         },
       };
       const tracks = Object.keys(ghosts);
       if (tracks.length > MAX_GHOSTS) {
-        // Forget the ghosts that were recorded longest ago.
-        const sorted = tracks.sort((a, b) => (ghosts[a]?.at ?? 0) - (ghosts[b]?.at ?? 0));
+        // Forget the least recently used ghosts first.
+        const sorted = tracks.sort(
+          (a, b) => (ghosts[a]?.usedAt ?? ghosts[a]?.at ?? 0) - (ghosts[b]?.usedAt ?? ghosts[b]?.at ?? 0),
+        );
         ghosts = { ...ghosts };
         for (const t of sorted.slice(0, tracks.length - MAX_GHOSTS)) delete ghosts[t];
       }
     }
   }
 
-  return { data: { version: 1, sessions, keyStats, bests, ghosts }, previousBest, isBest };
+  return {
+    data: {
+      version: 1,
+      sessions,
+      keyStats,
+      ...(bigramStats !== undefined ? { bigramStats } : {}),
+      bests,
+      ghosts,
+    },
+    previousBest,
+    isBest,
+  };
 }
 
 export function readGhost(data: HistoryData, track: string): GhostRun | undefined {
@@ -173,25 +196,40 @@ export interface HistorySummary {
 const DAY_MS = 86_400_000;
 
 /** Local calendar day number, so a streak follows the typist's own midnight. */
-export function dayNumber(epochMs: number, offsetMinutes = new Date(epochMs).getTimezoneOffset()): number {
-  return Math.floor((epochMs - offsetMinutes * 60_000) / DAY_MS);
+export function dayNumber(epochMs: number, offsetMinutes?: number): number {
+  if (offsetMinutes !== undefined) return Math.floor((epochMs - offsetMinutes * 60_000) / DAY_MS);
+  const d = new Date(epochMs);
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
+}
+
+/** Total practice time (ms) recorded on the same local calendar day as `now`. */
+export function todayPracticeMs(data: HistoryData, now: number): number {
+  const today = dayNumber(now);
+  let total = 0;
+  for (const s of data.sessions) {
+    if (dayNumber(s.startedAt) === today) total += s.durationMs;
+  }
+  return total;
 }
 
 export function summarize(data: HistoryData, now: number, sinceMs = 0): HistorySummary {
-  const picked = data.sessions.filter((s) => s.startedAt >= sinceMs);
+  let sessions = 0;
   let totalMs = 0;
   let bestWpm = 0;
   let accSum = 0;
   let accCount = 0;
-  for (const s of picked) {
+  const days = new Set<number>();
+  for (const s of data.sessions) {
+    days.add(dayNumber(s.startedAt));
+    if (s.startedAt < sinceMs) continue;
+    sessions++;
     totalMs += s.durationMs;
     if (s.mode !== 'zen' && s.mode !== 'arcade') {
-      bestWpm = Math.max(bestWpm, s.wpm);
+      if (s.wpm > bestWpm) bestWpm = s.wpm;
       accSum += s.accuracy;
       accCount++;
     }
   }
-  const days = new Set(data.sessions.map((s) => dayNumber(s.startedAt)));
   let streak = 0;
   let day = dayNumber(now);
   if (!days.has(day)) day--;
@@ -200,7 +238,7 @@ export function summarize(data: HistoryData, now: number, sinceMs = 0): HistoryS
     day--;
   }
   return {
-    sessions: picked.length,
+    sessions,
     totalMs,
     bestWpm,
     accuracy: accCount > 0 ? accSum / accCount : 100,
@@ -273,10 +311,28 @@ export function normalizeHistory(raw: unknown): HistoryData {
       data.keyStats[layout] = stats;
     }
   }
+  if (isRecord(raw.bigramStats)) {
+    const outBigrams: Record<string, Record<string, KeyStat>> = {};
+    for (const [layout, pairs] of Object.entries(raw.bigramStats)) {
+      if (!isRecord(pairs)) continue;
+      const stats: Record<string, KeyStat> = {};
+      for (const [pair, st] of Object.entries(pairs)) {
+        if (pair.length !== 2 || /\s/.test(pair)) continue;
+        const ok = normalizeKeyStat(st);
+        if (ok !== null) stats[pair] = ok;
+      }
+      if (Object.keys(stats).length > 0) outBigrams[layout] = stats;
+    }
+    if (Object.keys(outBigrams).length > 0) data.bigramStats = outBigrams;
+  }
   if (isRecord(raw.bests)) {
     for (const [track, b] of Object.entries(raw.bests)) {
       if (!isRecord(b) || !finite(b.wpm) || !finite(b.accuracy) || !finite(b.at)) continue;
-      const best: PersonalBest = { wpm: b.wpm, accuracy: b.accuracy, at: b.at };
+      const best: PersonalBest = {
+        wpm: Math.max(0, b.wpm),
+        accuracy: Math.min(100, Math.max(0, b.accuracy)),
+        at: b.at,
+      };
       if (finite(b.score)) best.score = b.score;
       if (finite(b.stars) && b.stars >= 0 && b.stars <= 3) best.stars = Math.trunc(b.stars) as StarCount;
       data.bests[track] = best;
@@ -285,9 +341,22 @@ export function normalizeHistory(raw: unknown): HistoryData {
   if (isRecord(raw.ghosts)) {
     for (const [track, g] of Object.entries(raw.ghosts)) {
       if (!isRecord(g) || !Array.isArray(g.d) || !finite(g.wpm) || !finite(g.accuracy) || !finite(g.at)) continue;
-      const d = g.d.filter(finite);
+      const d = g.d.filter(finite).map((v) => Math.max(0, v));
       if (d.length === 0) continue;
-      data.ghosts[track] = { d, wpm: g.wpm, accuracy: g.accuracy, at: g.at };
+      data.ghosts[track] = {
+        d,
+        wpm: Math.max(0, g.wpm),
+        accuracy: Math.min(100, Math.max(0, g.accuracy)),
+        at: g.at,
+        ...(finite(g.usedAt) ? { usedAt: g.usedAt } : {}),
+      };
+    }
+    const tracks = Object.keys(data.ghosts);
+    if (tracks.length > MAX_GHOSTS) {
+      const sorted = tracks.sort(
+        (a, b) => (data.ghosts[a]?.usedAt ?? data.ghosts[a]?.at ?? 0) - (data.ghosts[b]?.usedAt ?? data.ghosts[b]?.at ?? 0),
+      );
+      for (const t of sorted.slice(0, tracks.length - MAX_GHOSTS)) delete data.ghosts[t];
     }
   }
   return data;

@@ -33,6 +33,13 @@ export class DeadKeyMachine {
     if (resolved.type === 'none') return resolved;
 
     if (resolved.type === 'dead') {
+      if (this._pending !== null) {
+        const composed = this.layout.deadKeys[this._pending]?.[resolved.dead];
+        if (composed !== undefined) {
+          this._pending = null;
+          return { type: 'char', char: composed };
+        }
+      }
       this._pending = resolved.dead;
       return resolved;
     }

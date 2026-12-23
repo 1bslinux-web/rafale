@@ -90,6 +90,21 @@ export function pickArcadeWord(
     const w = pool[(start + i) % pool.length]!;
     if (accept(w) && variantLengthOk(variant, w)) return w;
   }
+  // For longer variants on short pools (e.g. symbol waves), prefer the longest acceptable token.
+  if (variant === 'tank' || variant === 'splitter' || variant === 'boss') {
+    let best: string | null = null;
+    let bestLen = -1;
+    for (let i = 0; i < pool.length; i++) {
+      const w = pool[(start + i) % pool.length]!;
+      if (!accept(w)) continue;
+      const len = [...w].length;
+      if (len > bestLen) {
+        best = w;
+        bestLen = len;
+      }
+    }
+    if (best !== null) return best;
+  }
   for (let i = 0; i < pool.length; i++) {
     const w = pool[(start + i) % pool.length]!;
     if (accept(w)) return w;

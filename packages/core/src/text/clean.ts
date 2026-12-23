@@ -32,6 +32,8 @@ export interface CleanResult {
 }
 
 export const DEFAULT_MAX_LENGTH = 6000;
+export const DEFAULT_PART_LENGTH = 1500;
+export const COPY_DESK_MAX_LENGTH = 24_000;
 
 /** Typeable stand-ins for typographic characters. */
 const REPLACEMENTS: Readonly<Record<string, string>> = {
@@ -79,14 +81,19 @@ function stripMarkdownLine(line: string): string {
   s = s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'); // links → text
   s = s.replace(/`([^`]+)`/g, '$1'); // inline code
   s = s.replace(/(\*\*|__)(.+?)\1/g, '$2'); // bold
-  s = s.replace(/(^|[^\w*])[*_]([^*_\s][^*_]*?)[*_](?=[^\w*]|$)/g, '$1$2'); // italic
+  s = s.replace(/(^|[^\w*])([*_])([^\s*_](?:.*?[^\s*_])?)\2(?=[^\w*]|$)/g, '$1$3'); // italic
   s = s.replace(/~~(.+?)~~/g, '$1'); // strikethrough
-  s = s.replace(/<\/?[a-zA-Z][^>]*>/g, ''); // inline HTML tags
+  // Strip inline HTML tags without mangling generics like Array<string> or Map<K, V>.
+  s = s.replace(/(^|\s)<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^>]*)?\/?>(?=\s|$|[.,;:!?])/g, '$1');
   return s;
 }
 
+function isFence(line: string): boolean {
+  return /^\s*(```|~~~)/.test(line);
+}
+
 function isRule(line: string): boolean {
-  return /^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line) || /^\s*```/.test(line) || /^\s*~~~/.test(line);
+  return /^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line);
 }
 
 export function cleanText(raw: string, options: CleanOptions): CleanResult {
@@ -96,7 +103,19 @@ export function cleanText(raw: string, options: CleanOptions): CleanResult {
 
   if (kind === 'prose') {
     let lines = text.split('\n');
-    if (options.stripMarkdown !== false) lines = lines.filter((l) => !isRule(l)).map(stripMarkdownLine);
+    if (options.stripMarkdown !== false) {
+      let inFence = false;
+      const kept: string[] = [];
+      for (const l of lines) {
+        if (isFence(l)) {
+          inFence = !inFence;
+          continue;
+        }
+        if (!inFence && isRule(l)) continue;
+        kept.push(inFence ? l : stripMarkdownLine(l));
+      }
+      lines = kept;
+    }
     const paragraphs: string[] = [];
     let current: string[] = [];
     for (const line of lines) {
@@ -147,11 +166,25 @@ export function cleanText(raw: string, options: CleanOptions): CleanResult {
     text = out;
   }
 
-  text = kind === 'prose' ? text.replace(/ {2,}/g, ' ').trim() : text.replace(/^\n+|\n+$/g, '');
+  text =
+    kind === 'prose'
+      ? text.replace(/ {2,}/g, ' ').replace(/ *\n */g, '\n').replace(/\n{2,}/g, '\n').trim()
+      : text
+          .split('\n')
+          .map((l) => l.replace(/\s+$/, ''))
+          .join('\n')
+          .replace(/\n{3,}/g, '\n\n')
+          .replace(/^\n+|\n+$/g, '');
   let truncated = false;
   if (text.length > maxLength) {
-    const cut = text.lastIndexOf(' ', maxLength);
-    text = text.slice(0, cut > maxLength * 0.6 ? cut : maxLength).trimEnd();
+    let cut = Math.max(text.lastIndexOf(' ', maxLength), text.lastIndexOf('\n', maxLength));
+    if (cut <= maxLength * 0.6) {
+      cut = maxLength;
+      // Avoid splitting a UTF-16 surrogate pair.
+      const prev = text.charCodeAt(cut - 1);
+      if (prev >= 0xd800 && prev <= 0xdbff) cut--;
+    }
+    text = text.slice(0, cut).trimEnd();
     truncated = true;
   }
   const words = text.length === 0 ? 0 : text.split(/\s+/).filter((w) => w.length > 0).length;
@@ -166,16 +199,70 @@ export function looksLikeCode(raw: string, fileName = ''): boolean {
   if (/\.(txt|md|markdown)$/i.test(fileName)) return false;
   const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
   if (lines.length < 3) return false;
-  const codeish = lines.filter((l) => /[{};=]\s*$|^\s*(import|export|def|fn|function|class|const|let|var|return|if|for|while)\b|^\s{2,}\S/.test(l));
+  const codeish = lines.filter((l) => /[{};=]\s*$|^\s*(import|export|def|fn|function|class|const|let|var|return|if|for|while)\b/.test(l));
   return codeish.length / lines.length > 0.4;
 }
 
-/** Short, stable id of a text (FNV-1a), for tracks and the list of saved texts. */
-export function textId(text: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
+/**
+ * Splits a long cleaned text into readable parts of at most `partLength` characters, preferring
+ * paragraph breaks, then newlines, sentence ends, and finally spaces.
+ */
+export function splitTextParts(text: string, partLength = DEFAULT_PART_LENGTH): string[] {
+  const clean = text.trim();
+  if (clean.length === 0) return [];
+  const limit = Math.max(100, Math.floor(partLength));
+  if (clean.length <= limit) return [clean];
+
+  const parts: string[] = [];
+  let rest = clean;
+  const minCut = Math.floor(limit * 0.45);
+  while (rest.length > limit) {
+    let cut = -1;
+    const window = rest.slice(0, limit + 1);
+    const para = window.lastIndexOf('\n\n');
+    if (para >= minCut) {
+      cut = para;
+    } else {
+      const nl = window.lastIndexOf('\n');
+      if (nl >= minCut) {
+        cut = nl;
+      } else {
+        let sent = -1;
+        for (const sep of ['. ', '! ', '? ']) {
+          const idx = window.lastIndexOf(sep);
+          if (idx > sent) sent = idx;
+        }
+        if (sent >= minCut) {
+          cut = sent + 1;
+        } else {
+          const sp = window.lastIndexOf(' ');
+          if (sp >= minCut) cut = sp;
+        }
+      }
+    }
+    if (cut < 0) {
+      cut = limit;
+      const prev = rest.charCodeAt(cut - 1);
+      if (prev >= 0xd800 && prev <= 0xdbff) cut--;
+    }
+    const piece = rest.slice(0, cut).trim();
+    if (piece.length > 0) parts.push(piece);
+    rest = rest.slice(cut).trimStart();
   }
-  return h.toString(36);
+  if (rest.length > 0) parts.push(rest);
+  return parts;
+}
+
+/** Short, stable 64-bit id of a text (dual FNV-1a), for tracks and the list of saved texts. */
+export function textId(text: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= ch + i;
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return `${h1.toString(36)}${h2.toString(36).padStart(7, '0')}`;
 }

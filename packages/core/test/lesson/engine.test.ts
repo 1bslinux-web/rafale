@@ -120,6 +120,32 @@ describe('LessonEngine', () => {
     expect(engine.state).toBe('finished');
     expect(engine.stats().progress).toBe(100);
   });
+
+  it('tracks incremental correctChars accurately across wrong and backspace in stop and advance modes', () => {
+    const stopEngine = new LessonEngine('abc', { errorMode: 'stop', clock: manualClock() });
+    stopEngine.press(char('a'));
+    expect(stopEngine.stats().correctChars).toBe(1);
+    stopEngine.press(char('x'));
+    expect(stopEngine.stats().correctChars).toBe(1);
+    stopEngine.press(back); // clears wrong mark without decrementing correctChars
+    expect(stopEngine.stats().correctChars).toBe(1);
+    stopEngine.press(back); // steps back over 'a'
+    expect(stopEngine.stats().correctChars).toBe(0);
+    stopEngine.press(char('a')); // corrected
+    expect(stopEngine.stats().correctChars).toBe(1);
+
+    const advEngine = new LessonEngine('abc', { errorMode: 'advance', clock: manualClock() });
+    advEngine.press(char('a'));
+    advEngine.press(char('x'));
+    expect(advEngine.stats().correctChars).toBe(1);
+    advEngine.press(back); // clears wrong mark on 'b'
+    expect(advEngine.stats().correctChars).toBe(1);
+    advEngine.press(back); // steps back over 'a'
+    expect(advEngine.stats().correctChars).toBe(0);
+    advEngine.press(char('a'));
+    advEngine.press(char('b'));
+    expect(advEngine.stats().correctChars).toBe(2);
+  });
 });
 
 describe('rateLesson', () => {

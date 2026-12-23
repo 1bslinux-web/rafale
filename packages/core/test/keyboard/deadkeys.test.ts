@@ -43,6 +43,20 @@ describe('DeadKeyMachine', () => {
     expect(machine.handle(press('KeyA'))).toEqual({ type: 'char', char: 'ä' });
   });
 
+  it('composes a pending dead key with a second dead key when the table defines it', () => {
+    const layout = {
+      ...fixtureLayout,
+      deadKeys: {
+        ...fixtureLayout.deadKeys,
+        '^': { ...fixtureLayout.deadKeys['^'], '^': '^' },
+      },
+    };
+    const machine = new DeadKeyMachine(layout);
+    expect(machine.handle(press('BracketLeft'))).toEqual({ type: 'dead', dead: '^' });
+    expect(machine.handle(press('BracketLeft'))).toEqual({ type: 'char', char: '^' });
+    expect(machine.pending).toBeNull();
+  });
+
   it('keeps the pending dead key across modifier-only or unknown keys', () => {
     const machine = new DeadKeyMachine(fixtureLayout);
     machine.handle(press('BracketLeft'));

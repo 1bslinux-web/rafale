@@ -97,4 +97,21 @@ describe('buildCurriculum', () => {
     expect(c.courses.length).toBeGreaterThan(3);
     expect(c.courses.every((course) => course.lessons.every((l) => l.kind !== 'words'))).toBe(true);
   });
+
+  it('adds an accents course for layouts with unlearned number-row, shift or dead-key letters', () => {
+    const fr = buildCurriculum(layout('fr-FR'), { words: wordsFor('fr') });
+    const frAccents = fr.courses.find((c) => c.id === 'accents');
+    expect(frAccents).toBeDefined();
+    expect(frAccents!.lessons.flatMap((l) => l.newKeys)).toEqual(expect.arrayContaining(['é', 'è', 'ç', 'à']));
+
+    const de = buildCurriculum(layout('de-DE'), { words: wordsFor('de') });
+    const deAccents = de.courses.find((c) => c.id === 'accents');
+    expect(deAccents).toBeDefined();
+    expect(deAccents!.lessons.flatMap((l) => l.newKeys)).toContain('ß');
+
+    const frCh = buildCurriculum(layout('fr-CH'), { words: wordsFor('fr') });
+    const frChAccents = frCh.courses.find((c) => c.id === 'accents');
+    expect(frChAccents).toBeDefined();
+    expect(frChAccents!.lessons.flatMap((l) => l.newKeys)).toEqual(expect.arrayContaining(['ç', 'ê']));
+  });
 });

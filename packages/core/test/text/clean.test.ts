@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanText, looksLikeCode, textId } from '../../src/index';
+import { cleanText, looksLikeCode, splitTextParts, textId } from '../../src/index';
 
 describe('cleanText', () => {
   it('removes Markdown and joins paragraphs for prose', () => {
@@ -36,5 +36,16 @@ describe('cleanText', () => {
     expect(looksLikeCode('Just a few\nlines of\nplain prose here.')).toBe(false);
     expect(textId('abc')).toBe(textId('abc'));
     expect(textId('abc')).not.toBe(textId('abd'));
+  });
+
+  it('splits long texts into readable parts along paragraph, sentence, or space boundaries', () => {
+    expect(splitTextParts('   ')).toEqual([]);
+    expect(splitTextParts('short text', 200)).toEqual(['short text']);
+    const paraA = 'Alpha sentence one. '.repeat(6).trim();
+    const paraB = 'Beta sentence two. '.repeat(6).trim();
+    const parts = splitTextParts(`${paraA}\n\n${paraB}`, 150);
+    expect(parts.length).toBeGreaterThanOrEqual(2);
+    expect(parts.every((p) => p.length > 0 && p.length <= 150)).toBe(true);
+    expect(parts[0]).toBe(paraA);
   });
 });

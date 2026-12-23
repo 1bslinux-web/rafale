@@ -100,4 +100,22 @@ describe('SurvivalEngine', () => {
     engine.pressChar('#');
     expect(engine.snapshot().momentum).toBeLessThan(0.4);
   });
+
+  it('frameState matches snapshot status, remainingMs and momentum', () => {
+    const clock = manualClock();
+    const engine = new SurvivalEngine(words(['abcd']), opts, clock);
+    expect(engine.frameState()).toEqual({ status: 'idle', remainingMs: opts.startMs, momentum: 0 });
+    for (let n = 0; n < 12; n++) {
+      clock.advance(80);
+      engine.pressChar(engine.snapshot().target[engine.snapshot().position]!);
+    }
+    const snap = engine.snapshot();
+    expect(engine.frameState()).toEqual({
+      status: snap.status,
+      remainingMs: snap.remainingMs,
+      momentum: snap.momentum,
+    });
+    clock.advance(opts.maxBankMs + 1000);
+    expect(engine.frameState().status).toBe('over');
+  });
 });

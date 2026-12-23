@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWeakKeysDrill, weakCharacters } from '../../src/index';
+import { buildWeakBigramsDrill, buildWeakKeysDrill, weakBigrams, weakCharacters } from '../../src/index';
 import type { KeyStat } from '../../src/index';
 
 function stat(hits: number, avgMs: number, misses = 0): KeyStat {
@@ -61,6 +61,16 @@ describe('weakCharacters', () => {
     };
     expect(weakCharacters(stats)).toEqual(['a']);
   });
+
+  it('handles Turkish İ/i and I/ı case folding without dropping İ', () => {
+    const stats: Record<string, KeyStat> = {
+      a: stat(40, 120),
+      b: stat(40, 120),
+      İ: stat(10, 420, 4),
+      I: stat(10, 120, 6),
+    };
+    expect(weakCharacters(stats, { locale: 'tr' })).toEqual(['i', 'ı']);
+  });
 });
 
 describe('buildWeakKeysDrill', () => {
@@ -100,5 +110,21 @@ describe('buildWeakKeysDrill', () => {
     const text = buildWeakKeysDrill(['kale'], ['k'], { length: 20, random: () => 0.5 });
     expect(text.split(' ').every((word) => word === 'kale')).toBe(true);
     expect(text.length).toBeGreaterThanOrEqual(20);
+  });
+});
+
+describe('weakBigrams & buildWeakBigramsDrill', () => {
+  it('picks slow or missed 2-character pairs and builds a drill covering them', () => {
+    const pairs = weakBigrams({
+      th: stat(10, 120),
+      he: stat(10, 125),
+      qu: stat(6, 360, 2),
+      TH: stat(4, 115),
+    });
+    expect(pairs).toEqual(['qu']);
+    const drill = buildWeakBigramsDrill(['quick', 'queen', 'apple'], pairs, { length: 40, random: () => 0.25 });
+    expect(drill.length).toBeGreaterThanOrEqual(40);
+    expect(drill.split(' ').every((w) => w.includes('qu'))).toBe(true);
+    expect(buildWeakBigramsDrill(['apple'], ['zz'])).toBe('');
   });
 });
