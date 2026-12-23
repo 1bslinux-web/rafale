@@ -7,6 +7,8 @@ import { appStorage } from '../storage';
 import { StoreLockedError, StoreSetAsideError, reportStorageError } from '../storage/errors';
 import type { KeyValueStorage } from '../storage';
 import { isHistoryDocument, isHistoryExport } from './document';
+import { migrateTracks } from './migrate';
+import { createTextStore } from './texts';
 
 export const HISTORY_KEY = 'rafale:history:v1';
 /** Copy of a history document this version cannot use, kept before the next save. */
@@ -51,6 +53,13 @@ export function createHistoryStore(storage: KeyValueStorage | null = appStorage(
   let locked = false;
   const listeners = new Set<() => void>();
 
+  /** Parses a checked document and brings its records up to date. */
+  const read = (json: string): HistoryData =>
+    migrateTracks(
+      normalizeHistory(JSON.parse(json)),
+      createTextStore(storage).list().map((saved) => saved.text),
+    );
+
   const load = (): HistoryData => {
     if (data !== null) return data;
     let raw: string | null = null;
@@ -64,7 +73,7 @@ export function createHistoryStore(storage: KeyValueStorage | null = appStorage(
       return data;
     }
     if (isHistoryDocument(raw)) {
-      data = normalizeHistory(JSON.parse(raw));
+      data = read(raw);
       return data;
     }
     // Damaged, or written by another version: keep a copy; the next save starts a new document.
@@ -114,7 +123,7 @@ export function createHistoryStore(storage: KeyValueStorage | null = appStorage(
     importJson(json) {
       if (!isHistoryExport(json)) return false;
       load();
-      save(normalizeHistory(JSON.parse(json)));
+      save(read(json));
       return true;
     },
   };

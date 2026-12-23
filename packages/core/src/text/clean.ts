@@ -266,3 +266,13 @@ export function textId(text: string): string {
   }
   return `${h1.toString(36)}${h2.toString(36).padStart(7, '0')}`;
 }
+
+/** The 32-bit text id of v0.4 and earlier (FNV-1a); only used to find records saved under it. */
+export function legacyTextId(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(36);
+}
