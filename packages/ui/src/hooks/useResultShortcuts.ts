@@ -1,6 +1,8 @@
 // useResultShortcuts.ts — result screen shortcuts: Enter = next lesson / new test (otherwise retry),
 // R = retry, Esc = close (defaults to retry). Ignored in form fields and while a modal is open.
+// None of them (nor Space on the focused button) answers until typing has stopped (keyGrace.ts).
 import { useEffect, useRef } from 'react';
+import { createKeyGrace, isResultKey } from './keyGrace';
 
 export interface ResultShortcutOptions {
   onRetry: () => void;
@@ -16,12 +18,18 @@ export function useResultShortcuts({ onRetry, onNext, onClose }: ResultShortcutO
   handlersRef.current = { onRetry, onNext, onClose };
 
   useEffect(() => {
+    const grace = createKeyGrace();
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       // No shortcuts while a modal (settings or keyboard picker) is open.
       if (document.querySelector('[role="dialog"][aria-modal="true"]') !== null) return;
       const target = e.target instanceof HTMLElement ? e.target : null;
       if (target?.closest(FORM_SELECTOR)) return;
+      if (!grace.press() && isResultKey(e.key)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
 
       const { onRetry: retry, onNext: next, onClose: close } = handlersRef.current;
       if (e.key === 'Enter') {

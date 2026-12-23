@@ -317,6 +317,7 @@ describe('ResultsPanel', () => {
   });
 
   it('a failed lesson makes Retry the primary action', () => {
+    vi.useFakeTimers();
     const onRetry = vi.fn();
     const onNext = vi.fn();
     render(
@@ -326,14 +327,17 @@ describe('ResultsPanel', () => {
     const retry = screen.getByRole('button', { name: /Retry/ });
     expect(retry.className).toContain('rf-btn-primary');
     expect(document.activeElement).toBe(retry);
+    vi.advanceTimersByTime(600);
     fireEvent.keyDown(document.body, { key: 'Enter' });
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(onNext).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /Next lesson/ }));
     expect(onNext).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it('shortcuts after a passed lesson: Enter next, R retry, Esc close', () => {
+    vi.useFakeTimers();
     const onRetry = vi.fn();
     const onNext = vi.fn();
     const onClose = vi.fn();
@@ -353,12 +357,16 @@ describe('ResultsPanel', () => {
     expect(document.activeElement).toBe(next);
     expect(next.querySelector('kbd.rf-kbd')?.textContent).toBe('Enter');
     expect(screen.getByRole('button', { name: /Retry/ }).querySelector('kbd.rf-kbd')?.textContent).toBe('R');
+    vi.advanceTimersByTime(600);
     fireEvent.keyDown(document.body, { key: 'r' });
+    vi.advanceTimersByTime(600);
     fireEvent.keyDown(document.body, { key: 'Enter' });
+    vi.advanceTimersByTime(600);
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(onNext).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it('hides Next after the last lesson', () => {

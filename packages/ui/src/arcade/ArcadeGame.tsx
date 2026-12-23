@@ -21,6 +21,7 @@ import { colon, identityTranslator, msg, type Translator } from '../i18n/i18n';
 import type { SpeedUnit } from '../settings';
 import { formatSpeed, speedUnitLabel } from '../utils/format';
 import { useReducedMotion } from '../utils/useReducedMotion';
+import { createKeyGrace, isResultKey } from '../hooks/keyGrace';
 import { useCapsLock } from '../hooks/useCapsLock';
 import { CapsLockBadge } from '../components/CapsLockBadge';
 import { Button } from '../components/ui/Button';
@@ -208,6 +209,7 @@ export function ArcadeGame({
   tRef.current = t;
   const bestAtStartRef = useRef(bestScore);
   const gamesRef = useRef(0);
+  const endGraceRef = useRef(createKeyGrace());
   const hudAccRef = useRef(0);
   const lastStatusRef = useRef<ArcadeStatus>(engine.currentStatus);
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -433,6 +435,10 @@ export function ArcadeGame({
       return;
     }
     // game-over / victory
+    if (!endGraceRef.current.press() && isResultKey(e.key)) {
+      e.preventDefault();
+      return;
+    }
     if (e.key === 'Enter' || e.key === 'r' || e.key === 'R') {
       e.preventDefault();
       startGame();
@@ -646,6 +652,11 @@ export function ArcadeGame({
     },
     [engine, showBanner, stars],
   );
+  // The end screen can open in the middle of a word: its shortcuts wait until typing has stopped.
+  useEffect(() => {
+    if (snapshot.status === 'victory' || snapshot.status === 'game-over') endGraceRef.current.restart();
+  }, [snapshot.status]);
+
   const loopActive = !paused && (snapshot.status === 'playing' || (snapshot.status === 'idle' && !reducedMotion));
   frameRef.current = frame;
   useArcadeLoop(frame, loopActive);

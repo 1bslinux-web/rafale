@@ -341,6 +341,7 @@ describe('PracticeView integration', () => {
   });
 
   it('PracticeResults shortcuts: Enter new test, R retry, Esc close; Kbd hints', () => {
+    vi.useFakeTimers();
     const engine = new PracticeEngine(source, { mode: 'words', wordCount: 1, seed: 9, wordSet: 'common' });
     const snap = engine.snapshot();
     const onRetry = vi.fn();
@@ -353,11 +354,15 @@ describe('PracticeView integration', () => {
     expect(document.activeElement).toBe(newTest);
     expect(newTest.querySelector('kbd.rf-kbd')?.textContent).toBe('Enter');
     expect(screen.getByRole('button', { name: 'Try again' }).querySelector('kbd.rf-kbd')?.textContent).toBe('R');
+    vi.advanceTimersByTime(600);
     fireEvent.keyDown(document.body, { key: 'Enter' });
     expect(onNext).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(600);
     fireEvent.keyDown(document.body, { key: 'r' });
     expect(onRetry).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(600);
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 });
