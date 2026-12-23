@@ -24,16 +24,25 @@
   opacity: 0;
   pointer-events: none;
 }
+/* The options scroll when they do not fit; Restart stays outside, always visible. */
 .rf-flow-configbar {
+  --flow-config-gap: 14px;
   display: flex;
+  align-items: center;
+  gap: var(--flow-config-gap);
+  width: 100%;
+}
+.rf-flow-config-scroll {
+  display: flex;
+  flex: 1 1 auto;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 4px 14px;
-  width: 100%;
+  gap: 4px var(--flow-config-gap);
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.rf-flow-configbar::-webkit-scrollbar {
+.rf-flow-config-scroll::-webkit-scrollbar {
   display: none;
 }
 .rf-flow-config-group {
@@ -42,7 +51,7 @@
   gap: 0;
 }
 .rf-flow-config-group + .rf-flow-config-group {
-  padding-inline-start: 14px;
+  padding-inline-start: var(--flow-config-gap);
   border-inline-start: 1px solid var(--c-border);
 }
 .rf-flow-config-lang {
@@ -53,6 +62,14 @@
 }
 .rf-flow-restart {
   flex: 0 0 auto;
+}
+@media (max-width: 1180px) {
+  .rf-flow-configbar {
+    --flow-config-gap: 8px;
+  }
+  .rf-flow-restart .rf-btn-label {
+    display: none;
+  }
 }
 .rf-custom-chip {
   display: inline-flex;

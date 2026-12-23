@@ -90,6 +90,24 @@ describe('TestConfigBar', () => {
     expect(onRestart).toHaveBeenCalled();
   });
 
+  it('keeps Restart outside the scrolling options, with an icon for narrow windows', () => {
+    render(
+      <TestConfigBar
+        config={{ mode: 'time' }}
+        language="en"
+        languages={[{ id: 'en', label: 'English' }]}
+        onChange={vi.fn()}
+        onLanguageChange={vi.fn()}
+        onRestart={vi.fn()}
+      />,
+    );
+    const restart = screen.getByRole('button', { name: 'Restart' });
+    expect(restart.closest('.rf-flow-config-scroll')).toBeNull();
+    expect(restart.getAttribute('title')).toBe('Restart');
+    expect(restart.querySelector('svg')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Time' }).closest('.rf-flow-config-scroll')).not.toBeNull();
+  });
+
   it('hides punctuation/number options in quote and code modes', () => {
     const { rerender } = render(
       <TestConfigBar {...baseProps} config={{ ...baseProps.config, mode: 'quote' }} />,

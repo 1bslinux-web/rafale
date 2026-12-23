@@ -1,6 +1,7 @@
 // TestConfigBar.tsx — mode, duration, word count, language, punctuation, numbers and word set bar.
 import { memo } from 'react';
 import type { PracticeConfig, PracticeMode } from '@rafale/core';
+import { Icon } from '../components/ui/Icon';
 import { identityTranslator, msg, type Translator } from '../i18n/i18n';
 
 export interface PracticeConfigLanguage {
@@ -54,143 +55,150 @@ export const TestConfigBar = memo(function TestConfigBar({
 
   return (
     <div className="rf-flow-configbar">
-      {mode === 'custom' && (
-        <div className="rf-custom-chip" role="group" aria-label={t('Your text')}>
-          <span className="rf-custom-chip-title" title={customTitle}>
-            {customTitle ?? t('Your text')}
-          </span>
-          {onClearCustom !== undefined && (
-            <button type="button" className="rf-custom-chip-close" onClick={onClearCustom} aria-label={t('Close your text')}>
-              ×
-            </button>
-          )}
-        </div>
-      )}
-      <div className="rf-flow-config-group" role="group" aria-label={t('Test mode')}>
-        {MODES.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            className={`rf-chip${mode === m.id ? ' is-active' : ''}`}
-            aria-pressed={mode === m.id}
-            onClick={() => onChange({ mode: m.id })}
-          >
-            {t(m.label)}
-          </button>
-        ))}
-      </div>
-
-      {mode === 'time' && (
-        <div className="rf-flow-config-group" role="group" aria-label={t('Duration')}>
-          {DURATIONS.map((d) => (
+      <div className="rf-flow-config-scroll">
+        {mode === 'custom' && (
+          <div className="rf-custom-chip" role="group" aria-label={t('Your text')}>
+            <span className="rf-custom-chip-title" title={customTitle}>
+              {customTitle ?? t('Your text')}
+            </span>
+            {onClearCustom !== undefined && (
+              <button type="button" className="rf-custom-chip-close" onClick={onClearCustom} aria-label={t('Close your text')}>
+                ×
+              </button>
+            )}
+          </div>
+        )}
+        <div className="rf-flow-config-group" role="group" aria-label={t('Test mode')}>
+          {MODES.map((m) => (
             <button
-              key={d}
+              key={m.id}
               type="button"
-              className={`rf-chip${duration === d ? ' is-active' : ''}`}
-              aria-pressed={duration === d}
-              onClick={() => onChange({ durationSec: d })}
+              className={`rf-chip${mode === m.id ? ' is-active' : ''}`}
+              aria-pressed={mode === m.id}
+              onClick={() => onChange({ mode: m.id })}
             >
-              {d}
+              {t(m.label)}
             </button>
           ))}
         </div>
-      )}
 
-      {mode === 'words' && (
-        <div className="rf-flow-config-group" role="group" aria-label={t('Word count')}>
-          {WORD_COUNTS.map((n) => (
-            <button
-              key={n}
-              type="button"
-              className={`rf-chip${wordCount === n ? ' is-active' : ''}`}
-              aria-pressed={wordCount === n}
-              onClick={() => onChange({ wordCount: n })}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {showOptions && (
-        <>
-          <div className="rf-flow-config-group" role="group" aria-label={t('Word list')}>
-            <button
-              type="button"
-              className={`rf-chip${wordSet === 'common' ? ' is-active' : ''}`}
-              aria-pressed={wordSet === 'common'}
-              onClick={() => onChange({ wordSet: 'common' })}
-            >
-              {t('Common')}
-            </button>
-            <button
-              type="button"
-              className={`rf-chip${wordSet === 'extended' ? ' is-active' : ''}`}
-              aria-pressed={wordSet === 'extended'}
-              onClick={() => onChange({ wordSet: 'extended' })}
-            >
-              {t('Extended')}
-            </button>
+        {mode === 'time' && (
+          <div className="rf-flow-config-group" role="group" aria-label={t('Duration')}>
+            {DURATIONS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                className={`rf-chip${duration === d ? ' is-active' : ''}`}
+                aria-pressed={duration === d}
+                onClick={() => onChange({ durationSec: d })}
+              >
+                {d}
+              </button>
+            ))}
           </div>
-          <div className="rf-flow-config-group">
-            <button
-              type="button"
-              className={`rf-chip${punctuation ? ' is-active' : ''}`}
-              aria-pressed={punctuation}
-              onClick={() => onChange({ punctuation: !punctuation })}
-            >
-              {t('Punctuation')}
-            </button>
-            <button
-              type="button"
-              className={`rf-chip${numbers ? ' is-active' : ''}`}
-              aria-pressed={numbers}
-              onClick={() => onChange({ numbers: !numbers })}
-            >
-              {t('Numbers')}
-            </button>
-          </div>
-        </>
-      )}
+        )}
 
-      {mode === 'code' && codeLanguages !== undefined && codeLanguages.length > 0 && (
+        {mode === 'words' && (
+          <div className="rf-flow-config-group" role="group" aria-label={t('Word count')}>
+            {WORD_COUNTS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                className={`rf-chip${wordCount === n ? ' is-active' : ''}`}
+                aria-pressed={wordCount === n}
+                onClick={() => onChange({ wordCount: n })}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {showOptions && (
+          <>
+            <div className="rf-flow-config-group" role="group" aria-label={t('Word list')}>
+              <button
+                type="button"
+                className={`rf-chip${wordSet === 'common' ? ' is-active' : ''}`}
+                aria-pressed={wordSet === 'common'}
+                onClick={() => onChange({ wordSet: 'common' })}
+              >
+                {t('Common')}
+              </button>
+              <button
+                type="button"
+                className={`rf-chip${wordSet === 'extended' ? ' is-active' : ''}`}
+                aria-pressed={wordSet === 'extended'}
+                onClick={() => onChange({ wordSet: 'extended' })}
+              >
+                {t('Extended')}
+              </button>
+            </div>
+            <div className="rf-flow-config-group">
+              <button
+                type="button"
+                className={`rf-chip${punctuation ? ' is-active' : ''}`}
+                aria-pressed={punctuation}
+                onClick={() => onChange({ punctuation: !punctuation })}
+              >
+                {t('Punctuation')}
+              </button>
+              <button
+                type="button"
+                className={`rf-chip${numbers ? ' is-active' : ''}`}
+                aria-pressed={numbers}
+                onClick={() => onChange({ numbers: !numbers })}
+              >
+                {t('Numbers')}
+              </button>
+            </div>
+          </>
+        )}
+
+        {mode === 'code' && codeLanguages !== undefined && codeLanguages.length > 0 && (
+          <label className="rf-flow-config-lang">
+            <select
+              className="rf-select"
+              aria-label={t('Code language')}
+              value={config.codeLanguage ?? 'all'}
+              onChange={(e) => onChange({ codeLanguage: e.target.value })}
+            >
+              <option value="all">{t('All languages')}</option>
+              {codeLanguages.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {mode !== 'custom' && mode !== 'code' && (
         <label className="rf-flow-config-lang">
           <select
             className="rf-select"
-            aria-label={t('Code language')}
-            value={config.codeLanguage ?? 'all'}
-            onChange={(e) => onChange({ codeLanguage: e.target.value })}
+            aria-label={t('Practice language')}
+            value={language}
+            onChange={(e) => onLanguageChange(e.target.value)}
           >
-            <option value="all">{t('All languages')}</option>
-            {codeLanguages.map((l) => (
+            {languages.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.label}
               </option>
             ))}
           </select>
         </label>
-      )}
-
-      {mode !== 'custom' && mode !== 'code' && (
-      <label className="rf-flow-config-lang">
-        <select
-          className="rf-select"
-          aria-label={t('Practice language')}
-          value={language}
-          onChange={(e) => onLanguageChange(e.target.value)}
-        >
-          {languages.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      )}
-
-      <span className="rf-spacer" />
-      <button type="button" className="rf-btn rf-flow-restart" onClick={onRestart}>
-        {t('Restart')}
+        )}
+      </div>
+      <button
+        type="button"
+        className="rf-btn rf-flow-restart"
+        aria-label={t('Restart')}
+        title={t('Restart')}
+        onClick={onRestart}
+      >
+        <Icon name="restart" size={16} />
+        <span className="rf-btn-label">{t('Restart')}</span>
       </button>
     </div>
   );
