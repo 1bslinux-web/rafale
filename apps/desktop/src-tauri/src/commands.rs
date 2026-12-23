@@ -5,7 +5,12 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::thread;
+use std::time::Duration;
 use tauri::Manager;
+
+static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// Documents the interface may keep on disk (each becomes `<name>.json` in the app config dir).
 const STORE_NAMES: [&str; 5] = [
@@ -36,6 +41,14 @@ fn store_path(dir: &Path, name: &str) -> Result<PathBuf, String> {
 /// Reads one store document; a missing file is `None` (first run), any other error is reported.
 fn read_store_file(dir: &Path, name: &str) -> Result<Option<String>, String> {
     let path = store_path(dir, name)?;
+    match fs::metadata(&path) {
+        Ok(meta) if meta.len() > MAX_STORE_BYTES as u64 => {
+            return Err(format!("store {name} is too large ({} bytes)", meta.len()));
+        }
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(format!("could not read {}: {error}", path.display())),
+    }
     match fs::read_to_string(&path) {
         Ok(contents) => Ok(Some(contents)),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -43,8 +56,8 @@ fn read_store_file(dir: &Path, name: &str) -> Result<Option<String>, String> {
     }
 }
 
-/// Writes one store document through a temporary file in the same folder, then renames it over
-/// the old one: a crash mid-write leaves either the previous or the new document, never half.
+/// Writes one store document through a unique temporary file in the same folder, syncs it,
+/// and renames it over the old one (with brief retries for transient Windows sharing locks).
 fn write_store_file(dir: &Path, name: &str, contents: &str) -> Result<(), String> {
     if contents.len() > MAX_STORE_BYTES {
         return Err(format!(
@@ -54,23 +67,84 @@ fn write_store_file(dir: &Path, name: &str, contents: &str) -> Result<(), String
     }
     let path = store_path(dir, name)?;
     fs::create_dir_all(dir).map_err(|e| format!("could not create {}: {e}", dir.display()))?;
-    let temp = dir.join(format!("{name}.json.tmp"));
-    fs::write(&temp, contents).map_err(|e| format!("could not write {}: {e}", temp.display()))?;
-    fs::rename(&temp, &path).map_err(|e| format!("could not replace {}: {e}", path.display()))
+    let seq = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let temp = dir.join(format!("{name}.{}.{seq}.tmp", std::process::id()));
+    {
+        use std::io::Write;
+        let mut file = fs::File::create(&temp)
+            .map_err(|e| format!("could not create {}: {e}", temp.display()))?;
+        if let Err(error) = file
+            .write_all(contents.as_bytes())
+            .and_then(|()| file.sync_all())
+        {
+            let _ = fs::remove_file(&temp);
+            return Err(format!("could not write {}: {error}", temp.display()));
+        }
+    }
+    let mut last_err = None;
+    for attempt in 0..3 {
+        match fs::rename(&temp, &path) {
+            Ok(()) => return Ok(()),
+            Err(error) => {
+                let retryable = error.kind() == std::io::ErrorKind::PermissionDenied
+                    || error.raw_os_error() == Some(5)
+                    || error.raw_os_error() == Some(32);
+                last_err = Some(error);
+                if retryable && attempt < 2 {
+                    thread::sleep(Duration::from_millis(15 * (attempt + 1)));
+                    continue;
+                }
+                break;
+            }
+        }
+    }
+    let _ = fs::remove_file(&temp);
+    Err(format!(
+        "could not replace {}: {}",
+        path.display(),
+        last_err.expect("rename error")
+    ))
+}
+
+/// Removes one store document if it exists.
+fn delete_store_file(dir: &Path, name: &str) -> Result<(), String> {
+    let path = store_path(dir, name)?;
+    match fs::remove_file(&path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!("could not remove {}: {error}", path.display())),
+    }
 }
 
 /// Reads a persisted document from the app config folder (`None` when it does not exist yet).
 #[tauri::command]
-pub fn read_store(app: tauri::AppHandle, name: String) -> Result<Option<String>, String> {
+pub async fn read_store(app: tauri::AppHandle, name: String) -> Result<Option<String>, String> {
     let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
-    read_store_file(&dir, &name)
+    tauri::async_runtime::spawn_blocking(move || read_store_file(&dir, &name))
+        .await
+        .map_err(|e| format!("store task failed: {e}"))?
 }
 
 /// Persists a document to the app config folder (`<app config>/<name>.json`).
 #[tauri::command]
-pub fn write_store(app: tauri::AppHandle, name: String, contents: String) -> Result<(), String> {
+pub async fn write_store(
+    app: tauri::AppHandle,
+    name: String,
+    contents: String,
+) -> Result<(), String> {
     let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
-    write_store_file(&dir, &name, &contents)
+    tauri::async_runtime::spawn_blocking(move || write_store_file(&dir, &name, &contents))
+        .await
+        .map_err(|e| format!("store task failed: {e}"))?
+}
+
+/// Deletes a persisted document from the app config folder (`<app config>/<name>.json`).
+#[tauri::command]
+pub async fn delete_store(app: tauri::AppHandle, name: String) -> Result<(), String> {
+    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || delete_store_file(&dir, &name))
+        .await
+        .map_err(|e| format!("store task failed: {e}"))?
 }
 
 /// Active keyboard layout of the app as a Windows layout id (KLID), e.g. "0001041F" for
@@ -238,5 +312,24 @@ mod tests {
                 .as_deref(),
             Some("{}")
         );
+    }
+
+    #[test]
+    fn delete_store_removes_an_existing_document_and_ignores_missing_ones() {
+        let tmp = TempDir::new();
+        delete_store_file(&tmp.0, "texts").unwrap();
+        write_store_file(&tmp.0, "texts", "[]").unwrap();
+        delete_store_file(&tmp.0, "texts").unwrap();
+        assert_eq!(read_store_file(&tmp.0, "texts").unwrap(), None);
+        assert!(delete_store_file(&tmp.0, "../escape").is_err());
+    }
+
+    #[test]
+    fn oversized_existing_documents_are_rejected_on_read() {
+        let tmp = TempDir::new();
+        let path = store_path(&tmp.0, "texts").unwrap();
+        let file = fs::File::create(&path).unwrap();
+        file.set_len((MAX_STORE_BYTES + 1) as u64).unwrap();
+        assert!(read_store_file(&tmp.0, "texts").is_err());
     }
 }

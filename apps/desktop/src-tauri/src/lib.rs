@@ -10,6 +10,7 @@ pub fn run() {
             commands::app_version,
             commands::read_store,
             commands::write_store,
+            commands::delete_store,
             commands::active_keyboard_layout,
         ])
         .run(tauri::generate_context!())
