@@ -372,6 +372,10 @@ export const TR: Readonly<Record<string, string>> = {
   'Cancel': 'İptal',
   'Could not save your data. Check that the app can write to its folder.':
     'Verileriniz kaydedilemedi. Uygulamanın klasörüne yazabildiğinden emin olun.',
+  'A data file could not be read, so a new one was started. The old file was kept as':
+    'Bir veri dosyası okunamadı, yenisi başlatıldı. Eski dosya şu adla saklandı',
+  'A data file could not be opened. Changes to it are not saved until you restart Rafale.':
+    "Bir veri dosyası açılamadı. Rafale'yi yeniden başlatana kadar bu dosyadaki değişiklikler kaydedilmez.",
   Theme: 'Tema',
   Ultraviolet: 'Ultraviolet',
   Daylight: 'Gün ışığı',

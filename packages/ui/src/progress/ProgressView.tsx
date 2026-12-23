@@ -12,6 +12,7 @@ import type { LessonRef } from '../utils/lessons';
 import { courseLabel, lessonLabel } from '../utils/lessons';
 import { formatDuration, formatMs, formatPercent, formatSpeed, speedUnitLabel } from '../utils/format';
 import { charLabel } from '../utils/combo';
+import { isHistoryExport } from '../history/document';
 import type { PhysicalGeometry } from '../keyboards/types';
 import { Segmented } from '../components/ui/Segmented';
 import { Dialog } from '../components/ui/Dialog';
@@ -175,7 +176,9 @@ export function ProgressView({
               setImportError(true);
               return;
             }
-            if (empty) {
+            if (!isHistoryExport(json)) {
+              setImportError(true);
+            } else if (empty) {
               setImportError(!onImport(json));
             } else {
               setPendingImport(json);

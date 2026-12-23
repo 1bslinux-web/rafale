@@ -139,7 +139,7 @@ export async function openFileBackedStorage(
       continue;
     }
     const legacyValue = readLegacy(legacy, file.key);
-    if (legacyValue === null) continue;
+    if (legacyValue === null || file.accepts?.(legacyValue) === false) continue;
     seed[file.key] = legacyValue;
     // Never migrate over a file that exists but could not be read.
     if (!readFailed) migrated.push({ name: file.name, key: file.key });

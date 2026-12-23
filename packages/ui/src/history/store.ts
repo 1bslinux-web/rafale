@@ -4,12 +4,33 @@ import { useSyncExternalStore } from 'react';
 import { addSession, emptyHistory, normalizeHistory } from '@rafale/core';
 import type { AddSessionExtras, AddSessionResult, HistoryData, SessionRecord } from '@rafale/core';
 import { appStorage } from '../storage';
-import { reportStorageError } from '../storage/errors';
+import { StoreLockedError, StoreSetAsideError, reportStorageError } from '../storage/errors';
 import type { KeyValueStorage } from '../storage';
+import { isHistoryDocument, isHistoryExport } from './document';
 
 export const HISTORY_KEY = 'rafale:history:v1';
-/** Copy of a history document that could not be parsed, kept before the next save. */
+/** Copy of a history document this version cannot use, kept before the next save. */
 export const HISTORY_BACKUP_KEY = 'rafale:history:v1.corrupt';
+
+/** Earlier copies are never replaced: a second one goes to `<key>.2`, and so on. */
+const MAX_BACKUPS = 9;
+
+/** Copies an unusable document to the first free backup key; returns that key, or null. */
+function keepCopy(storage: KeyValueStorage, raw: string): string | null {
+  try {
+    for (let n = 1; n <= MAX_BACKUPS; n++) {
+      const key = n === 1 ? HISTORY_BACKUP_KEY : `${HISTORY_BACKUP_KEY}.${n}`;
+      const existing = storage.getItem(key);
+      if (existing === raw) return key;
+      if (existing !== null) continue;
+      storage.setItem(key, raw);
+      return key;
+    }
+  } catch {
+    // Storage full or unavailable: there is no copy.
+  }
+  return null;
+}
 
 export interface HistoryStore {
   get(): HistoryData;
@@ -26,6 +47,8 @@ export interface HistoryStore {
 
 export function createHistoryStore(storage: KeyValueStorage | null = appStorage()): HistoryStore {
   let data: HistoryData | null = null;
+  /** True when the stored document is unusable and could not be copied: it is never replaced. */
+  let locked = false;
   const listeners = new Set<() => void>();
 
   const load = (): HistoryData => {
@@ -40,25 +63,24 @@ export function createHistoryStore(storage: KeyValueStorage | null = appStorage(
       data = emptyHistory();
       return data;
     }
-    try {
+    if (isHistoryDocument(raw)) {
       data = normalizeHistory(JSON.parse(raw));
-    } catch {
-      // The document is unreadable: keep a copy for manual recovery; the next save replaces
-      // the history key with a fresh document.
-      try {
-        storage?.setItem(HISTORY_BACKUP_KEY, raw);
-      } catch {
-        // Storage full or unavailable: the backup is best-effort, like every other write.
-      }
-      data = emptyHistory();
+      return data;
     }
+    // Damaged, or written by another version: keep a copy; the next save starts a new document.
+    const keptAs = storage === null ? null : keepCopy(storage, raw);
+    locked = keptAs === null;
+    const notice = keptAs === null ? new StoreLockedError('history') : new StoreSetAsideError('history', keptAs);
+    // The first read may happen while a component renders, so the warning waits for the next task.
+    queueMicrotask(() => reportStorageError(notice));
+    data = emptyHistory();
     return data;
   };
 
   const save = (next: HistoryData) => {
     data = next;
     try {
-      storage?.setItem(HISTORY_KEY, JSON.stringify(next));
+      if (!locked) storage?.setItem(HISTORY_KEY, JSON.stringify(next));
     } catch (error) {
       // Keep the history in memory for this session and let the app warn the user.
       reportStorageError(error);
@@ -78,8 +100,9 @@ export function createHistoryStore(storage: KeyValueStorage | null = appStorage(
       return () => listeners.delete(listener);
     },
     clear() {
+      load();
       try {
-        storage?.removeItem(HISTORY_KEY);
+        if (!locked) storage?.removeItem(HISTORY_KEY);
       } catch {
         // ignore
       }
@@ -89,14 +112,10 @@ export function createHistoryStore(storage: KeyValueStorage | null = appStorage(
       return JSON.stringify(load(), null, 1);
     },
     importJson(json) {
-      try {
-        const parsed: unknown = JSON.parse(json);
-        if (typeof parsed !== 'object' || parsed === null || (parsed as { version?: unknown }).version !== 1) return false;
-        save(normalizeHistory(parsed));
-        return true;
-      } catch {
-        return false;
-      }
+      if (!isHistoryExport(json)) return false;
+      load();
+      save(normalizeHistory(JSON.parse(json)));
+      return true;
     },
   };
 }

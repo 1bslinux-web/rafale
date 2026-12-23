@@ -373,6 +373,10 @@ export const FR: Readonly<Record<string, string>> = {
   'Cancel': 'Annuler',
   'Could not save your data. Check that the app can write to its folder.':
     'Impossible d’enregistrer vos données. Vérifiez que l’application peut écrire dans son dossier.',
+  'A data file could not be read, so a new one was started. The old file was kept as':
+    "Un fichier de données n'a pas pu être lu, un nouveau a été créé. L'ancien fichier a été conservé sous le nom",
+  'A data file could not be opened. Changes to it are not saved until you restart Rafale.':
+    "Un fichier de données n'a pas pu être ouvert. Ses modifications ne seront pas enregistrées avant le redémarrage de Rafale.",
   Theme: 'Thème',
   Ultraviolet: 'Ultraviolet',
   Daylight: 'Lumière du jour',

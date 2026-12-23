@@ -3,8 +3,12 @@ import {
   HISTORY_BACKUP_KEY,
   HISTORY_KEY,
   createHistoryStore,
+  isHistoryDocument,
+  isHistoryExport,
+  isJsonDocument,
   flowTrack,
   sessionId,
+  subscribeStorageError,
   trainingTrack,
 } from '../src/index';
 import type { SessionRecord } from '@rafale/core';
@@ -68,6 +72,72 @@ describe('history store', () => {
     store.record(record);
     expect(storage.getItem(HISTORY_BACKUP_KEY)).toBe('{not json');
     expect(JSON.parse(storage.getItem(HISTORY_KEY)!).sessions).toHaveLength(1);
+  });
+
+  it('accepts only files that hold a real session', () => {
+    const good = JSON.stringify({ version: 1, sessions: [record], keyStats: {}, bests: {}, ghosts: {} });
+    expect(isHistoryExport(good)).toBe(true);
+    for (const bad of [
+      '{"version":1}',
+      '{"version":1,"sessions":[]}',
+      '{"version":1,"sessions":[{"id":"x"}]}',
+      '{"version":2,"sessions":[]}',
+      '[]',
+      'x',
+    ]) {
+      expect(isHistoryExport(bad), bad).toBe(false);
+      const store = createHistoryStore(memoryStorage());
+      store.record(record);
+      expect(store.importJson(bad), bad).toBe(false);
+      expect(store.get().sessions).toHaveLength(1);
+    }
+  });
+
+  it('tells a history document from other JSON', () => {
+    expect(isHistoryDocument('{"version":1,"sessions":[]}')).toBe(true);
+    for (const other of ['{"version":1}', '{"version":2,"sessions":[]}', '[]', 'null', '{']) {
+      expect(isHistoryDocument(other), other).toBe(false);
+    }
+    expect(['{}', '[]', '3', 'null', '{'].map(isJsonDocument)).toEqual([true, true, false, false, false]);
+  });
+
+  it('keeps an unknown history version, and never replaces an earlier copy', () => {
+    const storage = memoryStorage();
+    storage.setItem(HISTORY_BACKUP_KEY, 'first');
+    storage.setItem(HISTORY_KEY, '{"version":2,"sessions":[1]}');
+    createHistoryStore(storage).record(record);
+    expect(storage.getItem(HISTORY_BACKUP_KEY)).toBe('first');
+    expect(storage.getItem(`${HISTORY_BACKUP_KEY}.2`)).toBe('{"version":2,"sessions":[1]}');
+    expect(JSON.parse(storage.getItem(HISTORY_KEY)!).sessions).toHaveLength(1);
+  });
+
+  it('does not save over a history it could not copy', () => {
+    const storage = memoryStorage();
+    storage.setItem(HISTORY_KEY, '{"version":2}');
+    const store = createHistoryStore({
+      ...storage,
+      setItem: () => {
+        throw new Error('quota');
+      },
+    });
+    store.record(record);
+    expect(store.get().sessions).toHaveLength(1);
+    store.clear();
+    expect(storage.getItem(HISTORY_KEY)).toBe('{"version":2}');
+  });
+
+  it('warns about a history it set aside', async () => {
+    subscribeStorageError(() => {})(); // forget what earlier tests left behind
+    const seen: unknown[] = [];
+    const stop = subscribeStorageError((error) => seen.push(error));
+    const storage = memoryStorage();
+    storage.setItem(HISTORY_KEY, '{"version":2}');
+    createHistoryStore(storage).get();
+    expect(seen).toEqual([]); // not while a component may be rendering
+    await Promise.resolve();
+    stop();
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ store: 'history', keptAs: HISTORY_BACKUP_KEY });
   });
 
   it('names tracks and session ids', () => {

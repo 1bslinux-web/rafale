@@ -12,6 +12,7 @@ import {
   KeyboardPicker,
   Rail,
   SettingsDrawer,
+  StorageToasts,
   THEME_IDS,
   THEME_LABELS,
   applyTheme,
@@ -97,8 +98,12 @@ function isEditable(target: EventTarget | null): boolean {
 export function App() {
   const [settings, updateSettings] = useSettings();
   const t = useMemo(() => translatorFor(settings.locale), [settings.locale]);
-  const [storageError, setStorageError] = useState(false);
-  useEffect(() => subscribeStorageError(() => setStorageError(true)), []);
+  const [storageErrors, setStorageErrors] = useState<readonly unknown[]>([]);
+  useEffect(() => subscribeStorageError((error) => setStorageErrors((prev) => [...prev, error].slice(-20))), []);
+  const dismissStorageErrors = useCallback(
+    (done: readonly unknown[]) => setStorageErrors((prev) => prev.filter((error) => !done.includes(error))),
+    [],
+  );
 
   // ---- App version and in-app updates (desktop only) ----
   const [version, setVersion] = useState('');
@@ -702,26 +707,14 @@ export function App() {
           </div>
         </div>
       )}
-      {(dropError !== null || storageError) && (
+      {(dropError !== null || storageErrors.length > 0) && (
         <div className="rf-toast-stack">
           {dropError !== null && (
             <p className="rf-toast" role="alert">
               <span>{t(dropError)}</span>
             </p>
           )}
-          {storageError && (
-            <p className="rf-toast" role="alert">
-              <span>{t('Could not save your data. Check that the app can write to its folder.')}</span>
-              <button
-                type="button"
-                className="rf-toast-dismiss"
-                onClick={() => setStorageError(false)}
-                aria-label={t('Close')}
-              >
-                <Icon name="close" size={14} />
-              </button>
-            </p>
-          )}
+          <StorageToasts errors={storageErrors} onDismiss={dismissStorageErrors} t={t} />
         </div>
       )}
 

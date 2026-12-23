@@ -264,6 +264,16 @@ describe('openFileBackedStorage with a file it cannot use', () => {
     expect(opened.getItem(HISTORY_KEY)).toBeNull();
   });
 
+  it('does not bring back a legacy value its store does not accept', async () => {
+    const { io, files } = memoryIO();
+    const legacy = legacyStorage({ [HISTORY_KEY]: '{not json' });
+    const storage = await openFileBackedStorage([{ key: HISTORY_KEY, name: 'history', accepts: () => false }], io, legacy);
+    await storage.flush();
+    expect(storage.getItem(HISTORY_KEY)).toBeNull();
+    expect(files.has('history')).toBe(false);
+    expect(legacy.getItem(HISTORY_KEY)).toBe('{not json');
+  });
+
   it('treats a missing or empty file as a first run', async () => {
     for (const contents of [null, '']) {
       const { storage, errors, setAside } = open({ read: async () => contents, accepts: () => false });

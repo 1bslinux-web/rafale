@@ -112,21 +112,33 @@ function renderWithImport(history: HistoryData, onImport: (json: string) => bool
   );
 }
 
+/** The smallest export the import accepts. */
+const EXPORT = JSON.stringify(historyWith({}));
+
 describe('ProgressView import', () => {
+  it('rejects a file without sessions before asking', async () => {
+    const onImport = vi.fn(() => true);
+    renderWithImport(historyWith({}), onImport);
+    importFile('{"version":1}');
+    expect((await screen.findByRole('alert')).textContent).toBe('That file is not a Rafale history export.');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onImport).not.toHaveBeenCalled();
+  });
+
   it('asks before replacing a non-empty history', async () => {
     const onImport = vi.fn(() => true);
     renderWithImport(historyWith({}), onImport);
 
-    importFile('{"version":1}');
+    importFile(EXPORT);
     expect(await screen.findByRole('dialog')).toBeTruthy();
     expect(onImport).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onImport).not.toHaveBeenCalled();
 
-    importFile('{"version":1}');
+    importFile(EXPORT);
     fireEvent.click(await screen.findByRole('button', { name: 'Replace' }));
-    expect(onImport).toHaveBeenCalledWith('{"version":1}');
+    expect(onImport).toHaveBeenCalledWith(EXPORT);
   });
 
   it('imports immediately when there is no history yet', async () => {
@@ -134,8 +146,8 @@ describe('ProgressView import', () => {
     const empty: HistoryData = { version: 1, sessions: [], keyStats: {}, bests: {}, ghosts: {} };
     renderWithImport(empty, onImport);
 
-    importFile('{"version":1}');
-    await waitFor(() => expect(onImport).toHaveBeenCalledWith('{"version":1}'));
+    importFile(EXPORT);
+    await waitFor(() => expect(onImport).toHaveBeenCalledWith(EXPORT));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
