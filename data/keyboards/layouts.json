@@ -2334,7 +2334,8 @@
         "BracketLeft": "[",
         "Backquote": "`",
         "Comma": ",",
-        "Period": "."
+        "Period": ".",
+        "Backslash": "\\"
       },
       "keys": {
         "Digit1": {
@@ -4388,6 +4389,249 @@
           "˙": "˙"
         }
       }
+    },
+    {
+      "id": "en-GB",
+      "language": "en",
+      "languageLabel": "English",
+      "name": "English (UK)",
+      "variant": "UK",
+      "windowsKlid": "00000809",
+      "fingerprint": {
+        "KeyQ": "q",
+        "KeyW": "w",
+        "KeyY": "y",
+        "KeyZ": "z",
+        "KeyA": "a",
+        "KeyI": "i",
+        "KeyO": "o",
+        "Semicolon": ";",
+        "Quote": "'",
+        "BracketLeft": "[",
+        "Backquote": "`",
+        "Comma": ",",
+        "Period": ".",
+        "Backslash": "#"
+      },
+      "keys": {
+        "Digit1": {
+          "normal": "1",
+          "shift": "!"
+        },
+        "Digit2": {
+          "normal": "2",
+          "shift": "\""
+        },
+        "Digit3": {
+          "normal": "3",
+          "shift": "£"
+        },
+        "Digit4": {
+          "normal": "4",
+          "shift": "$",
+          "altGr": "€"
+        },
+        "Digit5": {
+          "normal": "5",
+          "shift": "%"
+        },
+        "Digit6": {
+          "normal": "6",
+          "shift": "^"
+        },
+        "Digit7": {
+          "normal": "7",
+          "shift": "&"
+        },
+        "Digit8": {
+          "normal": "8",
+          "shift": "*"
+        },
+        "Digit9": {
+          "normal": "9",
+          "shift": "("
+        },
+        "Digit0": {
+          "normal": "0",
+          "shift": ")"
+        },
+        "Minus": {
+          "normal": "-",
+          "shift": "_"
+        },
+        "Equal": {
+          "normal": "=",
+          "shift": "+"
+        },
+        "Tab": {
+          "normal": "\t",
+          "shift": "\t"
+        },
+        "KeyQ": {
+          "normal": "q",
+          "shift": "Q"
+        },
+        "KeyW": {
+          "normal": "w",
+          "shift": "W"
+        },
+        "KeyE": {
+          "normal": "e",
+          "shift": "E",
+          "altGr": "é",
+          "shiftAltGr": "É"
+        },
+        "KeyR": {
+          "normal": "r",
+          "shift": "R"
+        },
+        "KeyT": {
+          "normal": "t",
+          "shift": "T"
+        },
+        "KeyY": {
+          "normal": "y",
+          "shift": "Y"
+        },
+        "KeyU": {
+          "normal": "u",
+          "shift": "U",
+          "altGr": "ú",
+          "shiftAltGr": "Ú"
+        },
+        "KeyI": {
+          "normal": "i",
+          "shift": "I",
+          "altGr": "í",
+          "shiftAltGr": "Í"
+        },
+        "KeyO": {
+          "normal": "o",
+          "shift": "O",
+          "altGr": "ó",
+          "shiftAltGr": "Ó"
+        },
+        "KeyP": {
+          "normal": "p",
+          "shift": "P"
+        },
+        "BracketLeft": {
+          "normal": "[",
+          "shift": "{"
+        },
+        "BracketRight": {
+          "normal": "]",
+          "shift": "}"
+        },
+        "Enter": {
+          "normal": "\n",
+          "shift": "\n"
+        },
+        "KeyA": {
+          "normal": "a",
+          "shift": "A",
+          "altGr": "á",
+          "shiftAltGr": "Á"
+        },
+        "KeyS": {
+          "normal": "s",
+          "shift": "S"
+        },
+        "KeyD": {
+          "normal": "d",
+          "shift": "D"
+        },
+        "KeyF": {
+          "normal": "f",
+          "shift": "F"
+        },
+        "KeyG": {
+          "normal": "g",
+          "shift": "G"
+        },
+        "KeyH": {
+          "normal": "h",
+          "shift": "H"
+        },
+        "KeyJ": {
+          "normal": "j",
+          "shift": "J"
+        },
+        "KeyK": {
+          "normal": "k",
+          "shift": "K"
+        },
+        "KeyL": {
+          "normal": "l",
+          "shift": "L"
+        },
+        "Semicolon": {
+          "normal": ";",
+          "shift": ":"
+        },
+        "Quote": {
+          "normal": "'",
+          "shift": "@"
+        },
+        "Backquote": {
+          "normal": "`",
+          "shift": "¬",
+          "altGr": "¦"
+        },
+        "Backslash": {
+          "normal": "#",
+          "shift": "~"
+        },
+        "KeyZ": {
+          "normal": "z",
+          "shift": "Z"
+        },
+        "KeyX": {
+          "normal": "x",
+          "shift": "X"
+        },
+        "KeyC": {
+          "normal": "c",
+          "shift": "C"
+        },
+        "KeyV": {
+          "normal": "v",
+          "shift": "V"
+        },
+        "KeyB": {
+          "normal": "b",
+          "shift": "B"
+        },
+        "KeyN": {
+          "normal": "n",
+          "shift": "N"
+        },
+        "KeyM": {
+          "normal": "m",
+          "shift": "M"
+        },
+        "Comma": {
+          "normal": ",",
+          "shift": "<"
+        },
+        "Period": {
+          "normal": ".",
+          "shift": ">"
+        },
+        "Slash": {
+          "normal": "/",
+          "shift": "?"
+        },
+        "Space": {
+          "normal": " ",
+          "shift": " "
+        },
+        "IntlBackslash": {
+          "normal": "\\",
+          "shift": "|"
+        }
+      },
+      "deadKeys": {}
     }
   ]
 }

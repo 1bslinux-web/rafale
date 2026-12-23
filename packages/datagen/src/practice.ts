@@ -18,9 +18,9 @@ export const PRACTICE_LANGUAGES = [
 export type PracticeLanguageId = (typeof PRACTICE_LANGUAGES)[number]['id'];
 
 const QuoteSchema = z.object({
-  id: z.string().min(1),
-  text: z.string().min(1),
-  source: z.string().min(1),
+  id: z.string().refine((s) => s.trim().length > 0, 'quote id must not be blank'),
+  text: z.string().refine((s) => s.trim().length > 0, 'quote text must not be blank'),
+  source: z.string().refine((s) => s.trim().length > 0, 'quote source must not be blank'),
 });
 const QuotesFileSchema = z.object({
   language: z.string().min(1),
@@ -28,9 +28,10 @@ const QuotesFileSchema = z.object({
   quotes: z.array(QuoteSchema).min(20),
 });
 const CodeSnippetSchema = z.object({
-  id: z.string().min(1),
-  title: z.string().min(1),
-  text: z.string().min(1),
+  id: z.string().refine((s) => s.trim().length > 0, 'code id must not be blank'),
+  title: z.string().refine((s) => s.trim().length > 0, 'code title must not be blank'),
+  language: z.string().refine((s) => s.trim().length > 0, 'code language must not be blank').optional(),
+  text: z.string().refine((s) => s.trim().length > 0, 'code text must not be blank'),
 });
 const CodeFileSchema = z.object({
   snippets: z.array(CodeSnippetSchema).min(8),
@@ -107,6 +108,7 @@ export interface PracticeQuoteDocItem {
 export interface PracticeCodeItem {
   id: string;
   title: string;
+  language?: string;
   text: string;
 }
 export interface WordSetDoc {
@@ -145,15 +147,24 @@ export interface PracticeBundle {
   stats: { words: number; quotes: number; code: number };
 }
 
+function lowerForLocale(text: string, locale: string): string {
+  try {
+    return text.toLocaleLowerCase(locale);
+  } catch {
+    return text.toLowerCase();
+  }
+}
+
 /**
- * One word per line: lowercased, Unicode letters only, 2–10 characters, order preserved,
- * duplicates and excluded tokens dropped.
+ * One word per line: lowercased using `locale` (defaults to 'en' so output does not depend
+ * on the host OS locale), Unicode letters only, 2–10 characters, order preserved, duplicates
+ * and excluded tokens dropped.
  */
-export function parseWordList(text: string, excluded: readonly string[] = []): string[] {
+export function parseWordList(text: string, excluded: readonly string[] = [], locale = 'en'): string[] {
   const out: string[] = [];
-  const seen = new Set<string>(excluded);
+  const seen = new Set<string>(excluded.map((w) => lowerForLocale(w.trim(), locale)));
   for (const rawLine of text.replace(/\r\n?/g, '\n').split('\n')) {
-    const word = rawLine.trim().toLocaleLowerCase();
+    const word = lowerForLocale(rawLine.trim(), locale);
     if (word === '' || !WORD_RE.test(word)) continue;
     if (seen.has(word)) continue;
     seen.add(word);
@@ -197,6 +208,7 @@ export function buildPracticeBundle(rawDir: string): PracticeBundle {
     const words = parseWordList(
       readFileSync(join(rawDir, `words-${lang.id}.txt`), 'utf8'),
       EXCLUDED_WORDS[lang.id] ?? [],
+      lang.id,
     );
     if (words.length < MIN_WORDS) {
       throw new Error(`words-${lang.id}.txt: needs at least ${MIN_WORDS} valid words (found ${words.length})`);

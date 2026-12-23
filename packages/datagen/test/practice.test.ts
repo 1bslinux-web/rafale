@@ -12,6 +12,10 @@ describe('practice data generator', () => {
     expect(parseWordList('you\ndidn\nknow\nyeah\nthe\n', ['didn', 'yeah'])).toEqual(['you', 'know', 'the']);
   });
 
+  it('uses the explicit locale for case folding (Turkish İ/I)', () => {
+    expect(parseWordList('İSTANBUL\nIŞIK\n', ['ışık'], 'tr')).toEqual(['istanbul']);
+  });
+
   it('builds the full bundle from raw sources with license and coverage guarantees', () => {
     const rawDir = join(findRepoRoot(process.cwd()), 'data', 'practice', 'raw');
     const bundle = buildPracticeBundle(rawDir);
@@ -47,7 +51,8 @@ describe('practice data generator', () => {
     }
     expect(bundle.code.doc.snippets.length).toBeGreaterThanOrEqual(8);
     expect(bundle.code.doc.snippets.some((s) => s.text.includes('\n'))).toBe(true);
+    expect(bundle.code.doc.snippets.every((s) => typeof s.language === 'string' && s.language.length > 0)).toBe(true);
     expect(bundle.stats.quotes).toBe(140);
-    expect(bundle.stats.code).toBe(12);
+    expect(bundle.stats.code).toBe(26);
   });
 });

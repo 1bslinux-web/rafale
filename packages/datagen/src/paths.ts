@@ -7,7 +7,9 @@ export function findRepoRoot(start: string): string {
   for (;;) {
     if (existsSync(join(dir, 'pnpm-workspace.yaml'))) return dir;
     const parent = dirname(dir);
-    if (parent === dir) return resolve(start);
+    if (parent === dir) {
+      throw new Error(`Could not locate repository root (pnpm-workspace.yaml) from ${start}`);
+    }
     dir = parent;
   }
 }
