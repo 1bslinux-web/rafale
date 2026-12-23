@@ -30,10 +30,11 @@ async function installDesktopStorage(): Promise<void> {
       read: (name) => invoke<string | null>('read_store', { name }),
       write: (name, contents) => invoke<void>('write_store', { name, contents }),
       remove: (name) => invoke<void>('delete_store', { name }),
+      setAside: (name) => invoke<string | null>('set_aside_store', { name }),
     },
     browserStorage(),
     (error) => {
-      console.error('Rafale: could not persist an app data file', error);
+      console.error('Rafale: could not use an app data file', error);
       reportStorageError(error);
     },
   );

@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ARCADE_BEST_KEY } from '../src/arcade/best';
 import { HISTORY_KEY, createHistoryStore } from '../src/history/store';
 import { STORAGE_KEY, defaultSettings, loadSettings, saveSettings } from '../src/settings';
+import { StoreLockedError, StoreSetAsideError } from '../src/storage/errors';
 import { appStorage, createMemoryStorage, flushAppStorage, openFileBackedStorage, setAppStorage } from '../src/storage';
 
 const FILES = [
@@ -194,6 +195,82 @@ describe('openFileBackedStorage', () => {
 
     expect(storage.getItem(STORAGE_KEY)).toBe('{"locale":"de"}');
     expect(errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe('openFileBackedStorage with a file it cannot use', () => {
+  /** A history file whose read fails (or succeeds) as told, with every file operation recorded. */
+  function open(options: {
+    read: () => Promise<string | null>;
+    setAside?: () => Promise<string | null>;
+    accepts?: (contents: string) => boolean;
+  }) {
+    const errors: unknown[] = [];
+    const write = vi.fn(async (_name: string, _contents: string) => {});
+    const remove = vi.fn(async (_name: string) => {});
+    const setAside = vi.fn(options.setAside ?? (async () => 'history.unreadable-1.json'));
+    const file = { key: HISTORY_KEY, name: 'history', ...(options.accepts ? { accepts: options.accepts } : {}) };
+    const storage = openFileBackedStorage([file], { read: options.read, write, remove, setAside }, legacyStorage(), (e) =>
+      errors.push(e),
+    );
+    return { storage, errors, write, remove, setAside };
+  }
+  const fails = (message: string) => () => Promise.reject(message);
+
+  it('sets a permanently unreadable file aside and saves to a fresh one', async () => {
+    const { storage, errors, write, setAside } = open({ read: fails('unreadable: store history is too large') });
+    const opened = await storage;
+    expect(setAside).toHaveBeenCalledWith('history');
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(StoreSetAsideError);
+    expect(errors[0]).toMatchObject({ store: 'history', keptAs: 'history.unreadable-1.json' });
+    opened.setItem(HISTORY_KEY, 'new');
+    await opened.flush();
+    expect(write).toHaveBeenCalledWith('history', 'new');
+  });
+
+  it('never overwrites a file that is only locked for now', async () => {
+    const { storage, errors, write, remove, setAside } = open({ read: fails('could not read: sharing violation') });
+    const opened = await storage;
+    expect(setAside).not.toHaveBeenCalled();
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(StoreLockedError);
+    opened.setItem(HISTORY_KEY, 'new');
+    expect(opened.getItem(HISTORY_KEY)).toBe('new');
+    opened.removeItem(HISTORY_KEY);
+    expect(opened.getItem(HISTORY_KEY)).toBeNull();
+    await opened.flush();
+    expect(write).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('never overwrites a file it could not set aside', async () => {
+    const { storage, errors, write } = open({ read: fails('unreadable: not UTF-8'), setAside: fails('denied') });
+    const opened = await storage;
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(StoreLockedError);
+    opened.setItem(HISTORY_KEY, 'new');
+    await opened.flush();
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it('sets aside a file its store does not accept', async () => {
+    const accepts = vi.fn(() => false);
+    const { storage, errors, setAside } = open({ read: async () => '{"version":2}', accepts });
+    const opened = await storage;
+    expect(accepts).toHaveBeenCalledWith('{"version":2}');
+    expect(setAside).toHaveBeenCalledTimes(1);
+    expect(errors[0]).toBeInstanceOf(StoreSetAsideError);
+    expect(opened.getItem(HISTORY_KEY)).toBeNull();
+  });
+
+  it('treats a missing or empty file as a first run', async () => {
+    for (const contents of [null, '']) {
+      const { storage, errors, setAside } = open({ read: async () => contents, accepts: () => false });
+      await storage;
+      expect(setAside).not.toHaveBeenCalled();
+      expect(errors).toEqual([]);
+    }
   });
 });
 

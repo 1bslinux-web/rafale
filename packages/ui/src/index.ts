@@ -57,7 +57,7 @@ export type {
   KeyValueStorage,
   StoreFile,
 } from './storage';
-export { reportStorageError, subscribeStorageError } from './storage/errors';
+export { StoreLockedError, StoreSetAsideError, reportStorageError, subscribeStorageError } from './storage/errors';
 export type { StorageErrorListener } from './storage/errors';
 
 // Translations

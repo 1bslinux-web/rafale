@@ -26,6 +26,20 @@ describe('storage error reporting', () => {
     expect(seen).toHaveLength(1);
   });
 
+  it('keeps errors reported while nobody listens for the next subscriber', () => {
+    subscribeStorageError(() => {})(); // forget what earlier tests left behind
+    reportStorageError('one');
+    reportStorageError('two');
+    const first: unknown[] = [];
+    const second: unknown[] = [];
+    const stopFirst = subscribeStorageError((error) => first.push(error));
+    const stopSecond = subscribeStorageError((error) => second.push(error));
+    expect(first).toEqual(['one', 'two']);
+    expect(second).toEqual([]);
+    stopFirst();
+    stopSecond();
+  });
+
   it('reports a failed history save instead of swallowing it', () => {
     const seen: unknown[] = [];
     const unsubscribe = subscribeStorageError((error) => seen.push(error));

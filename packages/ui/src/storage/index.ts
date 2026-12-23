@@ -4,6 +4,8 @@
 // file-backed store at startup (see apps/desktop/src/main.tsx) before rendering, so every
 // store reads and writes its document in the app config folder instead.
 
+import { StoreLockedError, StoreSetAsideError } from './errors';
+
 export interface KeyValueStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -57,6 +59,8 @@ export function createMemoryStorage(initial: Readonly<Record<string, string>> = 
 export interface StoreFile {
   key: string;
   name: string;
+  /** False when the contents are not a document this version knows: the file is set aside. */
+  accepts?: (contents: string) => boolean;
 }
 
 /** The file operations the desktop shell provides (Tauri commands in the app). */
@@ -64,6 +68,15 @@ export interface FileStoreIO {
   read(name: string): Promise<string | null>;
   write(name: string, contents: string): Promise<void>;
   remove?(name: string): Promise<void>;
+  /** Renames the file so it is kept; returns its new name, or null when there is no file. */
+  setAside?(name: string): Promise<string | null>;
+}
+
+/** The shell marks files that can never be read (too large, not text) with this prefix. */
+const UNREADABLE_PREFIX = 'unreadable:';
+
+function isPermanentReadFailure(error: unknown): boolean {
+  return (error instanceof Error ? error.message : String(error)).startsWith(UNREADABLE_PREFIX);
 }
 
 export interface FileBackedStorage extends KeyValueStorage {
@@ -76,6 +89,10 @@ export interface FileBackedStorage extends KeyValueStorage {
  * if a file does not exist yet but localStorage has the key, that legacy value is used and
  * written to the file (migration). Writes are asynchronous, queued per file, and always carry
  * the latest value; a failed write is reported through `onError` and never thrown at callers.
+ *
+ * A file that can never be used (unreadable, or not accepted by its store) is set aside under
+ * another name. A file that is only unavailable for now, or that cannot be set aside, is locked:
+ * its document lives in memory for this run and the file is never written or removed.
  */
 export async function openFileBackedStorage(
   files: readonly StoreFile[],
@@ -85,6 +102,18 @@ export async function openFileBackedStorage(
 ): Promise<FileBackedStorage> {
   const seed: Record<string, string> = {};
   const migrated: { name: string; key: string }[] = [];
+  const locked = new Set<string>();
+
+  const setAside = async (name: string, reason: unknown) => {
+    try {
+      if (io.setAside === undefined) throw reason;
+      const keptAs = await io.setAside(name);
+      if (keptAs !== null) onError(new StoreSetAsideError(name, keptAs));
+    } catch (error) {
+      locked.add(name);
+      onError(new StoreLockedError(name, error));
+    }
+  };
 
   for (const file of files) {
     let fromFile: string | null = null;
@@ -93,7 +122,17 @@ export async function openFileBackedStorage(
       fromFile = await io.read(file.name);
     } catch (error) {
       readFailed = true;
-      onError(error);
+      if (isPermanentReadFailure(error)) {
+        await setAside(file.name, error);
+      } else {
+        locked.add(file.name);
+        onError(new StoreLockedError(file.name, error));
+      }
+    }
+    if (fromFile !== null && fromFile !== '' && file.accepts?.(fromFile) === false) {
+      readFailed = true;
+      fromFile = null;
+      await setAside(file.name, new Error(`store ${file.name} is not a document of this version`));
     }
     if (fromFile !== null && fromFile !== '') {
       seed[file.key] = fromFile;
@@ -114,6 +153,7 @@ export async function openFileBackedStorage(
   let active = 0;
 
   const schedule = (name: string, contents: string | null) => {
+    if (locked.has(name)) return;
     pending.set(name, contents);
     if (writing.has(name)) return;
     writing.add(name);

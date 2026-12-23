@@ -11,6 +11,7 @@ pub fn run() {
             commands::read_store,
             commands::write_store,
             commands::delete_store,
+            commands::set_aside_store,
             commands::active_keyboard_layout,
         ])
         .run(tauri::generate_context!())
