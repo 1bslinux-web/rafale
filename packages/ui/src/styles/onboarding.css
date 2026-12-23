@@ -77,9 +77,6 @@
   font-size: var(--fs-md);
   color: var(--c-text);
 }
-.rf-onboard-check {
-  margin-top: 4px;
-}
 .rf-onboard-actions {
   display: flex;
   align-items: center;

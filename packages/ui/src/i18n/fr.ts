@@ -34,7 +34,6 @@ export const FR: Readonly<Record<string, string>> = {
   '4 Start': '4 C’est parti',
   'Current keyboard': 'Clavier actuel',
   'You can change it later from the side rail.': 'Vous pourrez le changer plus tard depuis la barre latérale.',
-  "Don't show again": 'Ne plus afficher',
   'Choose a mode': 'Choisissez un mode',
   'Ready to type': 'Prêt à taper',
 

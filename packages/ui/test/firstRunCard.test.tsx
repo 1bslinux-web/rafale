@@ -65,23 +65,19 @@ describe('FirstRunCard', () => {
     expect(screen.getByText('Choose a mode')).toBeTruthy();
   });
 
-  it('checkbox persistence signal: checked → onFinish(true); unchecked → onFinish(false)', () => {
+  it('Start finishes for good; closing does not; there is no checkbox', () => {
     const first = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    const cb = screen.getByRole('checkbox', { name: "Don't show again" }) as HTMLInputElement;
-    expect(cb.checked).toBe(false);
-    fireEvent.click(cb);
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.queryByRole('checkbox')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    expect(first.props.onFinish).toHaveBeenCalledWith(true);
+    expect(first.props.onFinish).toHaveBeenCalledTimes(1);
+    expect(first.props.onFinish).toHaveBeenCalledWith();
+    expect(first.props.onClose).not.toHaveBeenCalled();
     first.unmount();
 
     const second = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    expect(second.props.onFinish).toHaveBeenCalledWith(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(second.props.onClose).toHaveBeenCalledTimes(1);
+    expect(second.props.onFinish).not.toHaveBeenCalled();
   });
 });

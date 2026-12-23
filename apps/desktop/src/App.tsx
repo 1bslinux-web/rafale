@@ -550,14 +550,11 @@ export function App() {
       document.querySelector<HTMLElement>('.rf-typing, .rf-flow, .rf-surv, .rf-zen, .rf-arcade')?.focus();
     });
   }, []);
-  const finishOnboarding = useCallback(
-    (dontShowAgain: boolean) => {
-      if (dontShowAgain) updateSettings({ onboardingDismissed: true });
-      setOnboardingHidden(true);
-      focusActiveArea();
-    },
-    [updateSettings, focusActiveArea],
-  );
+  const finishOnboarding = useCallback(() => {
+    updateSettings({ onboardingDismissed: true });
+    setOnboardingHidden(true);
+    focusActiveArea();
+  }, [updateSettings, focusActiveArea]);
 
   const autoFocus = autoFocusModeOnMount.current && !onboardingOpen;
   const loading = (

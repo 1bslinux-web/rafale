@@ -1,6 +1,6 @@
 // FirstRunCard.tsx — first-run card in 4 steps (language → keyboard layout → mode → start).
-// The card opens in English and asks for the interface language first; "Don't show again" is
-// stored in settings.onboardingDismissed (by the app).
+// The card opens in English and asks for the interface language first. "Start"
+// dismisses it for good (settings.onboardingDismissed, stored by the app).
 import { useId, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { LOCALE_IDS, localeLabel, msg } from '../i18n/i18n';
@@ -21,8 +21,8 @@ export interface FirstRunCardProps {
   onLocaleChange: (locale: LocaleId) => void;
   onModeChange: (mode: ModeId) => void;
   onChooseKeyboard: () => void;
-  /** "Start": when dontShowAgain is true the caller stores the setting. */
-  onFinish: (dontShowAgain: boolean) => void;
+  /** "Start": the caller stores that the card is done. */
+  onFinish: () => void;
   /** Escape, backdrop or close: hide for this session only (nothing stored). */
   onClose: () => void;
   t: Translator;
@@ -65,7 +65,6 @@ export function FirstRunCard({
   t,
 }: FirstRunCardProps) {
   const [step, setStep] = useState(0);
-  const [dontShow, setDontShow] = useState(false);
   const info = MODE_OPTIONS.find((m) => m.id === mode) ?? MODE_OPTIONS[0]!;
   const descBase = useId();
   const stepTitle = STEP_TITLES[step]!;
@@ -147,19 +146,9 @@ export function FirstRunCard({
         )}
 
         {step === 3 && (
-          <>
-            <p className="rf-onboard-summary">
-              {keyboardLabel} · {t(info.label)}
-            </p>
-            <label className="rf-field rf-field-check rf-onboard-check">
-              <input
-                type="checkbox"
-                checked={dontShow}
-                onChange={(e) => setDontShow(e.target.checked)}
-              />
-              <span>{t("Don't show again")}</span>
-            </label>
-          </>
+          <p className="rf-onboard-summary">
+            {keyboardLabel} · {t(info.label)}
+          </p>
         )}
       </section>
 
@@ -174,7 +163,7 @@ export function FirstRunCard({
             {t('Next')}
           </Button>
         ) : (
-          <Button variant="primary" onClick={() => onFinish(dontShow)}>
+          <Button variant="primary" onClick={() => onFinish()}>
             {t('Start')}
           </Button>
         )}

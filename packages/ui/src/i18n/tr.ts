@@ -33,7 +33,6 @@ export const TR: Readonly<Record<string, string>> = {
   '4 Start': '4 Başla',
   'Current keyboard': 'Geçerli klavye',
   'You can change it later from the side rail.': 'Sonradan yan menüden değiştirebilirsin.',
-  "Don't show again": 'Bir daha gösterme',
   'Choose a mode': 'Bir mod seç',
   'Ready to type': 'Yazmaya hazır',
 
