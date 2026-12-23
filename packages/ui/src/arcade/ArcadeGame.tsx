@@ -316,15 +316,23 @@ export function ArcadeGame({
     };
   }, []);
 
+  // The rAF loop stops as soon as the game leaves 'playing', so an input that ends a wave or the
+  // game runs one last frame here: it drains the final events (record, summary, sounds).
+  const frameRef = useRef<(dtMs: number, nowMs: number) => void>(() => {});
+  const syncAfterInput = useCallback(() => {
+    if (engine.currentStatus === 'playing') setSnapshot(engine.snapshot());
+    else frameRef.current(0, performance.now());
+  }, [engine]);
+
   const handleInput = useCallback(
     (input: KeyInput) => {
       if (input.kind !== 'char') return;
       const ch = input.char;
       if (ch === undefined || ch.length !== 1) return;
       engine.pressChar(ch);
-      setSnapshot(engine.snapshot());
+      syncAfterInput();
     },
-    [engine],
+    [engine, syncAfterInput],
   );
   const smartInput = useSmartTypingInput({ layout, onKey: handleInput });
 
@@ -366,9 +374,9 @@ export function ArcadeGame({
 
   const fireEmp = useCallback(() => {
     if (!engine.triggerEmp()) return;
-    setSnapshot(engine.snapshot());
+    syncAfterInput();
     refocus();
-  }, [engine, refocus]);
+  }, [engine, refocus, syncAfterInput]);
 
   const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement | null;
@@ -639,6 +647,7 @@ export function ArcadeGame({
     [engine, showBanner, stars],
   );
   const loopActive = !paused && (snapshot.status === 'playing' || (snapshot.status === 'idle' && !reducedMotion));
+  frameRef.current = frame;
   useArcadeLoop(frame, loopActive);
 
   // Paint a static frame when the rAF loop is idle (paused, end screens, reduced motion).
