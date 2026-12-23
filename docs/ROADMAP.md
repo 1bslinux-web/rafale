@@ -13,8 +13,8 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
 ## Later
 
 - More layouts (Nordic, Cyrillic, AZERTY variants) and their practice words.
-- More interface languages.
-- Metronome and optional background music.
+- More interface languages (e.g. Spanish, German).
+- Optional background music.
 - macOS and Linux builds (README: Windows is the primary, only tested platform; native
   keyboard following is Windows-only today, and the release workflow builds Windows only).
 
@@ -25,6 +25,14 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
 
 ## Done
 
+- **Roadmap Faz 1–6 polish, performance, themes, features and `en-GB` (2026-12-23).** Fixed
+  ISO/numpad geometry, input/IME/dialog handling, Turkish Unicode folding, mode bugs, and
+  async Rust atomic storage. Added speed unit & focus mode parity, `accents` curriculum,
+  direct DOM caret/keycap updates, lazy per-language chunks, Arcade/Survival GPU optimizations,
+  shared Web Audio context, Daylight & High contrast themes with font scaling, 1024×640 polish,
+  accessibility upgrades, bigram trainer, real `keyup` audio, metronome, daily goal, multi-part
+  Copy Desk, 26 language-tagged code snippets, Caps Lock badge, and UK English (`en-GB`) layout
+  (DECISIONS D33).
 - **Five more layouts and three practice languages (2026-12-19).** Spanish (`es-ES`), Italian
   (`it-IT`), Portuguese (`pt-PT`), US Dvorak (`en-DV`) and US Colemak (`en-CO`)
   added to `data/keyboards/layouts.json` from the kbdlayout.info XML tables (KLIDs

@@ -1,4 +1,4 @@
-# Status — 2026-12-21
+# Status — 2026-12-23
 
 ## Summary
 
@@ -10,10 +10,14 @@ settings, history, saved texts and arcade bests live as JSON files in the app co
 the Windows layout (Win+Space) unless picked by hand (D22). The first-run card opens in
 English and asks for the interface language (D21). A strict CSP protects the release build
 (D23). Progress offers a "Practice weak keys" lesson, and a Ctrl+K command palette reaches
-every mode, every lesson and the main settings actions. The keyboard catalogue holds
-thirteen layouts — the original eight plus Spanish, Italian, Portuguese, US Dvorak and US
-Colemak (D28) — and the practice data covers seven languages: the original Turkish, English,
-French and German plus Spanish, Italian and Portuguese (D28).
+every mode, every lesson and the main settings actions. The keyboard catalogue holds fourteen layouts — the previous thirteen plus UK English
+(`en-GB`, KLID `00000809`, D33) — and the practice data covers seven languages with 26
+language-tagged code snippets synced between `data/practice/raw/code.json` and
+`data/practice/code/snippets.json`. Faz 1–6 improvements (prepared locally for `v0.5.0`) added curated **Ultraviolet**, **Daylight** and **High contrast**
+themes with font scaling, direct DOM caret/keycap updates, lazy per-language practice data
+chunks, GPU-optimized Arcade/Survival rendering, shared Web Audio context, bigram analysis
+and drills, real `keyup` sounds, metronome, daily practice goal, multi-part Copy Desk,
+Caps Lock warning badge, and accessibility/1024×640 polish (D33).
 
 The repository `github.com/1bslinux-web/rafale` is **public**. The anonymous history (D25) was
 published on 2026-12-19: `main` was force-pushed over the old history, `v0.1.0` was moved to
@@ -35,7 +39,7 @@ and issues #1–#3 are open `good first issue` tasks for translations, keyboard 
 quotes; the owner removed `CLAUDE.md` and `AGENTS.md`, so `CONTRIBUTING.md` and
 `docs/ARCHITECTURE.md` are the working references (D30). CI also runs `cargo fmt --check`
 and `cargo clippy --locked --all-targets -- -D warnings` on the
-Windows desktop job. Manifests are at **0.4.0**.
+Windows desktop job. Manifests are at **0.5.0** (local tag `v0.5.0`, ready to push).
 
 The 2026-12-21 audit fixes shipped in **v0.4.0** (`dc272a4`): the Windows layout command
 returns the full KLID with `GetKeyboardLayoutNameW` (D31), a literal dead key resolves to the
@@ -50,6 +54,12 @@ dropped files are decoded as UTF-8, UTF-16 or Windows-1252.
 
 | Command | Result |
 | --- | --- |
+| `pnpm data:generate` (2026-12-23) | wrote 7 languages, 6863 words, 140 quotes, 26 code snippets (with `language` metadata) |
+| `pnpm test` (2026-12-23) | passed — 47 test files, 390 tests (core 11 / 130, ui 35 / 256, datagen 1 / 4) |
+| `pnpm typecheck` (2026-12-23) | passed — all 4 workspace packages |
+| `pnpm build:ui` (2026-12-23) | passed — Vite built `apps/desktop/dist` in 1.97s (`index-*.js` 187.65 kB / gzip 61.94 kB, `keyboard-data-*.js` 43.63 kB, `core-engine-*.js` 54.32 kB, lazy per-language chunks) |
+| `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked` in `apps/desktop/src-tauri` (2026-12-23) | passed — 11 tests, 0 warnings |
+| Visual QA via `http://localhost:5173` (2026-12-23) | Training, Settings (Ultraviolet/Daylight/High contrast), Flow → Code (`Code language` filter with 9 options) and Progress checked cleanly with 0 console errors; note: webview pane clamped at ~875×866 px and noted possible double `<select>` indicator in Chromium |
 | `pnpm test` (2026-12-21) | passed — 47 test files, 370 tests (core 11 / 119, ui 35 / 248, datagen 1 / 3) |
 | `pnpm typecheck` (2026-12-21) | passed — all 4 workspace packages |
 | `pnpm build:ui` (2026-12-21) | passed — Vite built `apps/desktop/dist` |

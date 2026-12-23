@@ -6,6 +6,63 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+### Added
+
+- **UK English (`en-GB`) keyboard layout** (14 layouts total, Windows KLID `00000809`),
+  with `en-US`/`en-GB` fingerprint separation and locale guessing (`en-GB` vs `en-US`).
+- **Curated themes & font scaling:** added **Daylight** and **High contrast** themes
+  alongside **Ultraviolet** (all verified to meet WCAG AA ≥4.5:1 contrast), a live theme
+  switcher command (`Ctrl+K`), reactive canvas palettes, and adjustable text size
+  (`0.9×`, `1×`, `1.15×`, `1.3×`).
+- **Accents curriculum course:** automatically teaches number-row letters (`fr-FR` `é è ç à`,
+  `de-DE` `ß`, `it-IT` `ì`), non-case-pair Shift letters, and frequent dead-key letters.
+- **Bigram analysis & drills:** tracks per-pair timing and misses across sessions
+  (`bigramStats`), surfaces slow pairs in Progress, and generates targeted weak-bigram drills.
+- **Real key-release audio & metronome:** profile-matched `keyup` sounds replace the fixed
+  synthetic release delay, plus an optional WPM pacing metronome (`beat`).
+- **Daily practice goal:** configurable target (Off, 5–30 min) with a live progress bar in
+  Progress.
+- **Multi-part Copy Desk:** raised limit to 24,000 characters with automatic splitting along
+  paragraph/line/sentence/space boundaries and part navigation.
+- **Expanded Code mode:** 26 snippets across JavaScript, TypeScript, Python, Rust, Go, SQL,
+  HTML/CSS, and Shell with a language filter in Flow (synced in `data/practice/raw/code.json`).
+- **Caps Lock warning badge:** live indicator across all five modes.
+- **Accessibility:** keyboard-only skip link, arrow-key navigation in `Segmented`, `aria-pressed`
+  and live detection announcements in `KeyboardPicker`, and grouped heatmap / scrollable
+  recent-sessions table in Progress.
+
+### Changed
+
+- **Performance & fluidity:** direct ref-based `translate3d` caret/ghost positioning in
+  `TypingArea` and `WordStream` (eliminating double renders), `WordStream` windowing,
+  GPU-composited progress bars and caret trails, `React.memo` on keyboard/bars/config,
+  DOM-direct `trackPressed` keycap highlighting (removing `usePressedKeys`), `Arcade`
+  offscreen nebula cache + halo glows + `measureText` cache + idle loop stop, `Survival`
+  `frameState()` + compositor pulse layer, shared reference-counted `AudioContext`,
+  pause-on-blur IPC polling, and lazy per-language practice data chunks (shrinking initial
+  JS entry bundle from ~280.8 kB to ~187.6 kB).
+- **Consistency:** `speedUnit` (`wpm`/`cpm`) and `focusMode` now apply consistently across
+  all modes; Arcade, Survival, and Zen keep independent language and word-set preferences;
+  Progress Export/Import/Clear includes `arcadeBest`; ghosts use LRU eviction and 64-bit
+  dual FNV-1a `textId`; Recent sessions gained period/mode filtering and pagination.
+- **1024×640 polish:** compact layout rules under `max-height: 680px`, flexible keyboard
+  height, safe-centered Arcade menu, and themed thin scrollbars.
+
+### Fixed
+
+- ISO Home-row `Backslash`, `ShiftRight` (`2.75u`), and full-size Numpad geometry; Mac
+  `Option` hint label.
+- `altGr` swallowing `Alt+*`/`Ctrl+Alt+*`, `Tab` release, IME composition handling,
+  surrogate-pair safety, focus-loss capture listener hijacking `Ctrl+K`/controls, and nested
+  `Dialog` Escape stack.
+- Turkish Unicode case folding (`İ`→`i`, `I`→`ı`), double-dead-key composition, untypeable
+  dead-key resolution fallback, and `datagen` explicit locale/blank-field validation.
+- Survival/Zen/Arcade/Flow pause, stats, power-up, wave, and CSS scoping bugs; async
+  `spawn_blocking` Rust file storage with unique temp file, `sync_all()`, and Windows rename
+  retry; toast stack with dismiss button and 32 MB import guard.
+
 ## [0.4.0] - 2026-12-21
 
 ### Fixed

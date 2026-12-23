@@ -270,3 +270,17 @@ notes equal the `CHANGELOG.md` `[0.4.0]` section). The in-app update from the in
 0.3.0 to 0.4.0 was verified end to end on this PC (Settings → Updates, passive installer,
 restart; registry and exe report 0.4.0; settings, history and arcade-best hashes unchanged).
 Public releases are now `v0.4.0` (latest) and `v0.3.0`; `v0.1.0`–`v0.2.1` remain drafts.
+
+**D33. Multi-theme expansion, performance pipeline, new drills and `en-GB` (2026-12-23).**
+The theme set grows from Ultraviolet alone to three curated themes — Ultraviolet, Daylight
+(light) and High contrast (AAA dark with non-color error underlines and thicker focus rings)
+— with every theme checked for WCAG AA (≥4.5:1) contrast in `theme.test.ts` and live canvas
+refresh via `MutationObserver`. Practice data loads lazily per language (`main.tsx` preloads
+only the active keyboard language's 1k list for synchronous Training start) and the keyboard
+catalogue is split into its own chunk. Typing carets/ghosts and `trackPressed` keycaps update
+DOM nodes directly without extra React renders. New capabilities stay pure and dependency-free:
+bigram tracking (`bigramStats`, `MAX_BIGRAM_STATS = 120`), real `keyup` release sounds, WPM
+metronome, daily goal tracking, 24,000-char multi-part Copy Desk, 26 language-tagged code
+snippets (synced with `data/practice/raw/code.json`), Caps Lock badge, and the 14th layout:
+UK English (`en-GB`, KLID `00000809`), differentiated from `en-US` via the `Backslash`
+fingerprint key.
