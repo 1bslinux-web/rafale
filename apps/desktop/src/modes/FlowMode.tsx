@@ -142,7 +142,7 @@ export function FlowMode({
         wpm: stats.wpm,
         accuracy: stats.accuracy,
         chars: stats.correctChars,
-        errors: stats.wrongChars,
+        errors: stats.wrongChars + stats.extraChars,
         keystrokes: snapshot.keystrokes,
         ghost: true,
       });

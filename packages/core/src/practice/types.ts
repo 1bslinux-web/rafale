@@ -75,6 +75,8 @@ export interface PracticeStats {
   consistency: number;
   correctChars: number;
   wrongChars: number;
+  /** Extra letters typed at a space and not taken back; they have no position in the text. */
+  extraChars: number;
   typedChars: number;
   correctKeystrokes: number;
   totalKeystrokes: number;

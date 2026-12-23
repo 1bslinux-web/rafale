@@ -278,6 +278,7 @@ describe('PracticeView integration', () => {
     expect(charClass(2)).toContain('is-wrong is-active');
     [' ', 'c', 'd'].forEach(press);
     expect(screen.getByRole('region', { name: 'Test results' })).toBeTruthy();
+    expect(screen.getByText('Errors').nextElementSibling?.textContent).toBe('1');
 
     rerender(view('code'));
     press('a');

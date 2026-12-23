@@ -62,7 +62,7 @@ dropped files are decoded as UTF-8, UTF-16 or Windows-1252.
 
 | Command | Result |
 | --- | --- |
-| `pnpm test` (0.5.1, 2026-12-23) | passed — 53 test files, 435 tests (core 12 / 138, ui 40 / 293, datagen 1 / 4) |
+| `pnpm test` (0.5.1, 2026-12-23) | passed — 54 test files, 439 tests (core 12 / 138, ui 41 / 297, datagen 1 / 4) |
 | `pnpm typecheck`, `pnpm build:ui` (0.5.1, 2026-12-23) | passed — all 4 workspace packages; `index-*.js` 192.13 kB / gzip 63.86 kB |
 | `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo check --locked`, `cargo test --locked` (0.5.1, 2026-12-23) | passed — 15 tests, 0 warnings |
 | `pnpm data:generate` (2026-12-23) | wrote 7 languages, 6863 words, 140 quotes, 26 code snippets (with `language` metadata) |

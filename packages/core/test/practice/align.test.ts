@@ -29,6 +29,9 @@ describe('realigning on Space', () => {
     const s = run('one two', 'onee two');
     expect(s.status).toBe('finished');
     expect([s.stats.wrongChars, s.stats.correctKeystrokes, s.stats.totalKeystrokes]).toEqual([0, 7, 8]);
+    expect(s.stats.extraChars).toBe(1);
+    expect(run('one two', 'onee< two').stats.extraChars).toBe(0); // corrected
+    expect(run('one two', 'onexx').stats.extraChars).toBe(2);
   });
 
   it('a forgotten space keeps the finished word', () => {

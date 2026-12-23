@@ -81,7 +81,7 @@ export function PracticeResults({
           </div>
           <div>
             <dt>{t('Errors')}</dt>
-            <dd>{stats.wrongChars}</dd>
+            <dd>{stats.wrongChars + stats.extraChars}</dd>
           </div>
         </dl>
         <ConsistencyChart samples={snapshot.samples} t={t} />

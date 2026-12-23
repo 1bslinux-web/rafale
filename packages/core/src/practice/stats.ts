@@ -8,6 +8,8 @@ export interface ComputeStatsInput {
   elapsedMs: number;
   correctKeystrokes: number;
   totalKeystrokes: number;
+  /** Extra letters left at spaces; 0 when omitted. */
+  extraChars?: number;
   /** Raw characters per second (zeros included). */
   secondSamples?: readonly number[];
 }
@@ -82,6 +84,7 @@ export function computeStats(input: ComputeStatsInput): PracticeStats {
     consistency,
     correctChars,
     wrongChars,
+    extraChars: Math.max(0, input.extraChars ?? 0),
     typedChars,
     correctKeystrokes: Math.max(0, input.correctKeystrokes),
     totalKeystrokes: total,

@@ -62,6 +62,8 @@ export class PracticeEngine {
   private typedText = '';
   /** Wrong keys typed while the caret waits at a space. */
   private extra = 0;
+  /** Extra keys left behind at earlier spaces. */
+  private leftExtra = 0;
   private startedAt: number | null = null;
   private endedAt: number | null = null;
   /** When the test was paused (focus lost); null while running. */
@@ -136,6 +138,7 @@ export class PracticeEngine {
     this.status = 'idle';
     this.typedText = '';
     this.extra = 0;
+    this.leftExtra = 0;
     this.startedAt = null;
     this.endedAt = null;
     this.pausedAt = null;
@@ -269,6 +272,7 @@ export class PracticeEngine {
     const ok = expected === ch;
     if (move.kind === 'wait') this.extra++;
     else {
+      this.leftExtra += this.extra;
       this.extra = 0;
       if (move.kind === 'type' || ok) this.typedText += ch;
     }
@@ -354,6 +358,7 @@ export class PracticeEngine {
       elapsedMs,
       correctKeystrokes: this.correctKeystrokes,
       totalKeystrokes: this.totalKeystrokes,
+      extraChars: this.leftExtra + this.extra,
       secondSamples: samples,
     });
     const durationMs = this.config.durationSec * 1000;
