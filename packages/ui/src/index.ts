@@ -267,7 +267,7 @@ export {
   sessionId,
   useHistory,
 } from './history/store';
-export { isHistoryDocument, isHistoryExport, isJsonDocument } from './history/document';
+export { isHistoryDocument, isHistoryExport, isRecordDocument, isTextsDocument } from './history/document';
 export { StorageToasts, storageErrorText } from './components/StorageToasts';
 export type { StorageToastsProps } from './components/StorageToasts';
 export type { HistoryStore } from './history/store';

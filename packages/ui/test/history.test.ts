@@ -5,7 +5,6 @@ import {
   createHistoryStore,
   isHistoryDocument,
   isHistoryExport,
-  isJsonDocument,
   flowTrack,
   sessionId,
   subscribeStorageError,
@@ -95,10 +94,16 @@ describe('history store', () => {
 
   it('tells a history document from other JSON', () => {
     expect(isHistoryDocument('{"version":1,"sessions":[]}')).toBe(true);
-    for (const other of ['{"version":1}', '{"version":2,"sessions":[]}', '[]', 'null', '{']) {
+    for (const other of [
+      '{"version":1}',
+      '{"version":2,"sessions":[]}',
+      '{"version":1,"sessions":[{"unknown":true}]}',
+      '[]',
+      'null',
+      '{',
+    ]) {
       expect(isHistoryDocument(other), other).toBe(false);
     }
-    expect(['{}', '[]', '3', 'null', '{'].map(isJsonDocument)).toEqual([true, true, false, false, false]);
   });
 
   it('keeps an unknown history version, and never replaces an earlier copy', () => {

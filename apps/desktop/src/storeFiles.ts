@@ -8,14 +8,15 @@ import {
   STORAGE_KEY,
   TEXTS_KEY,
   isHistoryDocument,
-  isJsonDocument,
+  isRecordDocument,
+  isTextsDocument,
 } from '@rafale/ui';
 import type { StoreFile } from '@rafale/ui';
 
 export const STORE_FILES: readonly StoreFile[] = [
-  { key: STORAGE_KEY, name: 'settings', accepts: isJsonDocument },
+  { key: STORAGE_KEY, name: 'settings', accepts: isRecordDocument },
   { key: HISTORY_KEY, name: 'history', accepts: isHistoryDocument },
   { key: HISTORY_BACKUP_KEY, name: 'history-corrupt' },
-  { key: TEXTS_KEY, name: 'texts', accepts: isJsonDocument },
-  { key: ARCADE_BEST_KEY, name: 'arcade-best', accepts: isJsonDocument },
+  { key: TEXTS_KEY, name: 'texts', accepts: isTextsDocument },
+  { key: ARCADE_BEST_KEY, name: 'arcade-best', accepts: isRecordDocument },
 ];
