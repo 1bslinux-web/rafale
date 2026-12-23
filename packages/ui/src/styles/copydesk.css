@@ -9,6 +9,8 @@
   max-height: min(760px, 92vh);
   padding: 18px 24px 20px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-surface-hover) transparent;
   background: var(--c-bg-2);
   border: 1px solid var(--rail-line);
   border-radius: 16px;
@@ -38,6 +40,26 @@
 .rf-desk-label {
   font-size: 13px;
   color: var(--c-text-muted);
+}
+.rf-desk-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rf-desk-parts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-muted);
+}
+.rf-desk-part-btn {
+  min-height: 24px;
+  padding: 0 7px;
+  font-size: 15px;
+  line-height: 1;
 }
 .rf-desk-raw,
 .rf-desk-preview {
@@ -200,5 +222,11 @@
   .rf-desk-raw,
   .rf-desk-preview {
     height: clamp(120px, 22vh, 200px);
+  }
+}
+@media (max-height: 680px) {
+  .rf-desk {
+    gap: 10px;
+    padding: 12px 18px 14px;
   }
 }

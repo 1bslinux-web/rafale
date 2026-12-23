@@ -25,8 +25,19 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
+// Stack of currently open dialogs so Escape only closes the topmost one.
+const openDialogs: symbol[] = [];
+
 function focusableIn(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) => {
+    if (el.getAttribute('aria-hidden') === 'true') return false;
+    if (el.closest('[inert], [hidden]') !== null) return false;
+    if (typeof getComputedStyle === 'function') {
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    }
+    return true;
+  });
 }
 
 export function Dialog({
@@ -41,8 +52,20 @@ export function Dialog({
 }: DialogProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
+  const dialogIdRef = useRef<symbol>(Symbol('dialog'));
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+
+  // Track open dialogs in a stack so nested dialogs handle Escape top-down.
+  useEffect(() => {
+    if (!open) return;
+    const id = dialogIdRef.current;
+    openDialogs.push(id);
+    return () => {
+      const idx = openDialogs.lastIndexOf(id);
+      if (idx !== -1) openDialogs.splice(idx, 1);
+    };
+  }, [open]);
 
   // On open: move focus inside, and give it back to the trigger on close.
   useEffect(() => {
@@ -61,11 +84,14 @@ export function Dialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // Document-level Escape (closes even if focus escaped the dialog).
+  // Document-level Escape (closes only the topmost open dialog).
   useEffect(() => {
     if (!open) return;
+    const id = dialogIdRef.current;
     const onDocKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseRef.current();
+      if (e.key === 'Escape' && openDialogs[openDialogs.length - 1] === id) {
+        onCloseRef.current();
+      }
     };
     document.addEventListener('keydown', onDocKey);
     return () => document.removeEventListener('keydown', onDocKey);

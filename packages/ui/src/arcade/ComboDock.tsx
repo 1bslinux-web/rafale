@@ -1,4 +1,4 @@
-// ComboDock.tsx — Arcade alt paneli: kilitlenen kelimenin kombinasyon ipucu + mini klavye.
+// ComboDock.tsx — Arcade bottom dock: combination hint for the locked word and mini keyboard.
 import type { LogicalLayout } from '@rafale/core';
 import { ComboHint } from '../components/ComboHint';
 import { SmartKeyboard } from '../components/SmartKeyboard';
@@ -40,7 +40,7 @@ export function ComboDock({
       <div className="rf-arcade-dock-row">
         <div className="rf-arcade-hint" aria-live="polite">
           {needsCombo ? (
-            <ComboHint steps={combo} activeStep={activeStep} layout={layout} />
+            <ComboHint steps={combo} activeStep={activeStep} layout={layout} platform={geometry.options.platform} t={t} />
           ) : (
             <span className="rf-arcade-hint-text">{message}</span>
           )}
@@ -64,6 +64,7 @@ export function ComboDock({
             activeStep={activeStep}
             compact
             showHands={false}
+            t={t}
           />
         </div>
       )}

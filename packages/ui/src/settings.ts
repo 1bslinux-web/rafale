@@ -7,6 +7,12 @@ import { KNOWN_LAYOUT_LANGUAGES } from './keyboards/catalog';
 import { LOCALE_IDS } from './i18n/i18n';
 import type { LocaleId } from './i18n/i18n';
 import { appStorage } from './storage';
+import { reportStorageError } from './storage/errors';
+import { isThemeId } from './themes/tokens';
+import type { ThemeId } from './themes/tokens';
+
+export const FONT_SCALES = [0.9, 1, 1.15, 1.3] as const;
+export type FontScale = (typeof FONT_SCALES)[number];
 
 export type ModeId = 'training' | 'flow' | 'survival' | 'zen' | 'arcade';
 export type KeySoundProfile = 'soft' | 'thock' | 'clicky';
@@ -23,6 +29,10 @@ export const PRACTICE_LANGUAGE_IDS = ['tr', 'en', 'fr', 'de', 'es', 'it', 'pt'] 
 export type PracticeLanguageId = (typeof PRACTICE_LANGUAGE_IDS)[number];
 export const SPEED_UNITS: readonly SpeedUnit[] = ['wpm', 'cpm'];
 export const ERROR_MODES: readonly ErrorMode[] = ['stop', 'advance'];
+export const METRONOME_WPMS = [0, 30, 40, 50, 60, 70, 80, 100, 120] as const;
+export type MetronomeWpm = (typeof METRONOME_WPMS)[number];
+export const DAILY_GOALS = [0, 5, 10, 15, 20, 30] as const;
+export type DailyGoalMin = (typeof DAILY_GOALS)[number];
 
 export interface KeyboardSelection {
   language: string;
@@ -49,9 +59,16 @@ export interface ModePrefs {
   lastCourseId: string;
   /** Last selected lesson; null means the first lesson of the course. */
   lastLessonId: number | null;
-  /** Word language of Survival and Zen. */
+  /** Word language and word set of Survival and Zen. */
   survivalLanguage: string;
+  survivalWordSet: PracticeWordSet;
   zenLanguage: string;
+  zenWordSet: PracticeWordSet;
+  /** Word language and word set of Arcade. */
+  arcadeLanguage: string;
+  arcadeWordSet: PracticeWordSet;
+  /** Optional language filter for Flow code mode ('all' or a snippet language id). */
+  codeLanguage: string;
 }
 
 export const EFFECTS_MODES = ['auto', 'on', 'off'] as const;
@@ -59,6 +76,8 @@ export type EffectsMode = (typeof EFFECTS_MODES)[number];
 
 export interface AppSettings {
   locale: LocaleId;
+  theme: ThemeId;
+  fontScale: FontScale;
   keyboard: KeyboardSelection;
   speedUnit: SpeedUnit;
   modePrefs: ModePrefs;
@@ -69,6 +88,10 @@ export interface AppSettings {
   keySounds: boolean;
   /** Character of the key sounds: soft clicks, deep "thock" or clicky switches. */
   keySoundProfile: KeySoundProfile;
+  /** Metronome pace in WPM (0 = off). */
+  metronomeWpm: MetronomeWpm;
+  /** Daily practice goal in minutes (0 = off). */
+  dailyGoalMin: DailyGoalMin;
   /** Race against the ghost of your best run in Training and Flow. */
   ghost: boolean;
   /** Speed effects in Survival (bloom, fisheye, heartbeat, streaks): follow the system's
@@ -86,16 +109,20 @@ export const STORAGE_KEY = 'rafale:settings:v1';
 
 /** Keyboard layout guessed from a BCP 47 language tag, used until the user picks one. */
 export function guessLayoutId(languageTag: string | undefined): string {
-  const tag = (languageTag ?? '').toLowerCase();
-  if (tag.startsWith('tr')) return 'tr-Q';
-  if (tag === 'fr-ch') return 'fr-CH';
-  if (tag === 'fr-ca') return 'fr-CA';
-  if (tag.startsWith('fr')) return 'fr-FR';
-  if (tag === 'de-ch') return 'de-CH';
-  if (tag.startsWith('de')) return 'de-DE';
-  if (tag.startsWith('es')) return 'es-ES';
-  if (tag.startsWith('it')) return 'it-IT';
-  if (tag.startsWith('pt')) return 'pt-PT';
+  const parts = (languageTag ?? '').toLowerCase().split('-').filter(Boolean);
+  const lang = parts[0] ?? '';
+  const region = parts.find((p, i) => i > 0 && p.length === 2);
+  if (lang === 'tr') return 'tr-Q';
+  if (lang === 'fr') {
+    if (region === 'ch') return 'fr-CH';
+    if (region === 'ca') return 'fr-CA';
+    return 'fr-FR';
+  }
+  if (lang === 'de') return region === 'ch' ? 'de-CH' : 'de-DE';
+  if (lang === 'es') return 'es-ES';
+  if (lang === 'it') return 'it-IT';
+  if (lang === 'pt') return 'pt-PT';
+  if (lang === 'en') return region === 'gb' ? 'en-GB' : 'en-US';
   return 'en-US';
 }
 
@@ -129,7 +156,12 @@ export const DEFAULT_MODE_PREFS: ModePrefs = {
   lastCourseId: '',
   lastLessonId: null,
   survivalLanguage: 'en',
+  survivalWordSet: 'common',
   zenLanguage: 'en',
+  zenWordSet: 'common',
+  arcadeLanguage: 'en',
+  arcadeWordSet: 'common',
+  codeLanguage: 'all',
 };
 
 /**
@@ -143,6 +175,8 @@ export function defaultSettings(): AppSettings {
     : DEFAULT_MODE_PREFS.practiceLanguage;
   return {
     locale: 'en',
+    theme: 'ultraviolet',
+    fontScale: 1,
     keyboard,
     speedUnit: 'wpm',
     modePrefs: {
@@ -150,6 +184,7 @@ export function defaultSettings(): AppSettings {
       practiceLanguage,
       survivalLanguage: practiceLanguage,
       zenLanguage: practiceLanguage,
+      arcadeLanguage: practiceLanguage,
     },
     backspace: true,
     errorMode: 'stop',
@@ -157,6 +192,8 @@ export function defaultSettings(): AppSettings {
     muted: false,
     keySounds: true,
     keySoundProfile: 'thock',
+    metronomeWpm: 0,
+    dailyGoalMin: 15,
     ghost: true,
     survivalEffects: 'on',
     handGuide: true,
@@ -218,6 +255,12 @@ function normalizeModePrefs(raw: unknown, fallback: ModePrefs): ModePrefs {
     typeof src.practiceWords === 'number' && WORD_COUNTS.includes(src.practiceWords)
       ? src.practiceWords
       : fallback.practiceWords;
+  const practiceLanguage = oneOf(
+    src.practiceLanguage,
+    PRACTICE_LANGUAGE_IDS,
+    fallback.practiceLanguage as PracticeLanguageId,
+  );
+  const practiceWordSet = oneOf(src.practiceWordSet, ['common', 'extended'] as const, fallback.practiceWordSet);
   return {
     activeMode: oneOf(src.activeMode, MODES, fallback.activeMode),
     focusMode: boolOr(src.focusMode, fallback.focusMode),
@@ -226,8 +269,8 @@ function normalizeModePrefs(raw: unknown, fallback: ModePrefs): ModePrefs {
     practiceMode: oneOf(src.practiceMode, PRACTICE_MODES, fallback.practiceMode),
     practiceDuration: duration,
     practiceWords: words,
-    practiceLanguage: oneOf(src.practiceLanguage, PRACTICE_LANGUAGE_IDS, fallback.practiceLanguage as PracticeLanguageId),
-    practiceWordSet: oneOf(src.practiceWordSet, ['common', 'extended'] as const, fallback.practiceWordSet),
+    practiceLanguage,
+    practiceWordSet,
     arcadeSymbolWaves: boolOr(src.arcadeSymbolWaves, fallback.arcadeSymbolWaves),
     arcadeHints: boolOr(src.arcadeHints, fallback.arcadeHints),
     arcadeDifficulty: oneOf(src.arcadeDifficulty, ARCADE_DIFFICULTY_IDS, fallback.arcadeDifficulty),
@@ -236,7 +279,12 @@ function normalizeModePrefs(raw: unknown, fallback: ModePrefs): ModePrefs {
     lastLessonId:
       typeof src.lastLessonId === 'number' && Number.isFinite(src.lastLessonId) ? Math.trunc(src.lastLessonId) : null,
     survivalLanguage: oneOf(src.survivalLanguage, PRACTICE_LANGUAGE_IDS, fallback.survivalLanguage as PracticeLanguageId),
+    survivalWordSet: oneOf(src.survivalWordSet, ['common', 'extended'] as const, fallback.survivalWordSet),
     zenLanguage: oneOf(src.zenLanguage, PRACTICE_LANGUAGE_IDS, fallback.zenLanguage as PracticeLanguageId),
+    zenWordSet: oneOf(src.zenWordSet, ['common', 'extended'] as const, fallback.zenWordSet),
+    arcadeLanguage: oneOf(src.arcadeLanguage, PRACTICE_LANGUAGE_IDS, practiceLanguage),
+    arcadeWordSet: oneOf(src.arcadeWordSet, ['common', 'extended'] as const, practiceWordSet),
+    codeLanguage: typeof src.codeLanguage === 'string' && src.codeLanguage.length > 0 ? src.codeLanguage : fallback.codeLanguage,
   };
 }
 
@@ -246,6 +294,11 @@ export function normalizeSettings(raw: unknown): AppSettings {
   const base = defaultSettings();
   return {
     locale: oneOf(src.locale, LOCALE_IDS, base.locale),
+    theme: typeof src.theme === 'string' && isThemeId(src.theme) ? src.theme : base.theme,
+    fontScale:
+      typeof src.fontScale === 'number' && (FONT_SCALES as readonly number[]).includes(src.fontScale)
+        ? (src.fontScale as FontScale)
+        : base.fontScale,
     keyboard: normalizeKeyboard(src.keyboard, base.keyboard),
     speedUnit: oneOf(src.speedUnit, SPEED_UNITS, base.speedUnit),
     modePrefs: normalizeModePrefs(src.modePrefs, base.modePrefs),
@@ -255,6 +308,14 @@ export function normalizeSettings(raw: unknown): AppSettings {
     muted: boolOr(src.muted, base.muted),
     keySounds: boolOr(src.keySounds, base.keySounds),
     keySoundProfile: oneOf(src.keySoundProfile, KEY_SOUND_PROFILES, base.keySoundProfile),
+    metronomeWpm:
+      typeof src.metronomeWpm === 'number' && (METRONOME_WPMS as readonly number[]).includes(src.metronomeWpm)
+        ? (src.metronomeWpm as MetronomeWpm)
+        : base.metronomeWpm,
+    dailyGoalMin:
+      typeof src.dailyGoalMin === 'number' && (DAILY_GOALS as readonly number[]).includes(src.dailyGoalMin)
+        ? (src.dailyGoalMin as DailyGoalMin)
+        : base.dailyGoalMin,
     ghost: boolOr(src.ghost, base.ghost),
     survivalEffects:
       src.survivalEffects === true
@@ -284,7 +345,8 @@ export function loadSettings(): AppSettings {
 export function saveSettings(s: AppSettings): void {
   try {
     appStorage()?.setItem(STORAGE_KEY, JSON.stringify(s));
-  } catch {
-    // Storage unavailable or full: keep the in-memory settings for this session.
+  } catch (error) {
+    // Storage unavailable or full: keep the in-memory settings and warn the user.
+    reportStorageError(error);
   }
 }

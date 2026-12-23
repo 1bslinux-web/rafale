@@ -2,6 +2,7 @@
 // Damaged or hand-edited records are ignored safely; without storage it works in memory.
 import type { ArcadeDifficulty, ArcadeGameMode } from '@rafale/core';
 import { appStorage } from '../storage';
+import { reportStorageError } from '../storage/errors';
 import type { KeyValueStorage } from '../storage';
 
 export const ARCADE_BEST_KEY = 'rafale:arcade:best:v1';
@@ -14,6 +15,18 @@ export function arcadeBestId(mode: ArcadeGameMode, difficulty: ArcadeDifficulty)
   return `${mode}:${difficulty}`;
 }
 
+/** Validates an untrusted arcade best table, keeping only known mode/difficulty keys. */
+export function normalizeArcadeBest(raw: unknown): ArcadeBestTable {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
+  const out: Record<string, number> = {};
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!ID_PATTERN.test(id)) continue;
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) continue;
+    out[id] = Math.floor(value);
+  }
+  return out;
+}
+
 /** Reads the stored table; keeps only valid ids with finite, non-negative integer scores. */
 export function loadArcadeBest(storage: KeyValueStorage | null = appStorage()): ArcadeBestTable {
   if (storage === null) return {};
@@ -24,20 +37,28 @@ export function loadArcadeBest(storage: KeyValueStorage | null = appStorage()): 
     return {};
   }
   if (raw === null) return {};
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    return normalizeArcadeBest(JSON.parse(raw));
   } catch {
     return {};
   }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
-  const out: Record<string, number> = {};
-  for (const [id, value] of Object.entries(parsed as Record<string, unknown>)) {
-    if (!ID_PATTERN.test(id)) continue;
-    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) continue;
-    out[id] = Math.floor(value);
+}
+
+export function saveArcadeBest(table: ArcadeBestTable, storage: KeyValueStorage | null = appStorage()): void {
+  const clean = normalizeArcadeBest(table);
+  try {
+    storage?.setItem(ARCADE_BEST_KEY, JSON.stringify(clean));
+  } catch (error) {
+    reportStorageError(error);
   }
-  return out;
+}
+
+export function clearArcadeBest(storage: KeyValueStorage | null = appStorage()): void {
+  try {
+    storage?.removeItem(ARCADE_BEST_KEY);
+  } catch (error) {
+    reportStorageError(error);
+  }
 }
 
 export function getArcadeBest(table: ArcadeBestTable, id: string): number {
@@ -67,8 +88,8 @@ export function recordArcadeScore(
   const next = { ...table, [id]: value };
   try {
     storage?.setItem(ARCADE_BEST_KEY, JSON.stringify(next));
-  } catch {
-    // quota or private mode: the score still counts for this session
+  } catch (error) {
+    reportStorageError(error);
   }
   return { best: value, isRecord: true, table: next };
 }

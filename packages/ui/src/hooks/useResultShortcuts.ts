@@ -1,6 +1,6 @@
 // useResultShortcuts.ts — result screen shortcuts: Enter = next lesson / new test (otherwise retry),
 // R = retry, Esc = close (defaults to retry). Ignored in form fields and while a modal is open.
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export interface ResultShortcutOptions {
   onRetry: () => void;
@@ -12,6 +12,9 @@ const FORM_SELECTOR = 'input, textarea, select, [contenteditable="true"]';
 const NATIVE_ACTIVATION_SELECTOR = 'button, a, input, select, textarea, [role="button"], [contenteditable="true"]';
 
 export function useResultShortcuts({ onRetry, onNext, onClose }: ResultShortcutOptions): void {
+  const handlersRef = useRef({ onRetry, onNext, onClose });
+  handlersRef.current = { onRetry, onNext, onClose };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -20,21 +23,22 @@ export function useResultShortcuts({ onRetry, onNext, onClose }: ResultShortcutO
       const target = e.target instanceof HTMLElement ? e.target : null;
       if (target?.closest(FORM_SELECTOR)) return;
 
+      const { onRetry: retry, onNext: next, onClose: close } = handlersRef.current;
       if (e.key === 'Enter') {
         // A focused button or link answers Enter with its own native activation.
         if (target?.closest(NATIVE_ACTIVATION_SELECTOR)) return;
         e.preventDefault();
-        (onNext ?? onRetry)();
+        (next ?? retry)();
       } else if (e.key === 'r' || e.key === 'R') {
         e.preventDefault();
-        onRetry();
+        retry();
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        (onClose ?? onRetry)();
+        (close ?? retry)();
       }
     };
     // Capture phase: the shortcut works even if a focused button or the React root swallows the event.
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [onRetry, onNext, onClose]);
+  }, []);
 }

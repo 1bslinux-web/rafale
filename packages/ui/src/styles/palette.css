@@ -45,6 +45,8 @@
   padding: 6px;
   list-style: none;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-surface-hover) transparent;
 }
 .rf-palette-group {
   padding: 8px 10px 4px;

@@ -1,8 +1,9 @@
 // WarpField.tsx — the speed tunnel behind Survival: streaks fly out of a vanishing point, faster,
 // longer and brighter as the typing heats up. Reads the heat from a ref every frame, so typing
 // never re-renders it. Not mounted when motion is reduced or the effects are off.
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import type { MutableRefObject } from 'react';
+import { readToken } from '../themes/tokens';
 
 interface Streak {
   angle: number;
@@ -15,6 +16,8 @@ interface Streak {
 export interface WarpFieldProps {
   /** 0..1, read every frame. */
   heatRef: MutableRefObject<number>;
+  /** Stops the animation loop and clears the canvas when false. */
+  active?: boolean;
   /** Vanishing point as a fraction of the size (default: centre, a little above). */
   focusX?: number;
   focusY?: number;
@@ -23,6 +26,7 @@ export interface WarpFieldProps {
 }
 
 const COUNT = 140;
+const DEFAULT_COLORS: readonly [string, string] = ['#E3D9FC', '#FF7A59'];
 
 function spawn(maxDist: number, fresh: boolean): Streak {
   return {
@@ -34,13 +38,43 @@ function spawn(maxDist: number, fresh: boolean): Streak {
   };
 }
 
-export function WarpField({ heatRef, focusX = 0.5, focusY = 0.42, colors = ['#E3D9FC', '#FF7A59'] }: WarpFieldProps) {
+export const WarpField = memo(function WarpField({
+  heatRef,
+  active = true,
+  focusX = 0.5,
+  focusY = 0.42,
+  colors,
+}: WarpFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const colorsRef = useRef<readonly [string, string]>(colors ?? DEFAULT_COLORS);
+
+  useEffect(() => {
+    if (colors !== undefined) {
+      colorsRef.current = colors;
+      return;
+    }
+    const sync = () => {
+      colorsRef.current = [
+        readToken('--c-text', DEFAULT_COLORS[0]),
+        readToken('--mode-survival', DEFAULT_COLORS[1]),
+      ];
+    };
+    sync();
+    if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return;
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, [colors]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d') ?? null;
     if (canvas === null || ctx === null) return;
+    if (!active) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
     let width = 0;
     let height = 0;
     let dpr = 1;
@@ -74,9 +108,9 @@ export function WarpField({ heatRef, focusX = 0.5, focusY = 0.42, colors = ['#E3
       const cy = height * focusY;
       const reach = maxDist();
       const velocity = 120 + shown * shown * 1900;
-      const active = Math.round(COUNT * (0.25 + shown * 0.75));
+      const activeCount = Math.round(COUNT * (0.25 + shown * 0.75));
       ctx.lineCap = 'round';
-      for (let n = 0; n < active; n++) {
+      for (let n = 0; n < activeCount; n++) {
         const s = streaks[n]!;
         s.dist += s.speed * velocity * dt * (0.4 + s.dist / reach);
         if (s.dist > reach) Object.assign(s, spawn(reach, false));
@@ -89,7 +123,7 @@ export function WarpField({ heatRef, focusX = 0.5, focusY = 0.42, colors = ['#E3
         const y2 = cy + sin * (s.dist + len);
         const fade = Math.min(1, s.dist / (reach * 0.25));
         ctx.globalAlpha = Math.min(0.9, shown * 0.85 * fade);
-        ctx.strokeStyle = colors[s.hue];
+        ctx.strokeStyle = colorsRef.current[s.hue];
         ctx.lineWidth = s.width * (0.6 + shown);
         ctx.beginPath();
         ctx.moveTo(x1, y1);
@@ -103,7 +137,7 @@ export function WarpField({ heatRef, focusX = 0.5, focusY = 0.42, colors = ['#E3
       cancelAnimationFrame(raf);
       ro?.disconnect();
     };
-  }, [heatRef, focusX, focusY, colors]);
+  }, [heatRef, active, focusX, focusY]);
 
   return <canvas ref={canvasRef} className="rf-surv-warp" aria-hidden="true" />;
-}
+});

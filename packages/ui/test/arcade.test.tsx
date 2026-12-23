@@ -107,6 +107,17 @@ describe('Arcade particle field', () => {
     for (let i = 0; i < 60; i++) f.burst(0, 0, '#fff', 20);
     expect(f.particles.length).toBeLessThanOrEqual(MAX_PARTICLES);
   });
+
+  it('compacts expired particles in place without leaving holes', () => {
+    const f = new ParticleField(9);
+    const arr = f.particles;
+    f.burst(10, 10, '#fff', 2, 10, 0.1);
+    f.burst(20, 20, '#000', 2, 10, 1.0);
+    f.update(250);
+    expect(f.particles).toBe(arr);
+    expect(f.particles.length).toBe(2);
+    expect(f.particles.every((p) => p.color === '#000' && p.life > 0)).toBe(true);
+  });
 });
 
 describe('Arcade render helpers', () => {
@@ -114,6 +125,7 @@ describe('Arcade render helpers', () => {
     const view = computeViewport(800, 450, 2);
     expect(view.scale).toBe(0.8);
     expect(view.dpr).toBe(2);
+    expect(computeViewport(800, 450, 3).dpr).toBe(2);
     expect(view.offsetX).toBe(0);
     expect(view.offsetY).toBeCloseTo(1, 5);
     expect(worldToScreen(500, 280, view)).toEqual({ x: 400, y: 225 });

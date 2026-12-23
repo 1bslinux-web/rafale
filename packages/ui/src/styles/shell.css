@@ -251,3 +251,70 @@ body,
     padding-top: 10px;
   }
 }
+
+@media (max-height: 680px) {
+  .rf-rail {
+    padding: 8px 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .rf-rail::-webkit-scrollbar {
+    display: none;
+  }
+  .rf-rail-logo {
+    margin-bottom: 6px;
+  }
+  .rf-rail-item {
+    min-height: 44px;
+    padding: 5px 4px;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .rf-rail-item .rf-icon {
+    width: 19px;
+    height: 19px;
+  }
+  .rf-rail-sep {
+    margin: 6px 16px;
+  }
+  .rf-rail-spacer {
+    min-height: 6px;
+  }
+  .rf-context {
+    min-height: 46px;
+    padding-top: 8px;
+    padding-bottom: 4px;
+  }
+}
+
+/* ---- Skip link (keyboard only) ---- */
+.rf-skip-link {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 90;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-on-accent);
+  background: var(--c-accent);
+  border: 0;
+  border-radius: 8px;
+  box-shadow: var(--shadow-2);
+  transform: translateY(-140%);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.rf-skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--c-text);
+  outline-offset: 2px;
+}
+
+/* ---- Theme background glow tuning ---- */
+:root[data-theme='daylight'] .rf-stage::before {
+  opacity: 0.4;
+}
+:root[data-theme='high-contrast'] .rf-stage::before {
+  display: none;
+}

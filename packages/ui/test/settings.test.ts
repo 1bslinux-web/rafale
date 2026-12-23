@@ -19,11 +19,14 @@ describe('settings', () => {
   it('guesses the keyboard layout from the system language', () => {
     expect(guessLayoutId('tr-TR')).toBe('tr-Q');
     expect(guessLayoutId('fr-CH')).toBe('fr-CH');
+    expect(guessLayoutId('fr-Latn-CH')).toBe('fr-CH');
     expect(guessLayoutId('fr-CA')).toBe('fr-CA');
     expect(guessLayoutId('fr-BE')).toBe('fr-FR');
     expect(guessLayoutId('de-CH')).toBe('de-CH');
+    expect(guessLayoutId('de-Latn-CH')).toBe('de-CH');
     expect(guessLayoutId('de-AT')).toBe('de-DE');
-    expect(guessLayoutId('en-GB')).toBe('en-US');
+    expect(guessLayoutId('en-GB')).toBe('en-GB');
+    expect(guessLayoutId('en-AU')).toBe('en-US');
     expect(guessLayoutId('es-ES')).toBe('es-ES');
     expect(guessLayoutId('es-MX')).toBe('es-ES');
     expect(guessLayoutId('it-IT')).toBe('it-IT');
@@ -142,5 +145,42 @@ describe('settings', () => {
     expect(s.keyboard.language).toBe('tr');
     expect(s.keyboard.geometry.enter).toBe('ansi');
     expect(s.keyboard.geometry.formFactor).toBe(defaultSettings().keyboard.geometry.formFactor);
+  });
+
+  it('validates theme and fontScale settings', () => {
+    expect(defaultSettings().theme).toBe('ultraviolet');
+    expect(defaultSettings().fontScale).toBe(1);
+    expect(normalizeSettings({ theme: 'daylight', fontScale: 1.15 })).toMatchObject({
+      theme: 'daylight',
+      fontScale: 1.15,
+    });
+    expect(normalizeSettings({ theme: 'high-contrast', fontScale: 1.3 })).toMatchObject({
+      theme: 'high-contrast',
+      fontScale: 1.3,
+    });
+    expect(normalizeSettings({ theme: 'classic', fontScale: 99 })).toMatchObject({
+      theme: 'ultraviolet',
+      fontScale: 1,
+    });
+  });
+
+  it('validates metronomeWpm, dailyGoalMin and codeLanguage settings', () => {
+    expect(defaultSettings().metronomeWpm).toBe(0);
+    expect(defaultSettings().dailyGoalMin).toBe(15);
+    expect(defaultSettings().modePrefs.codeLanguage).toBe('all');
+    expect(
+      normalizeSettings({ metronomeWpm: 60, dailyGoalMin: 20, modePrefs: { codeLanguage: 'rs' } }),
+    ).toMatchObject({
+      metronomeWpm: 60,
+      dailyGoalMin: 20,
+      modePrefs: { codeLanguage: 'rs' },
+    });
+    expect(
+      normalizeSettings({ metronomeWpm: 999, dailyGoalMin: -5, modePrefs: { codeLanguage: 123 } }),
+    ).toMatchObject({
+      metronomeWpm: 0,
+      dailyGoalMin: 15,
+      modePrefs: { codeLanguage: 'all' },
+    });
   });
 });

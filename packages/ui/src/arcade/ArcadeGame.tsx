@@ -18,6 +18,11 @@ import type { PhysicalGeometry } from '../keyboards/types';
 import type { ComboSteps } from '../keyboards/useKeyboardEngine';
 import { useSmartTypingInput } from '../keyboards/useSmartTypingInput';
 import { colon, identityTranslator, msg, type Translator } from '../i18n/i18n';
+import type { SpeedUnit } from '../settings';
+import { formatSpeed, speedUnitLabel } from '../utils/format';
+import { useReducedMotion } from '../utils/useReducedMotion';
+import { useCapsLock } from '../hooks/useCapsLock';
+import { CapsLockBadge } from '../components/CapsLockBadge';
 import { Button } from '../components/ui/Button';
 import { StarRating } from '../components/ui/StarRating';
 import { Icon } from '../components/ui/Icon';
@@ -47,6 +52,7 @@ export interface ArcadeGameProps {
   gameMode?: ArcadeGameMode;
   layout: LogicalLayout;
   geometry: PhysicalGeometry;
+  speedUnit?: SpeedUnit;
   t?: Translator;
   autoFocusOnMount?: boolean;
   /** App volume (0..1) and mute state. */
@@ -57,6 +63,8 @@ export interface ArcadeGameProps {
   bestScore?: number;
   /** Final score when the game ends (victory or defeat); the parent stores it. */
   onGameEnd?: (score: number, snapshot: ArcadeSnapshot) => void;
+  /** True while a modal dialog is open: pauses an active game. */
+  blocked?: boolean;
   /** Setting controls shown on the start screen. */
   menu?: ReactNode;
 }
@@ -112,21 +120,6 @@ function emptyFx(): FxState {
   };
 }
 
-function usePrefersReducedMotion(): boolean {
-  const query = '(prefers-reduced-motion: reduce)';
-  const [reduced, setReduced] = useState(
-    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches,
-  );
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia(query);
-    const onChange = () => setReduced(mq.matches);
-    mq.addEventListener?.('change', onChange);
-    return () => mq.removeEventListener?.('change', onChange);
-  }, []);
-  return reduced;
-}
-
 function SummaryCards({ items }: { items: readonly [string, ReactNode][] }) {
   return (
     <div className="rf-arcade-summary">
@@ -148,6 +141,15 @@ function decayMap(map: Map<number, number>, amount: number): void {
   }
 }
 
+function compactInPlace<T>(items: T[], keep: (item: T) => boolean): void {
+  let write = 0;
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]!;
+    if (keep(item)) items[write++] = item;
+  }
+  items.length = write;
+}
+
 export function ArcadeGame({
   words,
   symbolWaves = false,
@@ -158,6 +160,7 @@ export function ArcadeGame({
   gameMode = 'campaign',
   layout,
   geometry,
+  speedUnit = 'wpm',
   t = identityTranslator,
   autoFocusOnMount = true,
   volume = 0.7,
@@ -165,6 +168,7 @@ export function ArcadeGame({
   onToggleMute,
   bestScore = 0,
   onGameEnd,
+  blocked = false,
   menu,
 }: ArcadeGameProps) {
   const engine = useMemo(
@@ -181,12 +185,15 @@ export function ArcadeGame({
   const [banner, setBanner] = useState<BannerState | null>(null);
   const [record, setRecord] = useState(false);
   const pausedRef = useRef(false);
-  const reducedMotion = usePrefersReducedMotion();
+  const reducedMotion = useReducedMotion();
+  const capsLock = useCapsLock();
+  const unitLabel = speedUnitLabel(speedUnit).toUpperCase();
   const reducedRef = useRef(reducedMotion);
   reducedRef.current = reducedMotion;
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const sizeRef = useRef({ w: 0, h: 0, dpr: 1 });
   const stars = useMemo(() => createStarfield(120, 7), []);
   const paletteRef = useRef<ArcadePalette>({ ...ARCADE_PALETTE });
@@ -218,15 +225,28 @@ export function ArcadeGame({
     sfxRef.current?.setMuted(muted);
   }, [volume, muted]);
 
-  // The palette is read from CSS tokens (the mode accent comes from .rf-app[data-mode]).
+  // The palette is read from CSS tokens (the mode accent comes from .rf-app[data-mode]) and
+  // refreshed live when the document theme changes.
   useEffect(() => {
-    paletteRef.current = readArcadePalette(rootRef.current);
+    const sync = () => {
+      paletteRef.current = readArcadePalette(rootRef.current);
+    };
+    sync();
+    if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return;
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
   }, []);
 
   const setPausedState = useCallback((value: boolean) => {
     pausedRef.current = value;
     setPaused(value);
   }, []);
+
+  // Pause automatically while a modal dialog is open.
+  useEffect(() => {
+    if (blocked && engine.currentStatus === 'playing') setPausedState(true);
+  }, [blocked, engine, setPausedState]);
 
   // The game pauses when the window loses focus or the tab is hidden; the player resumes it.
   useEffect(() => {
@@ -264,13 +284,14 @@ export function ArcadeGame({
     setRecord(false);
   }, [engine, resetVisuals]);
 
-  // Resize the canvas for HiDPI.
+  // Resize the canvas for HiDPI and cache the 2D context.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    ctxRef.current = canvas.getContext('2d');
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+      const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
       const w = Math.max(0, Math.round(rect.width));
       const h = Math.max(0, Math.round(rect.height));
       const bw = Math.max(1, Math.round(w * dpr));
@@ -291,6 +312,7 @@ export function ArcadeGame({
     return () => {
       ro?.disconnect();
       window.removeEventListener('resize', resize);
+      ctxRef.current = null;
     };
   }, []);
 
@@ -358,6 +380,8 @@ export function ArcadeGame({
         goMenu();
         return;
       }
+      if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (fromControl && (e.key === 'Enter' || e.key === ' ' || e.key === 'Tab')) return;
       e.preventDefault();
       resume();
@@ -438,7 +462,8 @@ export function ArcadeGame({
 
       const events = engine.drainEvents();
       let statusChanged = false;
-      const combo = engine.snapshot().combo;
+      const snap = engine.snapshot();
+      const combo = snap.combo;
 
       for (const ev of events) {
         switch (ev.type) {
@@ -547,7 +572,7 @@ export function ArcadeGame({
             if (ev.type === 'game-over' && !still) fx.shake = Math.max(fx.shake, 12);
             const score = ev.type === 'victory' ? ev.summary.score : ev.score;
             setRecord(score > 0 && score > bestAtStartRef.current);
-            onGameEndRef.current?.(score, engine.snapshot());
+            onGameEndRef.current?.(score, snap);
             statusChanged = true;
             break;
           }
@@ -563,21 +588,19 @@ export function ArcadeGame({
         fx.shockwave.alpha -= dtSec * 1.5;
         if (fx.shockwave.alpha <= 0) fx.shockwave = null;
       }
-      fx.lasers = fx.lasers.filter((laser) => (laser.life -= dtSec) > 0);
-      fx.bullets = fx.bullets.filter((b) => (b.t += dtSec) < b.duration);
-      fx.rings = fx.rings.filter((r) => (r.life -= dtSec) > 0);
-      fx.texts = fx.texts.filter((tx) => (tx.life -= dtSec) > 0);
+      compactInPlace(fx.lasers, (laser) => (laser.life -= dtSec) > 0);
+      compactInPlace(fx.bullets, (b) => (b.t += dtSec) < b.duration);
+      compactInPlace(fx.rings, (r) => (r.life -= dtSec) > 0);
+      compactInPlace(fx.texts, (tx) => (tx.life -= dtSec) > 0);
       decayMap(fx.hits, dtSec * 6);
       decayMap(fx.jitter, dtSec * 4);
 
-      const snap = engine.snapshot();
       const locked = snap.lockedEnemyId !== null ? snap.enemies.find((e) => e.id === snap.lockedEnemyId) : undefined;
       const targetAngle = locked !== undefined ? turretAngleTo(locked.x, locked.y) : 0;
       fx.turretAngle = still ? targetAngle : fx.turretAngle + (targetAngle - fx.turretAngle) * Math.min(1, dtSec * 16);
 
-      const canvas = canvasRef.current;
-      const ctx = canvas?.getContext('2d');
-      if (canvas !== null && ctx !== null && ctx !== undefined) {
+      const ctx = ctxRef.current;
+      if (ctx !== null) {
         const { w, h, dpr } = sizeRef.current;
         if (w > 4 && h > 4) {
           renderArcadeScene(ctx, {
@@ -607,7 +630,7 @@ export function ArcadeGame({
 
       hudAccRef.current += dtMs;
       const status = snap.status;
-      if (hudAccRef.current >= 90 || status !== lastStatusRef.current || statusChanged) {
+      if ((status === 'playing' && hudAccRef.current >= 90) || status !== lastStatusRef.current || statusChanged) {
         hudAccRef.current = 0;
         lastStatusRef.current = status;
         setSnapshot(snap);
@@ -615,7 +638,40 @@ export function ArcadeGame({
     },
     [engine, showBanner, stars],
   );
-  useArcadeLoop(frame, true);
+  const loopActive = !paused && (snapshot.status === 'playing' || (snapshot.status === 'idle' && !reducedMotion));
+  useArcadeLoop(frame, loopActive);
+
+  // Paint a static frame when the rAF loop is idle (paused, end screens, reduced motion).
+  useEffect(() => {
+    if (loopActive) return;
+    const ctx = ctxRef.current;
+    if (ctx === null) return;
+    const { w, h, dpr } = sizeRef.current;
+    if (w <= 4 || h <= 4) return;
+    const fx = fxRef.current;
+    renderArcadeScene(ctx, {
+      snapshot,
+      palette: paletteRef.current,
+      particles: particlesRef.current!.particles,
+      stars,
+      timeMs: 0,
+      width: w,
+      height: h,
+      dpr,
+      shake: 0,
+      flash: fx.flash,
+      shockwave: fx.shockwave,
+      lasers: fx.lasers,
+      bullets: fx.bullets,
+      rings: fx.rings,
+      texts: fx.texts,
+      hits: fx.hits,
+      jitter: fx.jitter,
+      turretAngle: fx.turretAngle,
+      attract: true,
+      reducedMotion,
+    });
+  }, [loopActive, snapshot, stars, reducedMotion]);
 
   const skipInitialFocus = useRef(autoFocusOnMount === false);
   useEffect(() => {
@@ -721,10 +777,11 @@ export function ArcadeGame({
           <b>{snapshot.accuracy.toFixed(0)}%</b>
         </div>
         <div className="rf-arcade-hud-item">
-          <span>WPM</span>
-          <b>{Math.round(snapshot.wpm)}</b>
+          <span>{unitLabel}</span>
+          <b>{formatSpeed(snapshot.wpm, speedUnit)}</b>
         </div>
         <div className="rf-arcade-badges">
+          <CapsLockBadge active={capsLock} t={t} />
           {snapshot.slowMs > 0 && <span className="rf-arcade-badge">{t('Slow motion')}</span>}
           {snapshot.status === 'playing' && snapshot.perfectStreak > 0 && (
             <span className="rf-arcade-badge is-streak" title={t('Perfect streak')}>
@@ -822,7 +879,7 @@ export function ArcadeGame({
             )}
             <SummaryCards
               items={[
-                ['WPM', Math.round(summary.wpm)],
+                [unitLabel, formatSpeed(summary.wpm, speedUnit)],
                 [t('Accuracy'), `${summary.accuracy.toFixed(0)}%`],
                 [t('Kills'), summary.kills],
                 [t('Score'), summary.score],
@@ -849,7 +906,7 @@ export function ArcadeGame({
                 [t('Score'), snapshot.score],
                 [t('Best combo'), snapshot.bestCombo],
                 [t('Accuracy'), `${snapshot.accuracy.toFixed(0)}%`],
-                ['WPM', Math.round(snapshot.wpm)],
+                [unitLabel, formatSpeed(snapshot.wpm, speedUnit)],
               ]}
             />
             {endActions}
@@ -867,7 +924,7 @@ export function ArcadeGame({
                 [t('Score'), snapshot.score],
                 [t('Kills'), snapshot.kills],
                 [t('Accuracy'), `${snapshot.accuracy.toFixed(0)}%`],
-                ['WPM', Math.round(snapshot.wpm)],
+                [unitLabel, formatSpeed(snapshot.wpm, speedUnit)],
               ]}
             />
             {endActions}

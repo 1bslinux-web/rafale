@@ -4,9 +4,11 @@
 import type { ErrorMode } from '@rafale/core';
 import { LOCALE_IDS, localeLabel } from '../i18n/i18n';
 import type { LocaleId, Translator } from '../i18n/i18n';
-import { KEY_SOUND_PROFILES, SPEED_UNITS } from '../settings';
-import type { AppSettings, EffectsMode, KeySoundProfile, SpeedUnit } from '../settings';
-import { speedUnitLabel } from '../utils/format';
+import { DAILY_GOALS, FONT_SCALES, KEY_SOUND_PROFILES, METRONOME_WPMS, SPEED_UNITS } from '../settings';
+import type { AppSettings, DailyGoalMin, EffectsMode, FontScale, KeySoundProfile, MetronomeWpm, SpeedUnit } from '../settings';
+import { THEME_IDS, THEME_LABELS } from '../themes/tokens';
+import type { ThemeId } from '../themes/tokens';
+import { formatSpeed, speedUnitLabel } from '../utils/format';
 import { UpdatePanel } from './UpdatePanel';
 import type { UpdatePanelProps } from './UpdatePanel';
 import { Dialog } from './ui/Dialog';
@@ -71,6 +73,20 @@ export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSou
               ))}
             </select>
           </label>
+
+          <label className="rf-field">
+            <span>{t('Daily goal')}</span>
+            <select
+              value={String(settings.dailyGoalMin)}
+              onChange={(e) => onChange({ dailyGoalMin: Number(e.target.value) as DailyGoalMin })}
+            >
+              {DAILY_GOALS.map((m) => (
+                <option key={m} value={String(m)}>
+                  {m === 0 ? t('Off') : `${m} ${t('min')}`}
+                </option>
+              ))}
+            </select>
+          </label>
         </section>
 
         <section className="rf-settings-group" aria-label={t('Training')}>
@@ -91,15 +107,6 @@ export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSou
           <label className="rf-field rf-field-check">
             <input type="checkbox" checked={settings.ghost} onChange={(e) => onChange({ ghost: e.target.checked })} />
             <span>{t('Race the ghost of your best run')}</span>
-          </label>
-
-          <label className="rf-field rf-field-check">
-            <input
-              type="checkbox"
-              checked={settings.modePrefs.focusMode}
-              onChange={(e) => onChange({ modePrefs: { ...settings.modePrefs, focusMode: e.target.checked } })}
-            />
-            <span>{t('Dim the rail while typing')}</span>
           </label>
         </section>
 
@@ -138,6 +145,20 @@ export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSou
             </select>
           </label>
 
+          <label className="rf-field">
+            <span>{t('Metronome')}</span>
+            <select
+              value={String(settings.metronomeWpm)}
+              onChange={(e) => onChange({ metronomeWpm: Number(e.target.value) as MetronomeWpm })}
+            >
+              {METRONOME_WPMS.map((w) => (
+                <option key={w} value={String(w)}>
+                  {w === 0 ? t('Off') : `${formatSpeed(w, settings.speedUnit)} ${speedUnitLabel(settings.speedUnit)}`}
+                </option>
+              ))}
+            </select>
+          </label>
+
           <label className="rf-field rf-field-check">
             <input type="checkbox" checked={settings.muted} onChange={(e) => onChange({ muted: e.target.checked })} />
             <span>{t('Mute')}</span>
@@ -153,6 +174,40 @@ export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSou
 
         <section className="rf-settings-group" aria-label={t('Appearance')}>
           <h3 className="rf-settings-title">{t('Appearance')}</h3>
+          <label className="rf-field">
+            <span>{t('Theme')}</span>
+            <select value={settings.theme} onChange={(e) => onChange({ theme: e.target.value as ThemeId })}>
+              {THEME_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {t(THEME_LABELS[id])}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="rf-field">
+            <span>{t('Text size')}</span>
+            <select
+              value={String(settings.fontScale)}
+              onChange={(e) => onChange({ fontScale: Number(e.target.value) as FontScale })}
+            >
+              {FONT_SCALES.map((scale) => (
+                <option key={scale} value={String(scale)}>
+                  {scale === 0.9 ? t('Small') : scale === 1 ? t('Default') : scale === 1.15 ? t('Large') : t('Extra large')}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="rf-field rf-field-check">
+            <input
+              type="checkbox"
+              checked={settings.modePrefs.focusMode}
+              onChange={(e) => onChange({ modePrefs: { ...settings.modePrefs, focusMode: e.target.checked } })}
+            />
+            <span>{t('Dim the rail while typing')}</span>
+          </label>
+
           <label className="rf-field rf-field-check">
             <input type="checkbox" checked={settings.handGuide} onChange={(e) => onChange({ handGuide: e.target.checked })} />
             <span>{t('Hand guide')}</span>

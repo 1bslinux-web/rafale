@@ -11,9 +11,12 @@ export type { ThemeId } from './themes/tokens';
 export {
   ARCADE_DIFFICULTY_IDS,
   ARCADE_GAME_MODE_IDS,
+  DAILY_GOALS,
   EFFECTS_MODES,
   ERROR_MODES,
+  FONT_SCALES,
   KEY_SOUND_PROFILES,
+  METRONOME_WPMS,
   MODE_IDS,
   PRACTICE_LANGUAGE_IDS,
   SPEED_UNITS,
@@ -26,9 +29,12 @@ export {
 } from './settings';
 export type {
   AppSettings,
+  DailyGoalMin,
   EffectsMode,
+  FontScale,
   KeySoundProfile,
   KeyboardSelection,
+  MetronomeWpm,
   ModeId,
   ModePrefs,
   PracticeMode as SettingsPracticeMode,
@@ -105,6 +111,10 @@ export { contrastRatio, meetsContrast, parseHexColor, relativeLuminance } from '
 export { fitKeyUnit, KEY_UNIT_MIN, KEY_UNIT_MAX } from './utils/fit';
 export { useAutoPause } from './hooks/useAutoPause';
 export type { UseAutoPauseOptions } from './hooks/useAutoPause';
+export { useMetronome } from './hooks/useMetronome';
+export { useCapsLock } from './hooks/useCapsLock';
+export { CapsLockBadge } from './components/CapsLockBadge';
+export type { CapsLockBadgeProps } from './components/CapsLockBadge';
 export { useResultShortcuts } from './hooks/useResultShortcuts';
 export type { ResultShortcutOptions } from './hooks/useResultShortcuts';
 export { keyboardCode, keyboardShortLabel } from './utils/keyboardLabel';
@@ -226,6 +236,9 @@ export {
   readArcadePalette,
   arcadeBestId,
   loadArcadeBest,
+  saveArcadeBest,
+  clearArcadeBest,
+  normalizeArcadeBest,
   getArcadeBest,
   recordArcadeScore,
   ARCADE_BEST_KEY,
@@ -263,6 +276,7 @@ export {
   survivalTrack,
   trainingTrack,
 } from './history/tracks';
+export type { ArcadeTrackOptions, FlowTrackOptions } from './history/tracks';
 export { recordSession } from './history/recorders';
 export type { FinishedSession, RecordedSession } from './history/recorders';
 
@@ -277,7 +291,7 @@ export type { ProgressViewProps, ProgressPeriod } from './progress/ProgressView'
 export { SpeedChart } from './progress/SpeedChart';
 export { CopyDesk } from './components/CopyDesk';
 export type { CopyDeskProps, CopyDeskSource, CopyDeskTarget } from './components/CopyDesk';
-export { canTypeOn, canTypeText, typeableCodeSnippets } from './keyboards/typeable';
+export { canTypeOn, canTypeText, typeableCodeSnippets, typeableQuotes, typeableWords } from './keyboards/typeable';
 export { CommandPalette } from './components/CommandPalette';
 export type { CommandPaletteProps } from './components/CommandPalette';
 export { filterCommands, foldSearch } from './utils/commands';

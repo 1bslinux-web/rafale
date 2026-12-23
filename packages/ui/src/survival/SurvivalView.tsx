@@ -7,16 +7,20 @@ import { SurvivalEngine, analyzeKeystrokes } from '@rafale/core';
 import type { KeyInput, LogicalLayout, PersonalBest, SurvivalSnapshot } from '@rafale/core';
 import type { Translator } from '../i18n/i18n';
 import { useAutoPause } from '../hooks/useAutoPause';
+import { useCapsLock } from '../hooks/useCapsLock';
 import { useResultShortcuts } from '../hooks/useResultShortcuts';
+import { CapsLockBadge } from '../components/CapsLockBadge';
 import { useSmartTypingInput } from '../keyboards/useSmartTypingInput';
 import { keyVariantOf } from '../sound/typingSfx';
 import type { KeyVariant, TypingSfxKind } from '../sound/typingSfx';
 import type { EffectsMode } from '../settings';
 import { Button } from '../components/ui/Button';
 import { StumbleList } from '../components/StumbleList';
-import { formatClock, formatPercent } from '../utils/format';
+import { formatClock, formatPercent, formatSpeed, speedUnitLabel } from '../utils/format';
 import { useReducedMotion } from '../utils/useReducedMotion';
 import { createWordPicker } from '../utils/words';
+import type { PracticeWordSet, SpeedUnit } from '../settings';
+import { Segmented } from '../components/ui/Segmented';
 import { WarpField } from './WarpField';
 import { LensFilter } from './Lens';
 
@@ -34,6 +38,10 @@ export interface SurvivalViewProps {
   words: readonly string[];
   layout: LogicalLayout;
   t: Translator;
+  speedUnit?: SpeedUnit;
+  focusMode?: boolean;
+  wordSet?: PracticeWordSet;
+  onWordSetChange?: (next: PracticeWordSet) => void;
   /** Speed effects: 'auto' follows the system's reduced-motion preference. */
   effects: EffectsMode;
   /** Best score on this language before this round. */
@@ -68,6 +76,10 @@ export function SurvivalView({
   words,
   layout,
   t,
+  speedUnit = 'wpm',
+  focusMode = true,
+  wordSet,
+  onWordSetChange,
   effects,
   best,
   languages,
@@ -96,12 +108,14 @@ export function SurvivalView({
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const clockRef = useRef<HTMLElement | null>(null);
+  const pulseRef = useRef<HTMLDivElement | null>(null);
   const heatRef = useRef(0);
   const lensRef = useRef<HTMLDivElement | null>(null);
   const lensScaleRef = useRef<SVGFEDisplacementMapElement | null>(null);
   const onSoundRef = useRef(onSound);
   onSoundRef.current = onSound;
   const [hit, setHit] = useState(0);
+  const capsLock = useCapsLock();
   const running = snap.status === 'running' && !snap.paused;
 
   const focusRoot = useCallback(() => {
@@ -119,6 +133,8 @@ export function SurvivalView({
       heatRef.current = 0;
       root?.style.setProperty('--heat', '0');
       root?.style.setProperty('--chroma', '0');
+      root?.classList.remove('has-lens', 'is-low');
+      lensScaleRef.current?.setAttribute('scale', '0');
       return;
     }
     let raf = 0;
@@ -129,11 +145,10 @@ export function SurvivalView({
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      engine.tick();
-      const s = engine.snapshot();
-      if (clockRef.current !== null) clockRef.current.textContent = seconds(s.remainingMs);
-      root?.classList.toggle('is-low', s.remainingMs < LOW_TIME_MS);
-      const target = fx ? s.momentum : 0;
+      const f = engine.frameState();
+      if (clockRef.current !== null) clockRef.current.textContent = seconds(f.remainingMs);
+      root?.classList.toggle('is-low', f.remainingMs < LOW_TIME_MS);
+      const target = fx ? f.momentum : 0;
       const rate = target > heatRef.current ? 1.6 : 4;
       heatRef.current += (target - heatRef.current) * Math.min(1, dt * rate);
       const q = Math.round(heatRef.current * 50) / 50;
@@ -164,14 +179,14 @@ export function SurvivalView({
             ],
             { duration: Math.min(560, 60000 / (64 + h * 96)), easing: 'ease-out' },
           );
-          const glow = `inset 0 0 ${Math.round(90 + h * 140)}px rgba(255, 122, 89, ${(0.12 + h * 0.22).toFixed(2)})`;
-          root?.querySelector('.rf-surv-vignette')?.animate(
-            [{ boxShadow: 'inset 0 0 0 rgba(255, 122, 89, 0)' }, { boxShadow: glow, offset: 0.15 }, { boxShadow: 'inset 0 0 0 rgba(255, 122, 89, 0)' }],
+          const peak = Math.min(1, 0.35 + h * 0.65);
+          pulseRef.current?.animate(
+            [{ opacity: 0 }, { opacity: peak, offset: 0.15 }, { opacity: 0 }],
             { duration: 520, easing: 'ease-out' },
           );
         }
       } else nextBeat = 0;
-      if (s.status !== 'running') setSnap(s);
+      if (f.status !== 'running') setSnap(engine.snapshot());
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
@@ -202,8 +217,23 @@ export function SurvivalView({
   }, [engine, refresh]);
   useAutoPause({ active: running, blocked, onPause: pause });
   useEffect(() => {
-    onFocusChange?.(snap.status === 'running' && !snap.paused);
-  }, [snap.status, snap.paused, onFocusChange]);
+    if (!snap.paused) return;
+    const onWindowKey = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]') !== null) return;
+      if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab', 'Escape'].includes(e.key)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || /^F\d{1,2}$/.test(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      engine.resume();
+      refresh();
+      focusRoot();
+    };
+    window.addEventListener('keydown', onWindowKey, true);
+    return () => window.removeEventListener('keydown', onWindowKey, true);
+  }, [snap.paused, engine, refresh, focusRoot]);
+  useEffect(() => {
+    onFocusChange?.(focusMode && snap.status === 'running' && !snap.paused);
+  }, [focusMode, snap.status, snap.paused, onFocusChange]);
   useEffect(() => () => onFocusChange?.(false), [onFocusChange]);
 
   // ---- Keys ----
@@ -306,6 +336,19 @@ export function SurvivalView({
             </option>
           ))}
         </select>
+        {wordSet !== undefined && onWordSetChange !== undefined && (
+          <Segmented
+            ariaLabel={t('Word set')}
+            value={wordSet}
+            onChange={(next) => {
+              if (snap.status !== 'running') onWordSetChange(next);
+            }}
+            options={[
+              { id: 'common', label: t('Common') },
+              { id: 'extended', label: t('Extended') },
+            ]}
+          />
+        )}
         <span className="rf-spacer" />
         {best?.score !== undefined && (
           <span className="rf-context-note">
@@ -329,15 +372,17 @@ export function SurvivalView({
           }}
         >
           {fx && <LensFilter scaleRef={lensScaleRef} />}
-          {fx && <WarpField heatRef={heatRef} focusX={0.52} focusY={0.44} />}
+          {fx && <WarpField heatRef={heatRef} active={running} focusX={0.52} focusY={0.44} />}
           {fx && <div className="rf-surv-bloom" aria-hidden="true" />}
           {fx && <div className="rf-surv-blur" aria-hidden="true" />}
           <div className="rf-surv-vignette" aria-hidden="true" />
+          <div ref={pulseRef} className="rf-surv-pulse" aria-hidden="true" />
 
           {snap.status === 'over' ? (
             <section className="rf-results rf-surv-results" aria-label={t('Round over')}>
               <SurvivalResults
                 snap={snap}
+                speedUnit={speedUnit}
                 t={t}
                 best={best}
                 isBest={isBestRound}
@@ -369,6 +414,7 @@ export function SurvivalView({
                 <span>
                   {t('A clean word buys')} <b className="rf-num">{seconds(snap.currentBonusMs)} s</b>
                 </span>
+                <CapsLockBadge active={capsLock} t={t} />
               </div>
               <div className="rf-surv-strip" aria-label={t('Words')}>
                 <div className="rf-surv-tape" style={{ transform: `translateX(-${snap.position}ch)` }}>
@@ -400,13 +446,14 @@ export function SurvivalView({
 
 interface SurvivalResultsProps {
   snap: SurvivalSnapshot;
+  speedUnit: SpeedUnit;
   t: Translator;
   best: PersonalBest | undefined;
   isBest: boolean;
   onRetry: () => void;
 }
 
-function SurvivalResults({ snap, t, best, isBest, onRetry }: SurvivalResultsProps) {
+function SurvivalResults({ snap, speedUnit, t, best, isBest, onRetry }: SurvivalResultsProps) {
   const primaryRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     primaryRef.current?.focus();
@@ -431,7 +478,7 @@ function SurvivalResults({ snap, t, best, isBest, onRetry }: SurvivalResultsProp
       <dl className="rf-results-facts">
         <div>
           <dt>{t('Speed')}</dt>
-          <dd>{Math.round(snap.wpm)} wpm</dd>
+          <dd>{formatSpeed(snap.wpm, speedUnit)} {speedUnitLabel(speedUnit)}</dd>
         </div>
         <div>
           <dt>{t('Accuracy')}</dt>

@@ -232,7 +232,7 @@ export function computeViewport(width: number, height: number, dpr: number): Vie
     offsetY: (safeH - ARCADE_HEIGHT * scale) / 2,
     width: safeW,
     height: safeH,
-    dpr: Math.min(3, Math.max(1, dpr)),
+    dpr: Math.min(2, Math.max(1, dpr)),
   };
 }
 
@@ -294,6 +294,61 @@ function visibleWorld(view: ViewportTransform): WorldSpan {
   };
 }
 
+const NEBULA_W = 500;
+const NEBULA_H = 280;
+let nebulaCache: { key: string; canvas: HTMLCanvasElement } | null = null;
+
+function getNebulaCanvas(p: ArcadePalette): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const key = `${p.nebulaA}|${p.nebulaB}|${p.nebulaC}`;
+  if (nebulaCache !== null && nebulaCache.key === key) return nebulaCache.canvas;
+  try {
+    const off = document.createElement('canvas');
+    off.width = NEBULA_W;
+    off.height = NEBULA_H;
+    const octx = off.getContext('2d');
+    if (octx === null || typeof octx.createRadialGradient !== 'function') return null;
+    const sx = NEBULA_W / ARCADE_WIDTH;
+    const sy = NEBULA_H / ARCADE_HEIGHT;
+    const blobs: readonly [number, number, number, string][] = [
+      [180, 110, 360, p.nebulaA],
+      [820, 380, 330, p.nebulaB],
+      [560, 220, 420, p.nebulaC],
+    ];
+    for (const [x, y, r, color] of blobs) {
+      const g = octx.createRadialGradient(x * sx, y * sy, 0, x * sx, y * sy, r * sx);
+      if (!gradientOk(g)) continue;
+      g.addColorStop(0, color);
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      octx.fillStyle = g;
+      octx.fillRect(0, 0, NEBULA_W, NEBULA_H);
+    }
+    nebulaCache = { key, canvas: off };
+    return off;
+  } catch {
+    return null;
+  }
+}
+
+const textWidthCache = new WeakMap<CanvasRenderingContext2D, Map<string, number>>();
+const MAX_WIDTH_CACHE = 512;
+
+function measureCached(ctx: CanvasRenderingContext2D, fontSize: number, text: string): number {
+  if (text.length === 0) return 0;
+  let map = textWidthCache.get(ctx);
+  if (map === undefined) {
+    map = new Map();
+    textWidthCache.set(ctx, map);
+  }
+  const key = `${fontSize}:${text}`;
+  const hit = map.get(key);
+  if (hit !== undefined) return hit;
+  const w = ctx.measureText(text).width;
+  if (map.size >= MAX_WIDTH_CACHE) map.clear();
+  map.set(key, w);
+  return w;
+}
+
 function drawNebula(
   ctx: CanvasRenderingContext2D,
   p: ArcadePalette,
@@ -302,7 +357,20 @@ function drawNebula(
   span: WorldSpan,
 ): void {
   const drift = still ? 0 : timeMs * 0.00004;
-  const blobs: [number, number, number, string][] = [
+  const cached = getNebulaCanvas(p);
+  if (cached !== null && typeof ctx.drawImage === 'function') {
+    const dx = Math.sin(drift) * 28;
+    const dy = Math.cos(drift * 0.8) * 16;
+    ctx.drawImage(
+      cached,
+      span.minX + dx - 32,
+      span.minY + dy - 20,
+      span.maxX - span.minX + 64,
+      span.maxY - span.minY + 40,
+    );
+    return;
+  }
+  const blobs: readonly [number, number, number, string][] = [
     [180 + Math.sin(drift) * 40, 110, 360, p.nebulaA],
     [820 + Math.cos(drift * 0.8) * 50, 380, 330, p.nebulaB],
     [560, 220 + Math.sin(drift * 1.3) * 30, 420, p.nebulaC],
@@ -424,15 +492,16 @@ function drawBase(
     ctx.globalAlpha = 1;
   }
 
-  // Turret: the barrel turns to the target; dome and core.
+  // Turret: the barrel turns to the target; dome and core (halo pass replaces shadowBlur).
   ctx.save();
   ctx.translate(TURRET_X, TURRET_Y);
   ctx.rotate(angle);
+  ctx.fillStyle = p.laser;
+  ctx.globalAlpha = 0.24;
+  ctx.fillRect(-7, -TURRET_BARREL - 2, 14, TURRET_BARREL - 2);
+  ctx.globalAlpha = 1;
   ctx.fillStyle = p.base;
-  ctx.shadowColor = p.laser;
-  ctx.shadowBlur = 12;
   ctx.fillRect(-4, -TURRET_BARREL, 8, TURRET_BARREL - 6);
-  ctx.shadowBlur = 0;
   ctx.restore();
 
   ctx.fillStyle = p.space;
@@ -469,6 +538,21 @@ function sparkle(ctx: CanvasRenderingContext2D, r: number, inner = 0.28): void {
   ctx.closePath();
 }
 
+const SCOUT_POLY: readonly (readonly [number, number])[] = [[0, 14], [-8, -10], [0, -5], [8, -10]];
+const ZIGZAG_CORE: readonly (readonly [number, number])[] = [[0, -14], [12, 0], [0, 14], [-12, 0]];
+const ZIGZAG_WING_L: readonly (readonly [number, number])[] = [[-12, 0], [-20, -6], [-17, 4]];
+const ZIGZAG_WING_R: readonly (readonly [number, number])[] = [[12, 0], [20, -6], [17, 4]];
+const TANK_HEX: readonly (readonly [number, number])[] = Array.from({ length: 6 }, (_, i) => {
+  const a = (Math.PI / 3) * i + Math.PI / 6;
+  return [Math.cos(a) * 19, Math.sin(a) * 19] as const;
+});
+const TANK_INNER_HEX: readonly (readonly [number, number])[] = TANK_HEX.map(([x, y]) => [x * 0.55, y * 0.55] as const);
+const SPLITTER_L: readonly (readonly [number, number])[] = [[-9, 12], [-19, -9], [-9, -4], [1, -9]];
+const SPLITTER_R: readonly (readonly [number, number])[] = [[9, 12], [-1, -9], [9, -4], [19, -9]];
+const BOSS_OUTER: readonly (readonly [number, number])[] = [[-62, -10], [-38, -26], [38, -26], [62, -10], [44, 14], [16, 22], [-16, 22], [-44, 14]];
+const BOSS_INNER: readonly (readonly [number, number])[] = [[-30, -12], [30, -12], [20, 8], [-20, 8]];
+const DRONE_POLY: readonly (readonly [number, number])[] = [[0, 16], [-14, -10], [0, -4], [14, -10]];
+
 function drawHull(
   ctx: CanvasRenderingContext2D,
   enemy: ArcadeEnemy,
@@ -490,39 +574,33 @@ function drawHull(
       ctx.lineTo(0, -30);
       ctx.stroke();
       ctx.globalAlpha = 1;
-      poly(ctx, [[0, 14], [-8, -10], [0, -5], [8, -10]]);
+      poly(ctx, SCOUT_POLY);
       break;
     }
     case 'zigzag': {
-      poly(ctx, [[0, -14], [12, 0], [0, 14], [-12, 0]]);
+      poly(ctx, ZIGZAG_CORE);
       ctx.fill();
       ctx.stroke();
-      poly(ctx, [[-12, 0], [-20, -6], [-17, 4]]);
+      poly(ctx, ZIGZAG_WING_L);
       ctx.stroke();
-      poly(ctx, [[12, 0], [20, -6], [17, 4]]);
+      poly(ctx, ZIGZAG_WING_R);
       break;
     }
     case 'tank': {
-      const hex: [number, number][] = [];
-      for (let i = 0; i < 6; i++) {
-        const a = (Math.PI / 3) * i + Math.PI / 6;
-        hex.push([Math.cos(a) * 19, Math.sin(a) * 19]);
-      }
-      poly(ctx, hex);
+      poly(ctx, TANK_HEX);
       ctx.fill();
       ctx.stroke();
       ctx.globalAlpha = 0.5;
-      const inner = hex.map(([x, y]) => [x * 0.55, y * 0.55] as [number, number]);
-      poly(ctx, inner);
+      poly(ctx, TANK_INNER_HEX);
       ctx.stroke();
       ctx.globalAlpha = 1;
       return;
     }
     case 'splitter': {
-      poly(ctx, [[-9, 12], [-19, -9], [-9, -4], [1, -9]]);
+      poly(ctx, SPLITTER_L);
       ctx.fill();
       ctx.stroke();
-      poly(ctx, [[9, 12], [-1, -9], [9, -4], [19, -9]]);
+      poly(ctx, SPLITTER_R);
       ctx.fill();
       ctx.stroke();
       ctx.globalAlpha = 0.6;
@@ -534,11 +612,11 @@ function drawHull(
       return;
     }
     case 'boss': {
-      poly(ctx, [[-62, -10], [-38, -26], [38, -26], [62, -10], [44, 14], [16, 22], [-16, 22], [-44, 14]]);
+      poly(ctx, BOSS_OUTER);
       ctx.fill();
       ctx.stroke();
       ctx.globalAlpha = 0.55;
-      poly(ctx, [[-30, -12], [30, -12], [20, 8], [-20, 8]]);
+      poly(ctx, BOSS_INNER);
       ctx.stroke();
       ctx.globalAlpha = 1;
       // Remaining shield layers (pips)
@@ -559,12 +637,13 @@ function drawHull(
       const pulse = still ? 1 : 1 + 0.12 * Math.sin(timeMs * 0.008);
       ctx.save();
       ctx.rotate(spin);
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 18;
       ctx.fillStyle = color;
+      ctx.globalAlpha = 0.22;
+      sparkle(ctx, 24 * pulse);
+      ctx.fill();
+      ctx.globalAlpha = 1;
       sparkle(ctx, 17 * pulse);
       ctx.fill();
-      ctx.shadowBlur = 0;
       ctx.fillStyle = p.text;
       sparkle(ctx, 7 * pulse);
       ctx.fill();
@@ -572,7 +651,7 @@ function drawHull(
       return;
     }
     default: {
-      poly(ctx, [[0, 16], [-14, -10], [0, -4], [14, -10]]);
+      poly(ctx, DRONE_POLY);
     }
   }
   ctx.fill();
@@ -632,10 +711,15 @@ function drawEnemy(
 
   ctx.save();
   ctx.translate(enemy.x, enemy.y);
-  ctx.shadowColor = color;
-  ctx.shadowBlur = enemy.locked ? 16 : 8;
+  if (enemy.locked) {
+    ctx.globalAlpha = 0.2;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(0, 0, enemy.variant === 'boss' ? 56 : 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
   drawHull(ctx, enemy, color, p, timeMs, still);
-  ctx.shadowBlur = 0;
   if (hit > 0) {
     // Hit flash: white ring over the hull
     ctx.globalAlpha = hit * 0.85;
@@ -654,10 +738,10 @@ function drawEnemy(
   ctx.font = `600 ${fontSize}px ${MONO}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  const fullWidth = ctx.measureText(word).width;
+  const fullWidth = measureCached(ctx, fontSize, word);
   const typed = word.slice(0, enemy.typed);
   const remaining = word.slice(enemy.typed);
-  const typedWidth = ctx.measureText(typed).width;
+  const typedWidth = measureCached(ctx, fontSize, typed);
   const shakeX = jitter > 0 && !still ? Math.sin(timeMs * 0.09) * 5 * jitter : 0;
   const padX = 9;
   const h = fontSize + 11;
@@ -701,8 +785,6 @@ function drawAttract(ctx: CanvasRenderingContext2D, p: ArcadePalette, timeMs: nu
     const color = variantColor(p, a.variant);
     ctx.save();
     ctx.translate(x, y);
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 8;
     drawHull(
       ctx,
       { id: 0, word: '', typed: 0, x, y, speed: 0, kind: 'word', variant: a.variant, locked: false, baseX: x, phase: 0, segments: [''], segment: 0, mistakes: 0, power: null },
@@ -711,7 +793,6 @@ function drawAttract(ctx: CanvasRenderingContext2D, p: ArcadePalette, timeMs: nu
       timeMs,
       still,
     );
-    ctx.shadowBlur = 0;
     ctx.restore();
   }
   ctx.globalAlpha = 1;
@@ -744,7 +825,7 @@ export function renderArcadeScene(ctx: CanvasRenderingContext2D, options: Render
   const still = reducedMotion;
   const view = computeViewport(width, height, dpr);
 
-  // Arka plan (cihaz pikselinde temizle + CSS pikselinde doldur)
+  // Background (clear in device pixels, then fill in CSS pixels)
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, Math.max(1, Math.round(width * view.dpr)), Math.max(1, Math.round(height * view.dpr)));
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
@@ -771,17 +852,20 @@ export function renderArcadeScene(ctx: CanvasRenderingContext2D, options: Render
   if (attract && snapshot.status === 'idle') drawAttract(ctx, p, timeMs, still);
   drawBase(ctx, snapshot, p, timeMs, turretAngle, still);
 
-  // Shockwave (EMP)
+  // Shockwave (EMP) — wide soft outer stroke + crisp inner core replaces shadowBlur
   if (shockwave !== null && shockwave.alpha > 0) {
-    ctx.globalAlpha = Math.max(0, shockwave.alpha);
+    const r = Math.max(1, shockwave.radius);
     ctx.strokeStyle = p.amber;
-    ctx.lineWidth = 5;
-    ctx.shadowColor = p.amber;
-    ctx.shadowBlur = 20;
+    ctx.globalAlpha = Math.max(0, shockwave.alpha) * 0.25;
+    ctx.lineWidth = 16;
     ctx.beginPath();
-    ctx.arc(TURRET_X, TURRET_Y, Math.max(1, shockwave.radius), 0, Math.PI * 2);
+    ctx.arc(TURRET_X, TURRET_Y, r, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.shadowBlur = 0;
+    ctx.globalAlpha = Math.max(0, shockwave.alpha);
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(TURRET_X, TURRET_Y, r, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.globalAlpha = 1;
   }
 
@@ -790,39 +874,48 @@ export function renderArcadeScene(ctx: CanvasRenderingContext2D, options: Render
   }
 
   // Bullets: short light streaks from the barrel to the target
-  ctx.strokeStyle = p.laser;
-  ctx.lineWidth = 2.5;
-  ctx.shadowColor = p.laser;
-  ctx.shadowBlur = 10;
-  for (const b of bullets) {
-    const k = Math.min(1, b.t / b.duration);
-    const x = b.x0 + (b.x1 - b.x0) * k;
-    const y = b.y0 + (b.y1 - b.y0) * k;
-    const len = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) || 1;
-    const ux = (b.x1 - b.x0) / len;
-    const uy = (b.y1 - b.y0) / len;
-    ctx.beginPath();
-    ctx.moveTo(x - ux * 16, y - uy * 16);
-    ctx.lineTo(x, y);
-    ctx.stroke();
+  if (bullets.length > 0) {
+    ctx.strokeStyle = p.laser;
+    for (const b of bullets) {
+      const k = Math.min(1, b.t / b.duration);
+      const x = b.x0 + (b.x1 - b.x0) * k;
+      const y = b.y0 + (b.y1 - b.y0) * k;
+      const len = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) || 1;
+      const ux = (b.x1 - b.x0) / len;
+      const uy = (b.y1 - b.y0) / len;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(x - ux * 16, y - uy * 16);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x - ux * 16, y - uy * 16);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
   }
-  ctx.shadowBlur = 0;
 
   // Laser trails (kill beam)
   for (const laser of lasers) {
     const alpha = Math.max(0, laser.life / laser.maxLife);
     const m = muzzlePoint(turretAngleTo(laser.x, laser.y));
-    ctx.globalAlpha = alpha;
     ctx.strokeStyle = p.laser;
+    ctx.globalAlpha = alpha * 0.24;
+    ctx.lineWidth = 4 + 8 * alpha;
+    ctx.beginPath();
+    ctx.moveTo(m.x, m.y);
+    ctx.lineTo(laser.x, laser.y);
+    ctx.stroke();
+    ctx.globalAlpha = alpha;
     ctx.lineWidth = 1 + 3 * alpha;
-    ctx.shadowColor = p.laser;
-    ctx.shadowBlur = 14;
     ctx.beginPath();
     ctx.moveTo(m.x, m.y);
     ctx.lineTo(laser.x, laser.y);
     ctx.stroke();
   }
-  ctx.shadowBlur = 0;
   ctx.globalAlpha = 1;
 
   // Explosion rings

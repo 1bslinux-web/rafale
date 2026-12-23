@@ -254,15 +254,26 @@
   border: 1px solid color-mix(in srgb, var(--c-violet) 45%, transparent);
 }
 .rf-arcade-emp {
+  position: relative;
   margin-left: 0;
   min-height: 30px;
 }
-.rf-arcade-emp.is-ready {
+.rf-arcade-emp::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 22px var(--glow-amber);
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+}
+.rf-arcade-emp.is-ready::after {
   animation: rf-arcade-emp-pulse 1.1s ease-in-out infinite;
 }
 @keyframes rf-arcade-emp-pulse {
-  0%, 100% { box-shadow: 0 0 8px var(--glow-amber); }
-  50% { box-shadow: 0 0 22px var(--glow-amber); }
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
 }
 .rf-arcade-mute {
   width: 32px;
@@ -435,8 +446,11 @@
   min-height: 34px;
 }
 .rf-arcade-start {
+  justify-content: safe center;
   overflow-y: auto;
   padding-block: 18px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-surface-hover) transparent;
 }
 .rf-arcade-banner.is-boss b {
   color: var(--c-err);
@@ -461,15 +475,19 @@
 }
 
 @media (max-height: 720px) {
-  .rf-stat b { font-size: 1.25em; }
-  .rf-stat-speed b { font-size: 1.45em; }
-  .rf-flow { padding-top: clamp(4px, 9vh, 72px); }
   .rf-arcade-title { font-size: clamp(1.6rem, 4vw, 2.6rem); }
   .rf-arcade-overlay { gap: 10px; }
 }
 
+@media (max-height: 680px) {
+  .rf-arcade-canvas-wrap { min-height: 210px; }
+  .rf-arcade-hud { padding: 4px 6px; gap: 4px 2px; }
+  .rf-arcade-hud-item { padding: 2px 8px; }
+  .rf-arcade-hud-score b { font-size: 1.25em; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rf-arcade-emp.is-ready,
+  .rf-arcade-emp.is-ready::after,
   .rf-arcade-banner,
   .rf-star.is-on,
   .rf-arcade-record {

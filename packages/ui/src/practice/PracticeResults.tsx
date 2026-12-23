@@ -5,12 +5,15 @@ import { useEffect, useRef } from 'react';
 import type { LogicalLayout, PersonalBest, PracticeSnapshot, StumbleReport } from '@rafale/core';
 import { ConsistencyChart } from './ConsistencyChart';
 import { identityTranslator, type Translator } from '../i18n/i18n';
+import type { SpeedUnit } from '../settings';
 import { useResultShortcuts } from '../hooks/useResultShortcuts';
+import { formatSpeed, speedUnitLabel } from '../utils/format';
 import { Button } from '../components/ui/Button';
 import { StumbleList } from '../components/StumbleList';
 
 export interface PracticeResultsProps {
   snapshot: PracticeSnapshot;
+  speedUnit?: SpeedUnit;
   onRetry: () => void;
   onNext: () => void;
   /** Esc or close: defaults to onRetry. */
@@ -24,6 +27,7 @@ export interface PracticeResultsProps {
 
 export function PracticeResults({
   snapshot,
+  speedUnit = 'wpm',
   onRetry,
   onNext,
   onClose,
@@ -35,6 +39,7 @@ export function PracticeResults({
 }: PracticeResultsProps) {
   const { stats, quote, code } = snapshot;
   const seconds = (stats.elapsedMs / 1000).toFixed(1);
+  const unit = speedUnitLabel(speedUnit);
   const primaryRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     primaryRef.current?.focus();
@@ -43,14 +48,14 @@ export function PracticeResults({
 
   let bestLine: string | null = null;
   if (isBest && previousBest !== undefined) bestLine = t('New personal best');
-  else if (previousBest !== undefined) bestLine = `${t('Your best')} ${Math.round(previousBest.wpm)} wpm`;
+  else if (previousBest !== undefined) bestLine = `${t('Your best')} ${formatSpeed(previousBest.wpm, speedUnit)} ${unit}`;
 
   return (
     <section className="rf-flow-results" aria-label={t('Test results')}>
       <div className="rf-flow-results-main">
         <div className="rf-results-hero">
-          <b className="rf-results-speed">{Math.round(stats.wpm)}</b>
-          <span className="rf-results-unit">wpm</span>
+          <b className="rf-results-speed">{formatSpeed(stats.wpm, speedUnit)}</b>
+          <span className="rf-results-unit">{unit}</span>
           {bestLine !== null && <em className={`rf-results-best${isBest ? ' is-new' : ''}`}>{bestLine}</em>}
         </div>
         <dl className="rf-results-facts">
@@ -59,8 +64,8 @@ export function PracticeResults({
             <dd>{stats.accuracy.toFixed(1)}%</dd>
           </div>
           <div>
-            <dt>{t('Raw WPM')}</dt>
-            <dd>{Math.round(stats.rawWpm)}</dd>
+            <dt>{t('Raw speed')}</dt>
+            <dd>{formatSpeed(stats.rawWpm, speedUnit)} {unit}</dd>
           </div>
           <div>
             <dt>{t('Consistency')}</dt>
@@ -79,7 +84,7 @@ export function PracticeResults({
             <dd>{stats.wrongChars}</dd>
           </div>
         </dl>
-        <ConsistencyChart samples={snapshot.samples} />
+        <ConsistencyChart samples={snapshot.samples} t={t} />
         {quote !== undefined && (
           <blockquote className="rf-flow-quote">
             {quote.text}

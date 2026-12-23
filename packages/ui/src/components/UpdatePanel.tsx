@@ -2,7 +2,7 @@
 // newer version. Check, install and restart are injected, so the panel stays testable and
 // the desktop shell owns the Tauri plugins.
 import { useState } from 'react';
-import type { Translator } from '../i18n/i18n';
+import { colon, type Translator } from '../i18n/i18n';
 import { Icon } from './ui/Icon';
 
 /** The update announced by the endpoint. */
@@ -104,7 +104,7 @@ export function UpdatePanel({ currentVersion, check, install, restart, t }: Upda
       {phase.name === 'available' && (
         <>
           <p role="status" className="rf-updates-status">
-            {t('Update available')}: <strong>v{phase.info.version}</strong>
+            {t('Update available')}{colon(t)}<strong>v{phase.info.version}</strong>
           </p>
           <button
             type="button"

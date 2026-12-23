@@ -61,6 +61,9 @@
   outline: 2px solid var(--c-accent);
   outline-offset: 2px;
 }
+.rf-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
 .rf-btn-text {
   display: inline-flex;
   align-items: center;
@@ -112,6 +115,21 @@
   border-radius: 10px;
 }
 .rf-btn-label {
+  white-space: nowrap;
+}
+
+/* ---- Caps Lock warning badge ---- */
+.rf-capslock {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--c-amber);
+  background: var(--c-amber-soft);
+  border: 1px solid color-mix(in srgb, var(--c-amber) 45%, transparent);
+  border-radius: 999px;
   white-space: nowrap;
 }
 
@@ -171,6 +189,14 @@
 .rf-field select:focus-visible {
   outline: 2px solid var(--c-accent);
   outline-offset: 1px;
+}
+:root[data-theme='daylight'] .rf-select,
+:root[data-theme='daylight'] .rf-field select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23554A75' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+:root[data-theme='high-contrast'] .rf-select,
+:root[data-theme='high-contrast'] .rf-field select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 .rf-select option,
 .rf-field select option {
@@ -303,6 +329,9 @@
   outline: 2px solid var(--c-accent);
   outline-offset: 2px;
 }
+.rf-segmented-item:active:not(.is-active) {
+  transform: translateY(1px);
+}
 
 /* ---- Stars ---- */
 .rf-stars {
@@ -358,6 +387,8 @@
   gap: 22px;
   padding: 4px 24px 28px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-surface-hover) transparent;
 }
 .rf-settings-group {
   display: flex;
@@ -411,4 +442,10 @@
 [dir='rtl'] .rf-flow-stream {
   direction: ltr;
   text-align: left;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rf-btn:active:not(:disabled),
+  .rf-segmented-item:active:not(.is-active) {
+    transform: none;
+  }
 }

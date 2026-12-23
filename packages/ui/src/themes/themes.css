@@ -70,6 +70,7 @@
 
 :root {
   color-scheme: dark;
+  --rf-font-scale: 1;
   /* "Ultraviolet": Periwinkle, Hyper Magenta, Ultrasonic Blue, Velvet Purple and Black,
    * with nearby tones. Status colours (correct, wrong, warning) stay green, rose and amber
    * for meaning, softened to sit with the palette. */
@@ -216,6 +217,138 @@
   --arc-boss: #FF5D7D;
   --arc-power: #E3D9FC;
   --arc-label-bg: rgba(8, 6, 14, 0.86);
+}
+
+/* ---- Daylight: light lavender-paper surface with crisp AA contrast ---- */
+:root[data-theme='daylight'] {
+  color-scheme: light;
+  --c-bg: #F6F4FB;
+  --c-bg-2: #EFEBF8;
+  --c-surface: #FFFFFF;
+  --c-surface-2: #ECE7F7;
+  --c-surface-hover: #E1DAF2;
+  --c-border: rgba(29, 20, 56, 0.12);
+  --c-border-strong: rgba(29, 20, 56, 0.24);
+  --c-text: #1A1330;
+  --c-text-muted: #554A75;
+  --c-text-dim: #9A90B8;
+  --c-accent: #8A22C4;
+  --c-accent-soft: rgba(138, 34, 196, 0.12);
+  --c-on-accent: #FFFFFF;
+  --c-amber: #A35B00;
+  --c-amber-soft: rgba(163, 91, 0, 0.12);
+  --c-ok: #0F7B52;
+  --c-warn: #A35B00;
+  --c-err: #C81E45;
+  --c-violet: #4928C2;
+  --c-pink: #B8177E;
+  --glow-accent: rgba(138, 34, 196, 0.28);
+  --glow-amber: rgba(163, 91, 0, 0.26);
+  --c-overlay-backdrop: rgba(20, 15, 38, 0.42);
+  --mode-training: #8A22C4;
+  --mode-flow: #4928C2;
+  --mode-survival: #C43B1A;
+  --mode-zen: #5842B5;
+  --mode-arcade: #B8177E;
+  --ghost: #A35B00;
+  --ghost-soft: rgba(163, 91, 0, 0.16);
+  --rail-bg: #EDE8F7;
+  --rail-line: rgba(73, 40, 194, 0.16);
+  --app-glow-a: rgba(73, 40, 194, 0.1);
+  --app-glow-b: rgba(138, 34, 196, 0.06);
+  --app-glow-c: rgba(91, 42, 98, 0.1);
+  --panel-bg: linear-gradient(180deg, #FFFFFF 0%, #F7F4FC 100%);
+  --panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 3px rgba(26, 19, 48, 0.08),
+    0 14px 32px -20px rgba(73, 40, 194, 0.22);
+  --shadow-1: 0 1px 2px rgba(26, 19, 48, 0.1);
+  --shadow-2: 0 12px 32px rgba(26, 19, 48, 0.18);
+  --t-pending: #5E527F;
+  --t-correct: #1A1330;
+  --t-wrong: #C81E45;
+  --t-wrong-bg: rgba(200, 30, 69, 0.12);
+  --t-corrected: #A35B00;
+  --k-bg: #FFFFFF;
+  --k-bg-hover: #F2EEFA;
+  --k-border: rgba(29, 20, 56, 0.16);
+  --k-text: #1A1330;
+  --k-shadow: 0 2px 0 rgba(29, 20, 56, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --k-mod-bg: rgba(163, 91, 0, 0.12);
+  --k-mod-border: #A35B00;
+  --k-dead-border: #A35B00;
+  --k-dead-color: #A35B00;
+  --k-correct: #0F7B52;
+  --k-wrong: #C81E45;
+  --hand-fill: rgba(73, 40, 194, 0.06);
+  --hand-outline: rgba(246, 244, 251, 0.9);
+  --hand-line: rgba(26, 19, 48, 0.78);
+  --h1: #4B5AC2;
+  --h2: #2B7E96;
+  --h3: #8356BD;
+  --h4: #B4488D;
+  --h5: #6445C2;
+  --arc-space: #0E0B1E;
+  --arc-label-bg: rgba(14, 11, 30, 0.9);
+}
+
+/* ---- High contrast: pure black, bright AAA accents, clear non-color error & focus cues ---- */
+:root[data-theme='high-contrast'] {
+  color-scheme: dark;
+  --c-bg: #000000;
+  --c-bg-2: #08080D;
+  --c-surface: #0E0E14;
+  --c-surface-2: #181822;
+  --c-surface-hover: #262636;
+  --c-border: rgba(255, 255, 255, 0.34);
+  --c-border-strong: rgba(255, 255, 255, 0.62);
+  --c-text: #FFFFFF;
+  --c-text-muted: #D8D4EE;
+  --c-text-dim: #746E8F;
+  --c-accent: #E58BFF;
+  --c-accent-soft: rgba(229, 139, 255, 0.22);
+  --c-on-accent: #000000;
+  --c-amber: #FFC44D;
+  --c-amber-soft: rgba(255, 196, 77, 0.2);
+  --c-ok: #6BFFBE;
+  --c-warn: #FFC44D;
+  --c-err: #FF7593;
+  --c-violet: #A6B8FF;
+  --c-pink: #FF85D8;
+  --glow-accent: rgba(229, 139, 255, 0.55);
+  --glow-amber: rgba(255, 196, 77, 0.5);
+  --c-overlay-backdrop: rgba(0, 0, 0, 0.82);
+  --mode-training: #E58BFF;
+  --mode-flow: #A6B8FF;
+  --mode-survival: #FF9470;
+  --mode-zen: #D4C8FF;
+  --mode-arcade: #FF85D8;
+  --ghost: #FFC44D;
+  --ghost-soft: rgba(255, 196, 77, 0.24);
+  --rail-bg: #050508;
+  --rail-line: rgba(255, 255, 255, 0.36);
+  --t-pending: #C4BCE6;
+  --t-correct: #FFFFFF;
+  --t-wrong: #FF7593;
+  --t-wrong-bg: rgba(255, 117, 147, 0.24);
+  --t-corrected: #FFC44D;
+  --k-bg: #12121A;
+  --k-bg-hover: #222230;
+  --k-border: rgba(255, 255, 255, 0.42);
+  --k-text: #FFFFFF;
+  --k-mod-border: #FFC44D;
+  --k-dead-border: #FFC44D;
+  --k-dead-color: #FFC44D;
+  --k-correct: #6BFFBE;
+  --k-wrong: #FF7593;
+  --hand-line: #FFFFFF;
+  --arc-space: #000000;
+  --arc-label-bg: rgba(0, 0, 0, 0.94);
+}
+:root[data-theme='high-contrast'] .rf-char-wrong,
+:root[data-theme='high-contrast'] .rf-flow-char.is-wrong {
+  box-shadow: inset 0 -2px 0 var(--t-wrong);
+}
+:root[data-theme='high-contrast'] :focus-visible {
+  outline-width: 3px;
 }
 
 /* Mode identity: the accent changes with the mode; derived tokens are recomputed on the same element. */

@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { textId } from '@rafale/core';
 import type { CleanKind } from '@rafale/core';
 import { appStorage } from '../storage';
+import { reportStorageError } from '../storage/errors';
 import type { KeyValueStorage } from '../storage';
 
 export const TEXTS_KEY = 'rafale:texts:v1';
@@ -57,8 +58,9 @@ export function createTextStore(storage: KeyValueStorage | null = appStorage()):
     cache = next;
     try {
       storage?.setItem(TEXTS_KEY, JSON.stringify(next));
-    } catch {
-      // Storage full or unavailable: keep the list in memory.
+    } catch (error) {
+      // Storage full or unavailable: keep the list in memory and warn the user.
+      reportStorageError(error);
     }
     listeners.forEach((l) => l());
   };
@@ -81,8 +83,13 @@ export function createTextStore(storage: KeyValueStorage | null = appStorage()):
 }
 
 let shared: TextStore | null = null;
+let sharedBackend: KeyValueStorage | null = null;
 export function textStore(): TextStore {
-  if (shared === null) shared = createTextStore();
+  const current = appStorage();
+  if (shared === null || sharedBackend !== current) {
+    sharedBackend = current;
+    shared = createTextStore(current);
+  }
   return shared;
 }
 

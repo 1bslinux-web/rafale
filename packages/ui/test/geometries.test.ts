@@ -42,6 +42,15 @@ describe('buildGeometry', () => {
     expect(isoEnter).toMatchObject({ width: 1.5, height: 2 });
     expect(iso.keys.some((k) => k.code === 'IntlBackslash')).toBe(true);
     expect(ansi.keys.some((k) => k.code === 'IntlBackslash')).toBe(false);
+    expect(iso.keys.some((k) => k.code === 'Backslash')).toBe(true);
+    expect(iso.keys.find((k) => k.code === 'Backslash')?.y).toBe(iso.keys.find((k) => k.code === 'Quote')?.y);
+    expect(iso.keys.find((k) => k.code === 'ShiftRight')?.width).toBe(2.75);
+    // Every ISO main-block row spans the full 15u width.
+    for (const rowY of [1.25, 2.25, 3.25, 4.25, 5.25]) {
+      const rowKeys = iso.keys.filter((k) => k.x < 15 && k.y <= rowY && k.y + k.height > rowY);
+      const maxX = Math.max(...rowKeys.map((k) => k.x + k.width));
+      expect(maxX, `ISO row y=${rowY}`).toBeCloseTo(15, 5);
+    }
   });
 
   it('includes navigation and arrows on TKL, only compact arrows on laptop, and numpad only on full', () => {
@@ -55,6 +64,10 @@ describe('buildGeometry', () => {
     expect(tkl.keys.some((k) => k.code === 'Insert')).toBe(true);
     expect(laptop.keys.some((k) => k.code === 'Insert')).toBe(false);
     expect(full.keys.some((k) => k.code === 'NumPad0' || k.code === 'Numpad0')).toBe(true);
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+      expect(full.keys.some((k) => k.code === `Numpad${n}`), `Numpad${n}`).toBe(true);
+    }
+    expect(full.keys.find((k) => k.code === 'NumpadEnter')?.height).toBe(2);
     expect(tkl.keys.some((k) => k.code === 'Numpad0')).toBe(false);
     expect(laptop.keys.some((k) => k.code === 'Numpad0')).toBe(false);
     expect(full.width).toBeGreaterThan(tkl.width);

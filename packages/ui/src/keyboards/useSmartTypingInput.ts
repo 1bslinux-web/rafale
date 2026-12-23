@@ -12,6 +12,8 @@ export interface KeyEventLike {
   altKey?: boolean;
   ctrlKey?: boolean;
   metaKey?: boolean;
+  isComposing?: boolean;
+  location?: number;
   getModifierState?: (key: 'AltGraph') => boolean;
 }
 
@@ -55,10 +57,16 @@ export function useSmartTypingInput({ layout, onKey }: UseSmartTypingInputOption
 
   const handleKeyDown = useCallback(
     (e: KeyEventLike): boolean => {
-      const altGr =
-        e.getModifierState?.('AltGraph') === true || (e.altKey === true && e.ctrlKey !== true) || (e.ctrlKey === true && e.altKey === true);
+      if (e.isComposing === true || e.key === 'Process') return false;
+      const hasAltGraph = e.getModifierState?.('AltGraph') === true;
+      const maybeWinAltGr = e.ctrlKey === true && e.altKey === true && e.metaKey !== true;
+      const altGr = hasAltGraph || maybeWinAltGr;
       // Ctrl/Meta/Alt shortcuts (AltGr excluded) are left to the app.
-      if ((e.ctrlKey === true || e.metaKey === true || e.altKey === true) && !altGr) return false;
+      if (e.metaKey === true) return false;
+      if ((e.ctrlKey === true || e.altKey === true) && !altGr) return false;
+
+      // Never trap Tab focus navigation inside typing inputs.
+      if (e.key === 'Tab') return false;
 
       if (e.key === 'Escape') {
         if (machine.pending !== null) {
@@ -99,6 +107,15 @@ export function useSmartTypingInput({ layout, onKey }: UseSmartTypingInputOption
         return true;
       }
 
+      // On Ctrl+Alt without an explicit AltGraph flag, only consume keys that actually
+      // map to something on the layout's AltGr layer so OS/app shortcuts stay free.
+      if (maybeWinAltGr && !hasAltGraph) {
+        const cap = layout.keys[e.code];
+        const hasLayer =
+          cap !== undefined && (e.shiftKey === true ? cap.shiftAltGr !== undefined : cap.altGr !== undefined);
+        if (!hasLayer) return false;
+      }
+
       const resolved = machine.handle({
         code: e.code,
         shift: e.shiftKey === true,
@@ -115,15 +132,25 @@ export function useSmartTypingInput({ layout, onKey }: UseSmartTypingInputOption
         return true;
       }
 
+      // Never fall back to native event.key for Ctrl+Alt combinations without AltGraph.
+      if ((e.ctrlKey === true || e.altKey === true) && !hasAltGraph) return false;
+
       // The layout produces nothing on this physical code: fall back to the native character.
-      if (typeof e.key === 'string' && e.key.length === 1) {
+      if (typeof e.key === 'string' && [...e.key].length === 1) {
+        const pending = machine.pending;
+        if (pending !== null) {
+          const composed = layout.deadKeys[pending]?.[e.key];
+          clearPending();
+          emitChar(composed ?? e.key);
+          return true;
+        }
         clearPending();
         emitChar(e.key);
         return true;
       }
       return false;
     },
-    [machine, clearPending, emitChar],
+    [layout, machine, clearPending, emitChar],
   );
 
   const reset = useCallback(() => {

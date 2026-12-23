@@ -63,11 +63,12 @@ describe('layoutIdForKlid', () => {
     expect(layoutIdForKlid(layouts, '00000816')).toBe('pt-PT');
     expect(layoutIdForKlid(layouts, '00010409')).toBe('en-DV');
     expect(layoutIdForKlid(layouts, '00060409')).toBe('en-CO');
+    expect(layoutIdForKlid(layouts, '00000809')).toBe('en-GB');
   });
 
   it('accepts the short form and rejects unknown or malformed ids', () => {
     expect(layoutIdForKlid(layouts, '041F')).toBe('tr-Q');
-    expect(layoutIdForKlid(layouts, '00000809')).toBeNull();
+    expect(layoutIdForKlid(layouts, '00000419')).toBeNull();
     expect(layoutIdForKlid(layouts, 'not-a-klid')).toBeNull();
     expect(layoutIdForKlid(layouts, '')).toBeNull();
   });

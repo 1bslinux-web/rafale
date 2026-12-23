@@ -36,12 +36,6 @@ export interface TypingAreaProps {
   speed?: number;
 }
 
-interface CaretPos {
-  x: number;
-  y: number;
-  height: number;
-}
-
 /** Visible window: 24 characters before the cursor, 240 after (for long lessons). */
 const WIN_BEFORE = 24;
 const WIN_AFTER = 240;
@@ -51,6 +45,22 @@ function isModalOpen(): boolean {
   return document.querySelector('[role="dialog"][aria-modal="true"]') !== null;
 }
 
+function shouldLeaveKeyAlone(e: KeyboardEvent): boolean {
+  if (isModalOpen() || BARE_KEYS.includes(e.key)) return true;
+  if (e.ctrlKey || e.metaKey || e.altKey) return true;
+  if (e.key === 'Tab' || e.key === 'Escape' || /^F\d{1,2}$/.test(e.key)) return true;
+  const target = e.target as HTMLElement | null;
+  if (target !== null && typeof target.closest === 'function') {
+    if (
+      target.isContentEditable ||
+      target.closest('button, select, input, textarea, a, [role="tab"], [role="listbox"], .rf-rail, .rf-context') !== null
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function TypingArea(props: TypingAreaProps) {
   const {
     text, results, position, fontScale = 1, paused, pausedHint, focusLostHint, onFocusLost, onResume,
@@ -58,11 +68,12 @@ export function TypingArea(props: TypingAreaProps) {
   } = props;
   const innerRef = useRef<HTMLDivElement | null>(null);
   const activeRef = useRef<HTMLSpanElement | null>(null);
+  const caretRef = useRef<HTMLSpanElement | null>(null);
+  const ghostCaretRef = useRef<HTMLSpanElement | null>(null);
+  const borderRef = useRef({ left: 0, top: 0 });
   const ref = containerRef ?? innerRef;
   const [focusLost, setFocusLost] = useState(false);
   const [shaking, setShaking] = useState(false);
-  const [caret, setCaret] = useState<CaretPos | null>(null);
-  const [ghostCaret, setGhostCaret] = useState<CaretPos | null>(null);
   const lastWrongRef = useRef(wrongTick);
 
   const autoFocusRef = useRef(autoFocus);
@@ -73,57 +84,82 @@ export function TypingArea(props: TypingAreaProps) {
     setFocusLost(false);
   }, [ref, text]);
 
-  // Smooth caret: measure the active character and move the caret with a transform.
+  const positionCaret = (el: HTMLElement | null, box: HTMLDivElement | null, target: HTMLSpanElement | null) => {
+    if (!target) return;
+    if (!el || !box) {
+      target.style.display = 'none';
+      return;
+    }
+    const elRect = el.getBoundingClientRect();
+    const boxRect = box.getBoundingClientRect();
+    const x = elRect.left - boxRect.left - borderRef.current.left;
+    const y = elRect.top - boxRect.top - borderRef.current.top;
+    target.style.display = '';
+    target.style.height = `${elRect.height}px`;
+    target.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  };
+
+  const measureRef = useRef<() => void>(() => {});
+  measureRef.current = () => {
+    const box = ref.current;
+    positionCaret(activeRef.current, box, caretRef.current);
+    if (ghostIndex === null || ghostIndex === undefined || !box) {
+      if (ghostCaretRef.current) ghostCaretRef.current.style.display = 'none';
+    } else {
+      const ghostEl = box.querySelector<HTMLElement>(`[data-i="${ghostIndex}"]`);
+      positionCaret(ghostEl, box, ghostCaretRef.current);
+    }
+  };
+
+  // Cache border widths and listen to resize / fonts once per container or fontScale change.
   useLayoutEffect(() => {
-    const measure = () => {
-      const el = activeRef.current;
-      const box = ref.current;
-      if (!el || !box) {
-        setCaret(null);
-        return;
+    const box = ref.current;
+    const updateMetrics = () => {
+      if (box && typeof getComputedStyle === 'function') {
+        const cs = getComputedStyle(box);
+        borderRef.current = {
+          left: Number.parseFloat(cs.borderLeftWidth) || 0,
+          top: Number.parseFloat(cs.borderTopWidth) || 0,
+        };
       }
-      const elRect = el.getBoundingClientRect();
-      const boxRect = box.getBoundingClientRect();
-      const cs = typeof getComputedStyle === 'function' ? getComputedStyle(box) : null;
-      const borderLeft = cs ? Number.parseFloat(cs.borderLeftWidth) || 0 : 0;
-      const borderTop = cs ? Number.parseFloat(cs.borderTopWidth) || 0 : 0;
-      const next: CaretPos = {
-        x: elRect.left - boxRect.left - borderLeft,
-        y: elRect.top - boxRect.top - borderTop,
-        height: elRect.height,
-      };
-      setCaret((prev) =>
-        prev !== null && Math.abs(prev.x - next.x) < 0.1 && Math.abs(prev.y - next.y) < 0.1 && Math.abs(prev.height - next.height) < 0.1
-          ? prev
-          : next,
-      );
+      measureRef.current();
     };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    updateMetrics();
+    let ro: ResizeObserver | null = null;
+    if (box && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateMetrics);
+      ro.observe(box);
+    } else {
+      window.addEventListener('resize', updateMetrics);
+    }
+    let alive = true;
+    const fonts = typeof document !== 'undefined' ? (document as Document & { fonts?: FontFaceSet }).fonts : undefined;
+    if (fonts?.ready) {
+      void fonts.ready.then(() => {
+        if (alive) updateMetrics();
+      });
+    }
+    return () => {
+      alive = false;
+      ro?.disconnect();
+      window.removeEventListener('resize', updateMetrics);
+    };
+  }, [ref, fontScale]);
+
+  // Smooth caret: mutate style directly so keystrokes never trigger a second React render.
+  useLayoutEffect(() => {
+    positionCaret(activeRef.current, ref.current, caretRef.current);
   }, [ref, position, text, fontScale]);
 
   // Ghost caret: the character the best run had reached at this point in time.
   useLayoutEffect(() => {
     const box = ref.current;
     if (ghostIndex === null || ghostIndex === undefined || !box) {
-      setGhostCaret(null);
+      if (ghostCaretRef.current) ghostCaretRef.current.style.display = 'none';
       return;
     }
     const el = box.querySelector<HTMLElement>(`[data-i="${ghostIndex}"]`);
-    if (!el) {
-      setGhostCaret(null);
-      return;
-    }
-    const elRect = el.getBoundingClientRect();
-    const boxRect = box.getBoundingClientRect();
-    const cs = typeof getComputedStyle === 'function' ? getComputedStyle(box) : null;
-    const borderLeft = cs ? Number.parseFloat(cs.borderLeftWidth) || 0 : 0;
-    const borderTop = cs ? Number.parseFloat(cs.borderTopWidth) || 0 : 0;
-    const next = { x: elRect.left - boxRect.left - borderLeft, y: elRect.top - boxRect.top - borderTop, height: elRect.height };
-    setGhostCaret((prev) =>
-      prev !== null && Math.abs(prev.x - next.x) < 0.1 && Math.abs(prev.y - next.y) < 0.1 ? prev : next,
-    );
+    positionCaret(el, box, ghostCaretRef.current);
   }, [ref, ghostIndex, position, text, fontScale]);
 
   // 140 ms shake on a wrong key (the CSS animation is off with reduced motion).
@@ -145,7 +181,7 @@ export function TypingArea(props: TypingAreaProps) {
   useEffect(() => {
     if (!focusLost) return;
     const onWindowKey = (e: KeyboardEvent) => {
-      if (isModalOpen() || BARE_KEYS.includes(e.key)) return;
+      if (shouldLeaveKeyAlone(e)) return;
       e.preventDefault();
       e.stopPropagation();
       setFocusLost(false);
@@ -189,7 +225,7 @@ export function TypingArea(props: TypingAreaProps) {
     onFocusLost?.();
   };
 
-  const start = Math.max(0, Math.min(position, ghostIndex ?? position) - WIN_BEFORE);
+  const start = Math.max(0, position - WIN_BEFORE);
   const end = Math.min(text.length, position + WIN_AFTER);
   const chars = [];
   for (let i = start; i < end; i++) {
@@ -231,20 +267,18 @@ export function TypingArea(props: TypingAreaProps) {
         ['--rf-speed' as string]: Math.min(1, Math.max(0, speed)).toFixed(2),
       }}
     >
-      {ghostCaret !== null && (
-        <span
-          className="rf-ghost-caret"
-          aria-hidden="true"
-          style={{ height: `${ghostCaret.height}px`, transform: `translate(${ghostCaret.x}px, ${ghostCaret.y}px)` }}
-        />
-      )}
-      {caret !== null && (
-        <span
-          className="rf-typing-caret"
-          aria-hidden="true"
-          style={{ height: `${caret.height}px`, transform: `translate(${caret.x}px, ${caret.y}px)` }}
-        />
-      )}
+      <span
+        ref={ghostCaretRef}
+        className="rf-ghost-caret"
+        aria-hidden="true"
+        style={{ display: 'none' }}
+      />
+      <span
+        ref={caretRef}
+        className="rf-typing-caret"
+        aria-hidden="true"
+        style={{ display: 'none' }}
+      />
       <div className={`rf-typing-text${shaking ? ' rf-typing-shake' : ''}`}>
         {start > 0 && <span className="rf-char rf-char-ellipsis">… </span>}
         {chars}

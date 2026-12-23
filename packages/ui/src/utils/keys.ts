@@ -15,11 +15,15 @@ export function keyInputFromEvent(e: {
   metaKey?: boolean;
   altKey?: boolean;
   altGraphKey?: boolean;
+  isComposing?: boolean;
+  getModifierState?: (key: 'AltGraph') => boolean;
 }): KeyInput | null {
-  if ((e.ctrlKey && !e.altGraphKey) || e.metaKey || (e.altKey && !e.altGraphKey)) return null;
+  if (e.isComposing === true || e.key === 'Process') return null;
+  const altGr = e.altGraphKey === true || e.getModifierState?.('AltGraph') === true;
+  if ((e.ctrlKey && !altGr) || e.metaKey || (e.altKey && !altGr)) return null;
   if (e.key === 'Backspace') return { kind: 'backspace' };
   if (e.key === 'Enter') return { kind: 'enter', char: '\n' };
   if (e.key === ' ') return { kind: 'space', char: ' ' };
-  if (e.key.length === 1) return { kind: 'char', char: e.key };
+  if ([...e.key].length === 1) return { kind: 'char', char: e.key };
   return null;
 }

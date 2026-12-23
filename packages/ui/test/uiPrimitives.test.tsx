@@ -54,6 +54,37 @@ describe('Button / Kbd / Segmented', () => {
     fireEvent.click(flow);
     expect(onChange).toHaveBeenCalledWith('flow');
   });
+
+  it('Segmented: supports ArrowRight, ArrowLeft, Home and End keyboard navigation', () => {
+    const onChange = vi.fn();
+    render(
+      <Segmented
+        ariaLabel="Theme"
+        value="ultraviolet"
+        onChange={onChange}
+        options={[
+          { id: 'ultraviolet', label: 'Ultraviolet' },
+          { id: 'daylight', label: 'Daylight' },
+          { id: 'high-contrast', label: 'High contrast' },
+        ]}
+      />,
+    );
+    const uv = screen.getByRole('button', { name: 'Ultraviolet' });
+    const day = screen.getByRole('button', { name: 'Daylight' });
+    const hc = screen.getByRole('button', { name: 'High contrast' });
+    fireEvent.keyDown(uv, { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenLastCalledWith('daylight');
+    expect(document.activeElement).toBe(day);
+    fireEvent.keyDown(day, { key: 'ArrowLeft' });
+    expect(onChange).toHaveBeenLastCalledWith('ultraviolet');
+    expect(document.activeElement).toBe(uv);
+    fireEvent.keyDown(uv, { key: 'End' });
+    expect(onChange).toHaveBeenLastCalledWith('high-contrast');
+    expect(document.activeElement).toBe(hc);
+    fireEvent.keyDown(hc, { key: 'Home' });
+    expect(onChange).toHaveBeenLastCalledWith('ultraviolet');
+    expect(document.activeElement).toBe(uv);
+  });
 });
 
 describe('Icon', () => {
@@ -147,5 +178,23 @@ describe('Dialog', () => {
     // The React synthetic event does not bubble to window.
     expect(leaked).not.toHaveBeenCalled();
     window.removeEventListener('keydown', leaked);
+  });
+
+  it('Escape closes only the topmost nested dialog', () => {
+    const closeOuter = vi.fn();
+    const closeInner = vi.fn();
+    render(
+      <>
+        <Dialog open onClose={closeOuter} ariaLabel="Outer">
+          <button type="button">Outer btn</button>
+        </Dialog>
+        <Dialog open onClose={closeInner} ariaLabel="Inner">
+          <button type="button">Inner btn</button>
+        </Dialog>
+      </>,
+    );
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(closeInner).toHaveBeenCalledTimes(1);
+    expect(closeOuter).not.toHaveBeenCalled();
   });
 });

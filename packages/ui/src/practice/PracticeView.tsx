@@ -8,11 +8,16 @@ import type {
 } from 'react';
 import { analyzeKeystrokes, ghostLeadMs, ghostPosition, resolveCharacter } from '@rafale/core';
 import type { GhostRun, KeyInput, LogicalLayout, PersonalBest, PracticeConfig, PracticeSnapshot } from '@rafale/core';
+import { useAutoPause } from '../hooks/useAutoPause';
+import { useCapsLock } from '../hooks/useCapsLock';
+import { useMetronome } from '../hooks/useMetronome';
+import { CapsLockBadge } from '../components/CapsLockBadge';
 import { ComboHint } from '../components/ComboHint';
 import type { PhysicalGeometry } from '../keyboards/types';
-import { typeableCodeSnippets } from '../keyboards/typeable';
+import { typeableCodeSnippets, typeableQuotes, typeableWords } from '../keyboards/typeable';
 import { useSmartTypingInput } from '../keyboards/useSmartTypingInput';
 import type { ComboSteps } from '../keyboards/useKeyboardEngine';
+import type { SpeedUnit } from '../settings';
 import { LiveMeter } from './LiveMeter';
 import { MiniKeyboardDock } from './MiniKeyboardDock';
 import { PracticeResults } from './PracticeResults';
@@ -32,14 +37,20 @@ export interface PracticeViewProps {
   onConfigChange: (patch: Partial<PracticeConfig>) => void;
   layout: LogicalLayout;
   geometry: PhysicalGeometry;
+  speedUnit?: SpeedUnit;
   focusMode?: boolean;
+  metronomeWpm?: number;
   onFocusChange?: (focused: boolean) => void;
   onSound?: (kind: TypingSfxKind, variant?: KeyVariant) => void;
   t?: (key: string) => string;
+  /** True while a modal dialog is open: pauses an active test. */
+  blocked?: boolean;
   /** false: do not focus the typing area on mount (when arriving from the tab bar by keyboard). */
   autoFocusOnMount?: boolean;
   /** Ghost of the best run on this track; shown while typing. */
   ghost?: GhostRun | null;
+  /** Resolves the ghost for the active snapshot (e.g. per quote/code snippet). */
+  ghostFor?: (snapshot: PracticeSnapshot) => GhostRun | null;
   /** Called once when a test ends; returns the comparison with the previous best. */
   onFinished?: (snapshot: PracticeSnapshot) => PracticeFinishInfo | void;
   /** Title of your own text (custom mode). */
@@ -52,6 +63,17 @@ export interface PracticeFinishInfo {
   isBest: boolean;
 }
 
+const CODE_LANG_LABELS: Readonly<Record<string, string>> = {
+  js: 'JavaScript',
+  ts: 'TypeScript',
+  py: 'Python',
+  rs: 'Rust',
+  go: 'Go',
+  sql: 'SQL',
+  web: 'HTML / CSS',
+  sh: 'Shell',
+};
+
 export function PracticeView({
   sources,
   language,
@@ -60,12 +82,16 @@ export function PracticeView({
   onConfigChange,
   layout,
   geometry,
+  speedUnit = 'wpm',
   focusMode = true,
+  metronomeWpm = 0,
   onFocusChange,
   onSound,
   t = (s) => s,
+  blocked = false,
   autoFocusOnMount = true,
   ghost = null,
+  ghostFor,
   onFinished,
   customTitle,
   onClearCustom,
@@ -75,13 +101,38 @@ export function PracticeView({
     sources[0] ?? { id: 'en', label: 'English', source: EMPTY_PRACTICE_SOURCE };
   const source = useMemo(() => {
     const base = activeSource.source;
-    const code = base.code;
-    if (code === undefined || code.length === 0) return base;
-    const typeable = typeableCodeSnippets(layout, code);
-    return typeable.length > 0 ? { ...base, code: typeable } : base;
+    const words = base.words.length > 0 ? typeableWords(layout, base.words) : base.words;
+    const commonWords =
+      base.commonWords !== undefined && base.commonWords.length > 0
+        ? typeableWords(layout, base.commonWords)
+        : base.commonWords;
+    const quotes =
+      base.quotes !== undefined && base.quotes.length > 0
+        ? typeableQuotes(layout, base.quotes)
+        : base.quotes;
+    const code =
+      base.code !== undefined && base.code.length > 0
+        ? typeableCodeSnippets(layout, base.code)
+        : base.code;
+    return {
+      ...base,
+      words: words.length > 0 ? words : base.words,
+      ...(commonWords !== undefined ? { commonWords: commonWords.length > 0 ? commonWords : base.commonWords } : {}),
+      ...(quotes !== undefined ? { quotes: quotes.length > 0 ? quotes : base.quotes } : {}),
+      ...(code !== undefined ? { code: code.length > 0 ? code : base.code } : {}),
+    };
   }, [activeSource, layout]);
+  const codeLanguages = useMemo(() => {
+    const ids = new Set<string>();
+    for (const s of source.code ?? []) {
+      if (s.language) ids.add(s.language);
+    }
+    return [...ids].map((id) => ({ id, label: CODE_LANG_LABELS[id] ?? id.toUpperCase() }));
+  }, [source.code]);
   const test = usePracticeTest({ source, config });
   const { snapshot } = test;
+  const capsLock = useCapsLock();
+  useMetronome(snapshot.status === 'running' && !snapshot.paused, metronomeWpm, () => onSound?.('beat'));
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [dockOpen, setDockOpen] = useState(false);
   const [focusLost, setFocusLost] = useState(false);
@@ -150,11 +201,12 @@ export function PracticeView({
   );
 
   // Ghost: where the best run was at this moment, updated every frame while the test runs.
+  const resolvedGhost = ghostFor !== undefined ? ghostFor(snapshot) : ghost;
   const [ghostIndex, setGhostIndex] = useState<number | null>(null);
-  const showGhost = ghost !== null && ghost.marks.length > 0 && snapshot.status !== 'finished';
+  const showGhost = resolvedGhost !== null && resolvedGhost.marks.length > 0 && snapshot.status !== 'finished';
   const elapsedNow = test.elapsed;
   useEffect(() => {
-    if (!showGhost || ghost === null) {
+    if (!showGhost || resolvedGhost === null) {
       setGhostIndex(null);
       return;
     }
@@ -164,14 +216,17 @@ export function PracticeView({
     }
     let raf = 0;
     const loop = () => {
-      const i = ghostPosition(ghost.marks, elapsedNow());
+      const i = ghostPosition(resolvedGhost.marks, elapsedNow());
       setGhostIndex((prev) => (prev === i ? prev : i));
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [showGhost, ghost, snapshot.status, snapshot.paused, elapsedNow]);
-  const lead = showGhost && ghost !== null ? ghostLeadMs(ghost.marks, snapshot.typed.length, snapshot.elapsedMs) : null;
+  }, [showGhost, resolvedGhost, snapshot.status, snapshot.paused, elapsedNow]);
+  const lead =
+    showGhost && resolvedGhost !== null
+      ? ghostLeadMs(resolvedGhost.marks, snapshot.typed.length, snapshot.elapsedMs)
+      : null;
   const ghostProgress =
     showGhost && ghostIndex !== null && snapshot.mode !== 'time' && snapshot.targetText.length > 0
       ? ghostIndex / snapshot.targetText.length
@@ -208,7 +263,17 @@ export function PracticeView({
     if (!focusLost) return;
     const onWindowKey = (e: KeyboardEvent) => {
       if (document.querySelector('[role="dialog"][aria-modal="true"]') !== null) return;
-      if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
+      if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab', 'Escape'].includes(e.key)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || /^F\d{1,2}$/.test(e.key)) return;
+      const target = e.target as HTMLElement | null;
+      if (target !== null && typeof target.closest === 'function') {
+        if (
+          target.isContentEditable ||
+          target.closest('button, select, input, textarea, a, [role="tab"], [role="listbox"], .rf-rail, .rf-context') !== null
+        ) {
+          return;
+        }
+      }
       e.preventDefault();
       e.stopPropagation();
       setFocusLost(false);
@@ -218,12 +283,17 @@ export function PracticeView({
     return () => window.removeEventListener('keydown', onWindowKey, true);
   }, [focusLost]);
 
-  // The clock stops while focus is lost (same policy as Training) and runs again when the overlay goes.
+  // The clock stops while focus is lost, the tab is hidden or a dialog opens.
   const { pause: pauseTest, resume: resumeTest } = test;
+  useAutoPause({
+    active: snapshot.status === 'running' && !snapshot.paused,
+    blocked,
+    onPause: pauseTest,
+  });
   useEffect(() => {
-    if (focusLost) pauseTest();
+    if (focusLost || blocked) pauseTest();
     else resumeTest();
-  }, [focusLost, pauseTest, resumeTest]);
+  }, [focusLost, blocked, pauseTest, resumeTest]);
 
   const handleFlowBlur = (e: ReactFocusEvent<HTMLDivElement>) => {
     if (snapshot.status === 'finished') return;
@@ -248,14 +318,17 @@ export function PracticeView({
     combo !== null && combo.some((step) => step.modifiers.length > 0 || 'dead' in step);
 
   const retry = () => {
+    smartInput.reset();
     test.restart(snapshot.config.seed);
     refocus();
   };
   const next = () => {
+    smartInput.reset();
     test.restart();
     refocus();
   };
   const restart = () => {
+    smartInput.reset();
     test.restart();
     refocus();
   };
@@ -278,6 +351,7 @@ export function PracticeView({
           languages={sources.map((s) => ({ id: s.id, label: s.label }))}
           language={activeSource.id}
           onLanguageChange={onLanguageChange}
+          codeLanguages={codeLanguages}
           onRestart={restart}
           t={t}
           customTitle={customTitle}
@@ -289,6 +363,7 @@ export function PracticeView({
         {snapshot.status === 'finished' ? (
           <PracticeResults
             snapshot={snapshot}
+            speedUnit={speedUnit}
             onRetry={retry}
             onNext={next}
             onClose={retry}
@@ -300,7 +375,7 @@ export function PracticeView({
           />
         ) : (
           <>
-            <LiveMeter snapshot={snapshot} t={t} ghostLeadMs={lead} ghostProgress={ghostProgress} />
+            <LiveMeter snapshot={snapshot} speedUnit={speedUnit} t={t} ghostLeadMs={lead} ghostProgress={ghostProgress} />
             {snapshot.quote !== undefined && (
               <div className="rf-flow-source">{snapshot.quote.source}</div>
             )}
@@ -316,7 +391,7 @@ export function PracticeView({
             />
             {comboNeedsHint && combo !== null && (
               <div className="rf-flow-combo">
-                <ComboHint steps={combo} activeStep={activeStep} layout={layout} />
+                <ComboHint steps={combo} activeStep={activeStep} layout={layout} platform={geometry.options.platform} t={t} />
               </div>
             )}
             <div className="rf-flow-footer">
@@ -333,6 +408,7 @@ export function PracticeView({
                 t={t}
               />
               <span className="rf-flow-tip">
+                <CapsLockBadge active={capsLock} t={t} />{' '}
                 {focusMode
                   ? t('Focus mode hides controls while you type')
                   : t('Start typing to begin')}

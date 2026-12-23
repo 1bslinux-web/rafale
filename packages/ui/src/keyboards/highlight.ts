@@ -1,10 +1,22 @@
 // highlight.ts — combination step → physical keys to light up plus hand and fingertips.
 import type { ComboStep, DeadComboStep, KeyCode } from '@rafale/core';
-import type { PhysicalGeometry, ZoneId } from './types';
+import type { GeometryKey, PhysicalGeometry, ZoneId } from './types';
 import type { HandTip } from '../components/HandGuide';
 
 export type ComboSteps = readonly (ComboStep | DeadComboStep)[];
 export type KeyMark = 'target' | 'mod';
+
+const keyMapCache = new WeakMap<PhysicalGeometry, Map<KeyCode, GeometryKey>>();
+
+function geometryKeyMap(geometry: PhysicalGeometry): Map<KeyCode, GeometryKey> {
+  let map = keyMapCache.get(geometry);
+  if (map === undefined) {
+    map = new Map<KeyCode, GeometryKey>();
+    for (const k of geometry.keys) map.set(k.code, k);
+    keyMapCache.set(geometry, map);
+  }
+  return map;
+}
 
 /** The target key plus required modifier keys for the active step (opposite-hand Shift, AltRight). */
 export function comboHighlightKeys(
@@ -17,7 +29,7 @@ export function comboHighlightKeys(
   const step = combo[Math.min(Math.max(activeStep, 0), combo.length - 1)];
   if (!step) return out;
   out.set(step.key, 'target');
-  const targetGeo = geometry.keys.find((k) => k.code === step.key);
+  const targetGeo = geometryKeyMap(geometry).get(step.key);
   for (const mod of step.modifiers) {
     if (mod === 'altGr') {
       out.set('AltRight', 'mod');
@@ -42,10 +54,11 @@ export function zoneToTip(zone: ZoneId): HandTip {
 
 /** Unique hand and finger hints for the given physical key codes. */
 export function tipsForKeys(geometry: PhysicalGeometry, keys: Iterable<KeyCode>): HandTip[] {
+  const byCode = geometryKeyMap(geometry);
   const seen = new Set<string>();
   const out: HandTip[] = [];
   for (const code of keys) {
-    const geo = geometry.keys.find((k) => k.code === code);
+    const geo = byCode.get(code);
     if (!geo) continue;
     const tip = zoneToTip(geo.finger);
     const key = `${tip.hand}:${tip.finger}`;

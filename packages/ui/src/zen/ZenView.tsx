@@ -1,20 +1,23 @@
 // ZenView.tsx — no clock, no score, no penalty: words (or your own text) flow by in three calm
 // lines, the caret glides, every key sounds like a good switch. Esc ends the sitting with a
-// quiet summary; mistakes are shown softly and can be left or fixed.
+// quiet summary; a wrong key does not move the caret, so one slip never shifts the line.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyInput, LogicalLayout } from '@rafale/core';
 import type { Translator } from '../i18n/i18n';
-import type { KeySoundProfile } from '../settings';
+import type { KeySoundProfile, PracticeWordSet, SpeedUnit } from '../settings';
 import { KEY_SOUND_PROFILES } from '../settings';
 import { useAutoPause } from '../hooks/useAutoPause';
+import { useCapsLock } from '../hooks/useCapsLock';
+import { useMetronome } from '../hooks/useMetronome';
 import { useResultShortcuts } from '../hooks/useResultShortcuts';
+import { CapsLockBadge } from '../components/CapsLockBadge';
 import { useSmartTypingInput } from '../keyboards/useSmartTypingInput';
 import { WordStream } from '../practice/WordStream';
 import { keyVariantOf } from '../sound/typingSfx';
 import type { KeyVariant, TypingSfxKind } from '../sound/typingSfx';
 import { Button } from '../components/ui/Button';
 import { Segmented } from '../components/ui/Segmented';
-import { formatDuration } from '../utils/format';
+import { formatDuration, formatSpeed, speedUnitLabel } from '../utils/format';
 import { createWordPicker } from '../utils/words';
 
 export interface ZenSummary {
@@ -33,6 +36,11 @@ export interface ZenViewProps {
   onClearCustom: () => void;
   layout: LogicalLayout;
   t: Translator;
+  speedUnit?: SpeedUnit;
+  focusMode?: boolean;
+  metronomeWpm?: number;
+  wordSet?: PracticeWordSet;
+  onWordSetChange?: (next: PracticeWordSet) => void;
   onSound?: (kind: TypingSfxKind, variant?: KeyVariant) => void;
   soundProfile: KeySoundProfile;
   onSoundProfile: (profile: KeySoundProfile) => void;
@@ -74,6 +82,11 @@ export function ZenView({
   onClearCustom,
   layout,
   t,
+  speedUnit = 'wpm',
+  focusMode = true,
+  metronomeWpm = 0,
+  wordSet,
+  onWordSetChange,
   onSound,
   soundProfile,
   onSoundProfile,
@@ -92,14 +105,18 @@ export function ZenView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [words, sitting],
   );
-  const initial = custom !== null ? custom.text : wordsFrom(picker, 60);
-  const [target, setTarget] = useState(initial);
+  const [target, setTarget] = useState(() => (custom !== null ? custom.text : wordsFrom(picker, 60)));
   const [typed, setTyped] = useState('');
   const [summary, setSummary] = useState<ZenSummary | null>(null);
   const [focusLost, setFocusLost] = useState(false);
   const stats = useRef({ activeMs: 0, lastKey: 0, correct: 0, keystrokes: 0, words: 0 });
+  const mountedRef = useRef(false);
 
   useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
     setTarget(custom !== null ? custom.text : wordsFrom(picker, 60));
     setTyped('');
     stats.current = { activeMs: 0, lastKey: 0, correct: 0, keystrokes: 0, words: 0 };
@@ -115,11 +132,30 @@ export function ZenView({
   }, []);
 
   const typing = typed.length > 0 && summary === null && !focusLost;
+  const capsLock = useCapsLock();
+  useMetronome(typing, metronomeWpm, () => onSound?.('beat'));
   useEffect(() => {
-    onFocusChange?.(typing);
-  }, [typing, onFocusChange]);
+    onFocusChange?.(focusMode && typing);
+  }, [focusMode, typing, onFocusChange]);
   useEffect(() => () => onFocusChange?.(false), [onFocusChange]);
   useAutoPause({ active: typing, blocked, onPause: () => setFocusLost(true) });
+  useEffect(() => {
+    if (focusLost || summary !== null) stats.current.lastKey = 0;
+  }, [focusLost, summary]);
+  useEffect(() => {
+    if (!focusLost) return;
+    const onWindowKey = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]') !== null) return;
+      if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab', 'Escape'].includes(e.key)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || /^F\d{1,2}$/.test(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setFocusLost(false);
+      focusRoot();
+    };
+    window.addEventListener('keydown', onWindowKey, true);
+    return () => window.removeEventListener('keydown', onWindowKey, true);
+  }, [focusLost, focusRoot]);
 
   const buildSummary = useCallback((): ZenSummary => {
     const s = stats.current;
@@ -152,7 +188,12 @@ export function ZenView({
       if (s.lastKey > 0) s.activeMs += Math.min(IDLE_GAP_MS, now - s.lastKey);
       s.lastKey = now;
       if (input.kind === 'backspace') {
-        setTyped((prev) => prev.slice(0, -1));
+        if (typed.length > 0) {
+          const removed = typed[typed.length - 1];
+          if (s.correct > 0) s.correct--;
+          if ((removed === ' ' || removed === '\n') && s.words > 0) s.words--;
+          setTyped((prev) => prev.slice(0, -1));
+        }
         onSound?.('key', 'back');
         return;
       }
@@ -195,6 +236,7 @@ export function ZenView({
   const smartInput = useSmartTypingInput({ layout, onKey: handleInput });
 
   const continueSitting = useCallback(() => {
+    stats.current = { activeMs: 0, lastKey: 0, correct: 0, keystrokes: 0, words: 0 };
     setSummary(null);
     focusRoot();
   }, [focusRoot]);
@@ -230,18 +272,31 @@ export function ZenView({
             </button>
           </div>
         ) : (
-          <select
-            className="rf-select"
-            aria-label={t('Practice language')}
-            value={language}
-            onChange={(e) => onLanguageChange(e.target.value)}
-          >
-            {languages.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.label}
-              </option>
-            ))}
-          </select>
+          <>
+            <select
+              className="rf-select"
+              aria-label={t('Practice language')}
+              value={language}
+              onChange={(e) => onLanguageChange(e.target.value)}
+            >
+              {languages.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+            {wordSet !== undefined && onWordSetChange !== undefined && (
+              <Segmented
+                ariaLabel={t('Word set')}
+                value={wordSet}
+                onChange={onWordSetChange}
+                options={[
+                  { id: 'common', label: t('Common') },
+                  { id: 'extended', label: t('Extended') },
+                ]}
+              />
+            )}
+          </>
         )}
         <span className="rf-spacer" />
         <Segmented
@@ -249,7 +304,6 @@ export function ZenView({
           value={soundProfile}
           onChange={(v) => {
             onSoundProfile(v);
-            onSound?.('key');
             focusRoot();
           }}
           options={KEY_SOUND_PROFILES.map((id) => ({ id, label: t(PROFILE_LABELS[id]) }))}
@@ -272,7 +326,7 @@ export function ZenView({
         >
           <div className="rf-zen-light" aria-hidden="true" />
           {summary !== null ? (
-            <ZenSummaryView summary={summary} t={t} onContinue={continueSitting} onNew={newSitting} custom={custom !== null} />
+            <ZenSummaryView summary={summary} speedUnit={speedUnit} t={t} onContinue={continueSitting} onNew={newSitting} custom={custom !== null} />
           ) : (
             <>
               <WordStream
@@ -283,6 +337,7 @@ export function ZenView({
                 ariaLabel={t('Zen text')}
               />
               <p className="rf-zen-hint">
+                <CapsLockBadge active={capsLock} t={t} />{' '}
                 {typed.length === 0 ? t('Start typing whenever you like') : t('Press Esc to stop')}
               </p>
               {focusLost && (
@@ -300,12 +355,14 @@ export function ZenView({
 
 function ZenSummaryView({
   summary,
+  speedUnit,
   t,
   onContinue,
   onNew,
   custom,
 }: {
   summary: ZenSummary;
+  speedUnit: SpeedUnit;
   t: Translator;
   onContinue: () => void;
   onNew: () => void;
@@ -322,7 +379,7 @@ function ZenSummaryView({
         {summary.words} {summary.words === 1 ? t('word') : t('words')}, {formatDuration(summary.activeMs, t)}.
       </p>
       <p className="rf-zen-summary-sub">
-        {Math.round(summary.wpm)} wpm, {Math.round(summary.accuracy)}% {t('accuracy')}
+        {formatSpeed(summary.wpm, speedUnit)} {speedUnitLabel(speedUnit)}, {Math.round(summary.accuracy)}% {t('accuracy')}
       </p>
       <div className="rf-results-actions">
         {!custom && (

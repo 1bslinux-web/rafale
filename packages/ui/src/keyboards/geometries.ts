@@ -106,10 +106,6 @@ function placeRow(
   }
 }
 
-function letters(prefix: string, chars: string): Array<[KeyCode, number?]> {
-  return [...chars].map((ch) => [`${prefix}${ch}` as KeyCode]);
-}
-
 function buildMainBlock(out: GeometryKey[], options: GeometryOptions): void {
   const { enter, platform, formFactor } = options;
 
@@ -141,13 +137,13 @@ function buildMainBlock(out: GeometryKey[], options: GeometryOptions): void {
   }
 
   // Home row
-  const homeRow: Array<[KeyCode, number?]> = [['CapsLock', 1.75]];
+  const homeRow: Array<[KeyCode, number?]> = [['CapsLock', enter === 'iso' ? 1.5 : 1.75]];
   for (const ch of 'ASDFGHJKL') homeRow.push([`Key${ch}`, 1]);
   if (enter === 'ansi') {
     homeRow.push(['Semicolon', 1], ['Quote', 1], ['Enter', 2.25]);
     placeRow(out, ROW_HOME, platform, homeRow);
   } else {
-    homeRow.push(['Semicolon', 1.375], ['Quote', 1.375]);
+    homeRow.push(['Semicolon', 1], ['Quote', 1], ['Backslash', 1]);
     placeRow(out, ROW_HOME, platform, homeRow); // ends at 13.5u; ISO Enter to the right
   }
 
@@ -160,7 +156,7 @@ function buildMainBlock(out: GeometryKey[], options: GeometryOptions): void {
   }
   for (const ch of 'ZXCVBNM') zRow.push([`Key${ch}`, 1]);
   zRow.push(['Comma', 1], ['Period', 1], ['Slash', 1]);
-  zRow.push(['ShiftRight', enter === 'ansi' ? 2.75 : 1.25]);
+  zRow.push(['ShiftRight', 2.75]);
   placeRow(out, ROW_Z, platform, zRow);
 
   // Bottom row
@@ -198,7 +194,9 @@ function buildNumpad(out: GeometryKey[], platform: PlatformStyle): void {
   placeRow(out, ROW_QWERTY, platform, [['Numpad7', 1], ['Numpad8', 1], ['Numpad9', 1]], x);
   out.push(key('NumpadAdd', x + 3, ROW_QWERTY, 1, 2, platform));
   placeRow(out, ROW_HOME, platform, [['Numpad4', 1], ['Numpad5', 1], ['Numpad6', 1]], x);
-  placeRow(out, ROW_BOTTOM, platform, [['Numpad0', 2], ['NumpadDecimal', 1], ['NumpadEnter', 1]], x);
+  placeRow(out, ROW_Z, platform, [['Numpad1', 1], ['Numpad2', 1], ['Numpad3', 1]], x);
+  out.push(key('NumpadEnter', x + 3, ROW_Z, 1, 2, platform));
+  placeRow(out, ROW_BOTTOM, platform, [['Numpad0', 2], ['NumpadDecimal', 1]], x);
 }
 
 const ENTER_LABEL: Readonly<Record<EnterStyle, string>> = { ansi: 'ANSI', iso: 'ISO' };

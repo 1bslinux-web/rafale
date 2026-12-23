@@ -9,10 +9,10 @@
 // MIT attribution: vkeyboardhand 1.0.5 by ayuday — https://github.com/ayuday/vkeyboardhand
 //   (full license text in THIRD-PARTY-NOTICES.md).
 
-import { useId } from 'react';
+import { memo, useId } from 'react';
 import type { CSSProperties } from 'react';
 
-// ---- artwork verisi (vkeyboardhand 1.0.5 · svg/hand.svg · MIT · © 2026 ayuday) ----
+// ---- artwork data (vkeyboardhand 1.0.5 · svg/hand.svg · MIT · © 2026 ayuday) ----
 
 /** Left hand silhouette — hand-neutral-left (st1). */
 const SIL_LEFT =
@@ -90,7 +90,7 @@ export interface HandGuideProps {
   activeTips?: readonly HandTip[];
 }
 
-export function HandGuide({
+export const HandGuide = memo(function HandGuide({
   title,
   className = 'rf-hands',
   style,
@@ -173,4 +173,4 @@ export function HandGuide({
       ))}
     </svg>
   );
-}
+});

@@ -1,4 +1,5 @@
 // TestConfigBar.tsx — mode, duration, word count, language, punctuation, numbers and word set bar.
+import { memo } from 'react';
 import type { PracticeConfig, PracticeMode } from '@rafale/core';
 import { identityTranslator, msg, type Translator } from '../i18n/i18n';
 
@@ -13,6 +14,7 @@ export interface TestConfigBarProps {
   languages: readonly PracticeConfigLanguage[];
   language: string;
   onLanguageChange: (language: string) => void;
+  codeLanguages?: readonly PracticeConfigLanguage[];
   onRestart: () => void;
   t?: Translator;
   /** Title of your own text in custom mode. */
@@ -30,12 +32,13 @@ const MODES: ReadonlyArray<{ id: PracticeMode; label: string }> = [
 const DURATIONS = [15, 30, 60, 120] as const;
 const WORD_COUNTS = [10, 25, 50, 100] as const;
 
-export function TestConfigBar({
+export const TestConfigBar = memo(function TestConfigBar({
   config,
   onChange,
   languages,
   language,
   onLanguageChange,
+  codeLanguages,
   onRestart,
   t = identityTranslator,
   customTitle,
@@ -150,7 +153,25 @@ export function TestConfigBar({
         </>
       )}
 
-      {mode !== 'custom' && (
+      {mode === 'code' && codeLanguages !== undefined && codeLanguages.length > 0 && (
+        <label className="rf-flow-config-lang">
+          <select
+            className="rf-select"
+            aria-label={t('Code language')}
+            value={config.codeLanguage ?? 'all'}
+            onChange={(e) => onChange({ codeLanguage: e.target.value })}
+          >
+            <option value="all">{t('All languages')}</option>
+            {codeLanguages.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {mode !== 'custom' && mode !== 'code' && (
       <label className="rf-flow-config-lang">
         <select
           className="rf-select"
@@ -173,4 +194,4 @@ export function TestConfigBar({
       </button>
     </div>
   );
-}
+});

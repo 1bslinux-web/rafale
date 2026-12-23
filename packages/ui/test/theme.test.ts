@@ -7,11 +7,15 @@ import { contrastRatio } from '../src/utils/contrast';
 const repoRoot = resolve(process.cwd(), '../..');
 const themesCss = readFileSync(resolve(repoRoot, 'packages/ui/src/themes/themes.css'), 'utf8');
 
-describe('Ultraviolet theme tokens', () => {
-  it('is the only theme and rejects the retired classic theme', () => {
-    expect([...THEME_IDS]).toEqual(['ultraviolet']);
+describe('Themes', () => {
+  it('exposes Ultraviolet, Daylight and High contrast and rejects retired themes', () => {
+    expect([...THEME_IDS]).toEqual(['ultraviolet', 'daylight', 'high-contrast']);
     expect(THEME_LABELS.ultraviolet).toBe('Ultraviolet');
+    expect(THEME_LABELS.daylight).toBe('Daylight');
+    expect(THEME_LABELS['high-contrast']).toBe('High contrast');
     expect(isThemeId('ultraviolet')).toBe(true);
+    expect(isThemeId('daylight')).toBe(true);
+    expect(isThemeId('high-contrast')).toBe(true);
     expect(isThemeId('classic')).toBe(false);
     expect(isThemeId('modern-dark')).toBe(false);
   });
@@ -55,10 +59,14 @@ describe('Ultraviolet theme tokens', () => {
     }
   });
 
-  it('applies the fixed theme on the document element', () => {
+  it('applies each theme on the document element and defaults to ultraviolet', () => {
     document.documentElement.removeAttribute('data-theme');
     applyTheme();
     expect(document.documentElement.dataset.theme).toBe('ultraviolet');
+    applyTheme('daylight');
+    expect(document.documentElement.dataset.theme).toBe('daylight');
+    applyTheme('high-contrast');
+    expect(document.documentElement.dataset.theme).toBe('high-contrast');
   });
 
   it('extended token set: text/glow/type/spacing/motion/panel/arcade + reduced motion', () => {
@@ -91,37 +99,40 @@ describe('Ultraviolet theme tokens', () => {
     }
   });
 
-  it('mode accents and primary button text have enough contrast', () => {
-    const token = (name: string): string => {
-      const m = new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(themesCss);
-      if (!m) throw new Error(`token yok: ${name}`);
+  it('all three themes meet WCAG AA contrast (≥4.5:1) for text, mode accents and primary buttons', () => {
+    const blockFor = (theme: (typeof THEME_IDS)[number]): string => {
+      if (theme === 'ultraviolet') {
+        const m = /:root\s*\{([^}]*)\}/.exec(themesCss);
+        if (!m) throw new Error('missing :root block');
+        return m[1]!;
+      }
+      const m = new RegExp(`:root\\[data-theme='${theme}'\\]\\s*\\{([^}]*)\\}`).exec(themesCss);
+      if (!m) throw new Error(`missing block for theme ${theme}`);
       return m[1]!;
     };
-    const onAccent = token('--c-on-accent');
-    for (const mode of ['--mode-training', '--mode-flow', '--mode-survival', '--mode-zen', '--mode-arcade', '--ghost']) {
-      const accent = token(mode);
-      // The accent reads as text on the background and surface (AA).
-      expect(contrastRatio(accent, token('--c-bg')), `${mode} on bg`).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(accent, token('--c-surface')), `${mode} on surface`).toBeGreaterThanOrEqual(4.5);
-      // Dark text on the filled primary button (AA).
-      expect(contrastRatio(onAccent, accent), `on-accent on ${mode}`).toBeGreaterThanOrEqual(4.5);
-    }
-  });
-
-  it('text tokens meet WCAG AA (≥4.5:1) on bg and surface', () => {
-    const token = (name: string): string => {
-      const m = new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(themesCss);
-      if (!m) throw new Error(`token yok: ${name}`);
+    const tokenIn = (block: string, name: string): string => {
+      const m = new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(block);
+      if (!m) throw new Error(`missing token ${name}`);
       return m[1]!;
     };
-    const text = token('--c-text');
-    const muted = token('--c-text-muted');
-    const pending = token('--t-pending');
-    for (const bg of [token('--c-bg'), token('--c-surface')]) {
-      for (const fg of [text, muted, pending]) {
-        expect(contrastRatio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    for (const theme of THEME_IDS) {
+      const block = blockFor(theme);
+      const bg = tokenIn(block, '--c-bg');
+      const surface = tokenIn(block, '--c-surface');
+      const onAccent = tokenIn(block, '--c-on-accent');
+      for (const fgToken of ['--c-text', '--c-text-muted', '--t-pending']) {
+        const fg = tokenIn(block, fgToken);
+        expect(contrastRatio(fg, bg), `${theme} ${fgToken} on bg`).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(fg, surface), `${theme} ${fgToken} on surface`).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const mode of ['--mode-training', '--mode-flow', '--mode-survival', '--mode-zen', '--mode-arcade', '--ghost']) {
+        const accent = tokenIn(block, mode);
+        expect(contrastRatio(accent, bg), `${theme} ${mode} on bg`).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(accent, surface), `${theme} ${mode} on surface`).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(onAccent, accent), `${theme} on-accent on ${mode}`).toBeGreaterThanOrEqual(4.5);
       }
     }
-    expect(contrastRatio(token('--c-text-dim'), token('--c-surface'))).toBeLessThan(3.2);
+    const uv = blockFor('ultraviolet');
+    expect(contrastRatio(tokenIn(uv, '--c-text-dim'), tokenIn(uv, '--c-surface'))).toBeLessThan(3.2);
   });
 });

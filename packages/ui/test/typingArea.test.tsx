@@ -26,4 +26,16 @@ describe('TypingArea custom key handler', () => {
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'a', code: 'KeyA' });
     expect(onKey).toHaveBeenCalledWith({ kind: 'char', char: 'a' });
   });
+
+  it('does not swallow Ctrl+K or Tab while focus is lost', () => {
+    render(<TypingArea {...baseProps} />);
+    const box = screen.getByRole('textbox');
+    fireEvent.blur(box);
+    const ctrlK = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true });
+    window.dispatchEvent(ctrlK);
+    expect(ctrlK.defaultPrevented).toBe(false);
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    window.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(false);
+  });
 });

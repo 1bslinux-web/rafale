@@ -47,4 +47,22 @@ describe('bundled practice data is typeable on the layouts of its language', () 
       }
     });
   }
+
+  it('code snippets carry language metadata and are typeable on en-US', () => {
+    const enUs = layouts.find((l) => l.id === 'en-US')!;
+    const { snippets } = readJson<{ snippets: Array<{ id: string; title: string; language?: string; text: string }> }>(
+      resolve(dataDir, 'code/snippets.json'),
+    );
+    expect(snippets.length).toBeGreaterThanOrEqual(20);
+    const ids = new Set<string>();
+    for (const s of snippets) {
+      expect(s.id.length).toBeGreaterThan(0);
+      expect(ids.has(s.id)).toBe(false);
+      ids.add(s.id);
+      expect(s.title.length).toBeGreaterThan(0);
+      expect(typeof s.language).toBe('string');
+      expect(s.language!.length).toBeGreaterThan(0);
+      expect(missing(enUs, s.text), `${s.id}: ${missing(enUs, s.text).join(' ')}`).toEqual([]);
+    }
+  });
 });

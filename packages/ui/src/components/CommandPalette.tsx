@@ -20,6 +20,8 @@ export function CommandPalette({ open, commands, onClose, t }: CommandPalettePro
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const optionRefs = useRef<Map<number, HTMLLIElement>>(new Map());
+  const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
   const listId = useId();
   const results = useMemo(() => filterCommands(commands, query), [commands, query]);
   const activeIndex = results.length === 0 ? -1 : Math.min(active, results.length - 1);
@@ -31,11 +33,17 @@ export function CommandPalette({ open, commands, onClose, t }: CommandPalettePro
     if (!open) return;
     setQuery('');
     setActive(0);
+    lastPointerRef.current = null;
   }, [open]);
 
   useEffect(() => {
     setActive(0);
   }, [query]);
+
+  useEffect(() => {
+    if (!open || activeIndex < 0) return;
+    optionRefs.current.get(activeIndex)?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, activeIndex]);
 
   const execute = (command: CommandItem) => {
     onClose();
@@ -71,8 +79,8 @@ export function CommandPalette({ open, commands, onClose, t }: CommandPalettePro
           className="rf-palette-input"
           type="text"
           role="combobox"
-          aria-expanded
-          aria-controls={listId}
+          aria-expanded={results.length > 0}
+          aria-controls={results.length > 0 ? listId : undefined}
           aria-autocomplete="list"
           aria-activedescendant={activeId}
           aria-label={t('Type a command or search')}
@@ -103,11 +111,20 @@ export function CommandPalette({ open, commands, onClose, t }: CommandPalettePro
                   </li>
                 )}
                 <li
+                  ref={(el) => {
+                    if (el !== null) optionRefs.current.set(index, el);
+                    else optionRefs.current.delete(index);
+                  }}
                   id={`${listId}-${command.id}`}
                   className={`rf-palette-option${isActive ? ' is-active' : ''}`}
                   role="option"
                   aria-selected={isActive}
-                  onMouseMove={() => setActive(index)}
+                  onPointerMove={(e) => {
+                    const prev = lastPointerRef.current;
+                    if (prev !== null && prev.x === e.clientX && prev.y === e.clientY) return;
+                    lastPointerRef.current = { x: e.clientX, y: e.clientY };
+                    if (active !== index) setActive(index);
+                  }}
                   onClick={() => execute(command)}
                 >
                   <span className="rf-palette-icon" aria-hidden="true">

@@ -1,8 +1,8 @@
 // ProgressView.tsx — what the history says: practice time, sessions, best speed, accuracy and
 // streak for a period; speed per session; the keyboard heated by how long each key takes; the
 // lessons with their stars; the recent sessions. Export, import and clear live in the context bar.
-import { useMemo, useRef, useState } from 'react';
-import { keyAccuracy, keyAverageMs, summarize, weakCharacters } from '@rafale/core';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { keyAccuracy, keyAverageMs, summarize, todayPracticeMs, weakBigrams, weakCharacters } from '@rafale/core';
 import type { Curriculum, HistoryData, KeyStat, LogicalLayout, SessionRecord, StarCount } from '@rafale/core';
 import { lessonStars } from '@rafale/core';
 import { msg } from '../i18n/i18n';
@@ -12,6 +12,7 @@ import type { LessonRef } from '../utils/lessons';
 import { courseLabel, lessonLabel } from '../utils/lessons';
 import { formatDuration, formatMs, formatPercent, formatSpeed, speedUnitLabel } from '../utils/format';
 import { charLabel } from '../utils/combo';
+import type { PhysicalGeometry } from '../keyboards/types';
 import { Segmented } from '../components/ui/Segmented';
 import { Dialog } from '../components/ui/Dialog';
 import { Icon } from '../components/ui/Icon';
@@ -23,6 +24,7 @@ export interface ProgressViewProps {
   history: HistoryData;
   curriculum: Curriculum;
   layout: LogicalLayout;
+  geometry?: PhysicalGeometry;
   speedUnit: SpeedUnit;
   locale: string;
   t: Translator;
@@ -33,6 +35,10 @@ export interface ProgressViewProps {
   onClear: () => void;
   /** Starts a lesson built from the weakest keys (given weakest first); hidden without it. */
   onPracticeWeakKeys?: (characters: readonly string[]) => void;
+  /** Starts a lesson built from the weakest bigrams (given weakest first); hidden without it. */
+  onPracticeWeakBigrams?: (bigrams: readonly string[]) => void;
+  /** Daily practice goal in minutes (0 hides the goal bar). */
+  dailyGoalMin?: number;
   now?: number;
 }
 
@@ -71,6 +77,7 @@ export function ProgressView({
   history,
   curriculum,
   layout,
+  geometry,
   speedUnit,
   locale,
   t,
@@ -79,17 +86,32 @@ export function ProgressView({
   onImport,
   onClear,
   onPracticeWeakKeys,
-  now = Date.now(),
+  onPracticeWeakBigrams,
+  dailyGoalMin = 0,
+  now,
 }: ProgressViewProps) {
+  const [mountNow] = useState(() => Date.now());
+  const currentNow = now ?? mountNow;
   const [period, setPeriod] = useState<ProgressPeriod>('30d');
-  const since = period === 'all' ? 0 : now - PERIOD_MS[period];
-  const summary = useMemo(() => summarize(history, now, since), [history, now, since]);
+  const since = period === 'all' ? 0 : currentNow - PERIOD_MS[period];
+  const summary = useMemo(() => summarize(history, currentNow, since), [history, currentNow, since]);
   const typed = useMemo(
     () => history.sessions.filter((s) => s.startedAt >= since && s.mode !== 'zen' && s.mode !== 'arcade').slice(-80),
     [history, since],
   );
-  const recent = useMemo(() => history.sessions.slice(-8).reverse(), [history]);
-  const modeLabel = (m: SessionRecord['mode']) => t(MODE_LABELS[m]);
+  const [recentMode, setRecentMode] = useState<'all' | SessionRecord['mode']>('all');
+  const [recentLimit, setRecentLimit] = useState(8);
+  const filteredRecent = useMemo(
+    () =>
+      history.sessions
+        .filter((s) => s.startedAt >= since && (recentMode === 'all' || s.mode === recentMode))
+        .reverse(),
+    [history.sessions, since, recentMode],
+  );
+  const recent = useMemo(() => filteredRecent.slice(0, recentLimit), [filteredRecent, recentLimit]);
+  const hasMoreRecent = filteredRecent.length > recent.length;
+  const modeLabel = useCallback((m: SessionRecord['mode']) => t(MODE_LABELS[m]), [t]);
+  const stars = useMemo(() => lessonStars(history, layout.id), [history, layout.id]);
   const [confirmClear, setConfirmClear] = useState(false);
   const [importError, setImportError] = useState(false);
   const [pendingImport, setPendingImport] = useState<string | null>(null);
@@ -97,9 +119,17 @@ export function ProgressView({
   const unit = speedUnitLabel(speedUnit);
   const empty = history.sessions.length === 0;
   const weakChars = useMemo(
-    () => weakCharacters(history.keyStats[layout.id] ?? {}),
-    [history.keyStats, layout.id],
+    () => weakCharacters(history.keyStats[layout.id] ?? {}, { locale: layout.language }),
+    [history.keyStats, layout.id, layout.language],
   );
+  const weakPairs = useMemo(
+    () => weakBigrams(history.bigramStats?.[layout.id] ?? {}, { locale: layout.language }),
+    [history.bigramStats, layout.id, layout.language],
+  );
+  const todayMs = useMemo(() => todayPracticeMs(history, currentNow), [history, currentNow]);
+  const goalMs = dailyGoalMin > 0 ? dailyGoalMin * 60_000 : 0;
+  const goalPct = goalMs > 0 ? Math.min(1, todayMs / goalMs) : 0;
+  const goalMet = goalMs > 0 && todayMs >= goalMs;
 
   return (
     <>
@@ -133,8 +163,18 @@ export function ProgressView({
             const file = e.target.files?.[0];
             e.target.value = '';
             if (file === undefined) return;
-            const json = await file.text();
             setImportError(false);
+            if (file.size > 32 * 1024 * 1024) {
+              setImportError(true);
+              return;
+            }
+            let json: string;
+            try {
+              json = await file.text();
+            } catch {
+              setImportError(true);
+              return;
+            }
             if (empty) {
               setImportError(!onImport(json));
             } else {
@@ -196,14 +236,28 @@ export function ProgressView({
               </div>
             </dl>
 
+            {goalMs > 0 && (
+              <div className={`rf-daily-goal${goalMet ? ' is-met' : ''}`} role="region" aria-label={t('Daily goal')}>
+                <div className="rf-daily-goal-head">
+                  <span>
+                    <b>{t('Daily goal')}</b> · {t('Today')}: {formatDuration(todayMs, t)} / {dailyGoalMin} {t('min')}
+                  </span>
+                  {goalMet && <span className="rf-daily-goal-badge">{t('Goal reached')}</span>}
+                </div>
+                <div className="rf-daily-goal-track" aria-hidden="true">
+                  <i style={{ transform: `scaleX(${goalPct.toFixed(4)})` }} />
+                </div>
+              </div>
+            )}
+
             <div className="rf-progress-grid">
               <section className="rf-progress-block rf-progress-speed" aria-labelledby="rf-pg-speed">
                 <h3 id="rf-pg-speed">{t('Speed per session')}</h3>
-                <SpeedChart sessions={typed} t={t} modeLabel={modeLabel} locale={locale} />
+                <SpeedChart sessions={typed} speedUnit={speedUnit} t={t} modeLabel={modeLabel} locale={locale} />
               </section>
               <section className="rf-progress-block" aria-labelledby="rf-pg-keys">
                 <h3 id="rf-pg-keys">{t('Your keys')}</h3>
-                <KeyHeatmap layout={layout} stats={history.keyStats[layout.id]} t={t} />
+                <KeyHeatmap layout={layout} geometry={geometry} stats={history.keyStats[layout.id]} t={t} />
                 {weakChars.length > 0 && onPracticeWeakKeys !== undefined && (
                   <button
                     type="button"
@@ -214,14 +268,61 @@ export function ProgressView({
                     <span className="rf-btn-label">{t('Practice weak keys')}</span>
                   </button>
                 )}
+                {weakPairs.length > 0 && (
+                  <div className="rf-weak-bigrams">
+                    <span className="rf-weak-bigrams-label">{t('Slow pairs')}</span>
+                    <div className="rf-weak-bigrams-list">
+                      {weakPairs.map((pair) => (
+                        <kbd key={pair}>{pair}</kbd>
+                      ))}
+                    </div>
+                    {onPracticeWeakBigrams !== undefined && (
+                      <button
+                        type="button"
+                        className="rf-btn rf-btn-ghost rf-progress-weak"
+                        onClick={() => onPracticeWeakBigrams(weakPairs)}
+                      >
+                        <Icon name="flow" size={16} />
+                        <span className="rf-btn-label">{t('Practice weak bigrams')}</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </section>
               <section className="rf-progress-block" aria-labelledby="rf-pg-lessons">
                 <h3 id="rf-pg-lessons">{t('Lessons')}</h3>
-                <LessonMap curriculum={curriculum} stars={lessonStars(history, layout.id)} t={t} onOpen={onOpenLesson} />
+                <LessonMap curriculum={curriculum} stars={stars} t={t} onOpen={onOpenLesson} />
               </section>
               <section className="rf-progress-block" aria-labelledby="rf-pg-recent">
-                <h3 id="rf-pg-recent">{t('Recent sessions')}</h3>
+                <div className="rf-recent-head">
+                  <h3 id="rf-pg-recent">{t('Recent sessions')}</h3>
+                  <select
+                    className="rf-select"
+                    aria-label={t('Mode')}
+                    value={recentMode}
+                    onChange={(e) => {
+                      setRecentMode(e.target.value as 'all' | SessionRecord['mode']);
+                      setRecentLimit(8);
+                    }}
+                  >
+                    <option value="all">{t('All modes')}</option>
+                    {(['training', 'flow', 'survival', 'zen', 'arcade'] as const).map((m) => (
+                      <option key={m} value={m}>
+                        {modeLabel(m)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <RecentTable sessions={recent} t={t} locale={locale} modeLabel={modeLabel} speedUnit={speedUnit} />
+                {hasMoreRecent && (
+                  <button
+                    type="button"
+                    className="rf-btn rf-btn-ghost rf-recent-more"
+                    onClick={() => setRecentLimit((n) => n + 12)}
+                  >
+                    {t('Show more')}
+                  </button>
+                )}
               </section>
             </div>
           </>
@@ -258,35 +359,63 @@ export function ProgressView({
   );
 }
 
-function KeyHeatmap({ layout, stats, t }: { layout: LogicalLayout; stats: Record<string, KeyStat> | undefined; t: Translator }) {
+function KeyHeatmap({
+  layout,
+  geometry,
+  stats,
+  t,
+}: {
+  layout: LogicalLayout;
+  geometry?: PhysicalGeometry;
+  stats: Record<string, KeyStat> | undefined;
+  t: Translator;
+}) {
   const [focus, setFocus] = useState<string | null>(null);
-  const cells = useMemo(
-    () =>
-      KEY_ROWS.map((row) =>
-        row
-          .map((code) => {
-            const cap = layout.keys[code];
-            const ch = cap?.normal;
-            if (ch === undefined || ch.length !== 1) return null;
-            const shifted = cap?.shift;
-            const stat = mergeStats(stats?.[ch], shifted !== undefined && shifted !== ch ? stats?.[shifted] : undefined);
-            return { code, ch, stat };
-          })
-          .filter((c): c is { code: string; ch: string; stat: KeyStat | undefined } => c !== null),
-      ),
-    [layout, stats],
-  );
-  const measured = cells.flat().filter((c) => c.stat !== undefined && c.stat.samples >= 3);
-  if (measured.length === 0) {
+  const isAnsi = geometry?.options.enter === 'ansi';
+  const { cells, cellByCode, hasMeasured, min, max } = useMemo(() => {
+    const rows = KEY_ROWS.map((row) =>
+      row
+        .filter((code) => !(isAnsi && code === 'IntlBackslash'))
+        .map((code) => {
+          const cap = layout.keys[code];
+          const ch = cap?.normal;
+          if (ch === undefined || ch.length !== 1) return null;
+          const shifted = cap?.shift;
+          const stat = mergeStats(stats?.[ch], shifted !== undefined && shifted !== ch ? stats?.[shifted] : undefined);
+          return { code, ch, stat };
+        })
+        .filter((c): c is { code: string; ch: string; stat: KeyStat | undefined } => c !== null),
+    );
+    const byCode = new Map<string, { code: string; ch: string; stat: KeyStat | undefined }>();
+    let lo = Number.POSITIVE_INFINITY;
+    let hi = Number.NEGATIVE_INFINITY;
+    let count = 0;
+    for (const row of rows) {
+      for (const c of row) {
+        byCode.set(c.code, c);
+        if (c.stat !== undefined && c.stat.samples >= 3) {
+          const avg = keyAverageMs(c.stat);
+          if (avg < lo) lo = avg;
+          if (avg > hi) hi = avg;
+          count++;
+        }
+      }
+    }
+    return {
+      cells: rows,
+      cellByCode: byCode,
+      hasMeasured: count > 0,
+      min: count > 0 ? lo : 0,
+      max: count > 0 ? hi : 0,
+    };
+  }, [layout, stats, isAnsi]);
+  if (!hasMeasured) {
     return <p className="rf-chart-empty">{t('Type a little more and your slowest keys will light up here.')}</p>;
   }
-  const avgs = measured.map((c) => keyAverageMs(c.stat!));
-  const min = Math.min(...avgs);
-  const max = Math.max(...avgs);
-  const focused = focus !== null ? cells.flat().find((c) => c.code === focus) : undefined;
+  const focused = focus !== null ? cellByCode.get(focus) : undefined;
   return (
     <div className="rf-heat">
-      <div className="rf-heat-board" onPointerLeave={() => setFocus(null)}>
+      <div className="rf-heat-board" role="group" aria-label={t('Your keys')} onPointerLeave={() => setFocus(null)}>
         {cells.map((row, r) => (
           <div key={r} className="rf-heat-row" style={{ paddingInlineStart: `${r * 14}px` }}>
             {row.map((c) => {
@@ -408,37 +537,42 @@ function RecentTable({
   modeLabel: (m: SessionRecord['mode']) => string;
   speedUnit: SpeedUnit;
 }) {
-  const when = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = useMemo(
+    () => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+    [locale],
+  );
   return (
-    <table className="rf-recent">
-      <thead>
-        <tr>
-          <th scope="col">{t('When')}</th>
-          <th scope="col">{t('Mode')}</th>
-          <th scope="col" className="is-num">
-            {t('Speed')}
-          </th>
-          <th scope="col" className="is-num">
-            {t('Accuracy')}
-          </th>
-          <th scope="col" className="is-num">
-            {t('Result')}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {sessions.map((s) => (
-          <tr key={s.id}>
-            <td>{when.format(s.startedAt)}</td>
-            <td>{modeLabel(s.mode)}</td>
-            <td className="is-num">{formatSpeed(s.wpm, speedUnit)}</td>
-            <td className="is-num">{formatPercent(s.accuracy)}%</td>
-            <td className="is-num">
-              {s.stars !== undefined ? '\u2605'.repeat(s.stars) + '\u2606'.repeat(3 - s.stars) : s.score !== undefined ? s.score : ''}
-            </td>
+    <div className="rf-recent-wrap">
+      <table className="rf-recent">
+        <thead>
+          <tr>
+            <th scope="col">{t('When')}</th>
+            <th scope="col">{t('Mode')}</th>
+            <th scope="col" className="is-num">
+              {t('Speed')}
+            </th>
+            <th scope="col" className="is-num">
+              {t('Accuracy')}
+            </th>
+            <th scope="col" className="is-num">
+              {t('Result')}
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {sessions.map((s) => (
+            <tr key={s.id}>
+              <td>{when.format(s.startedAt)}</td>
+              <td>{modeLabel(s.mode)}</td>
+              <td className="is-num">{formatSpeed(s.wpm, speedUnit)}</td>
+              <td className="is-num">{formatPercent(s.accuracy)}%</td>
+              <td className="is-num">
+                {s.stars !== undefined ? '\u2605'.repeat(s.stars) + '\u2606'.repeat(3 - s.stars) : s.score !== undefined ? s.score : ''}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

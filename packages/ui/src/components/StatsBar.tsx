@@ -1,5 +1,6 @@
 // StatsBar.tsx — live lesson readout: speed, accuracy, errors, time, the lead over the ghost and
 // progress (with the ghost's position on the same line).
+import { memo } from 'react';
 import type { LessonStats } from '@rafale/core';
 import type { Translator } from '../i18n/i18n';
 import type { SpeedUnit } from '../settings';
@@ -19,7 +20,7 @@ export interface StatsBarProps {
 export const SPEED_REVEAL_MIN_CHARS = 5;
 export const SPEED_REVEAL_MIN_MS = 2000;
 
-export function StatsBar({ stats, speedUnit, t, ghostLeadMs, ghostProgress }: StatsBarProps) {
+export const StatsBar = memo(function StatsBar({ stats, speedUnit, t, ghostLeadMs, ghostProgress }: StatsBarProps) {
   const ready = stats.elapsedMs >= SPEED_REVEAL_MIN_MS || stats.correctChars >= SPEED_REVEAL_MIN_CHARS;
   const progress = Math.min(100, Math.max(0, stats.progress));
   const showGhost = ghostLeadMs !== null && ghostLeadMs !== undefined;
@@ -52,11 +53,11 @@ export function StatsBar({ stats, speedUnit, t, ghostLeadMs, ghostProgress }: St
         <i>{t('Lesson progress')}</i>
       </span>
       <div className="rf-progress-track" aria-hidden="true">
-        <div className="rf-progress-fill" style={{ width: `${progress}%` }} />
+        <div className="rf-progress-fill" style={{ transform: `scaleX(${(progress / 100).toFixed(4)})` }} />
         {ghostProgress !== null && ghostProgress !== undefined && (
           <i className="rf-progress-ghost" style={{ left: `${Math.min(100, Math.max(0, ghostProgress))}%` }} />
         )}
       </div>
     </div>
   );
-}
+});

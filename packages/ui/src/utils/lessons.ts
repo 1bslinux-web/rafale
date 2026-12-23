@@ -13,6 +13,7 @@ export const COURSE_TITLES: Readonly<Record<CourseKind, string>> = {
   top: msg('Top row'),
   bottom: msg('Bottom row'),
   capitals: msg('Capital letters'),
+  accents: msg('Accented letters'),
   punctuation: msg('Punctuation'),
   numbers: msg('Numbers'),
   words: msg('Words and sentences'),

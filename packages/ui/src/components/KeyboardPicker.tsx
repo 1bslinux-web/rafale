@@ -11,6 +11,7 @@ import { findLayout, languageOptions, layoutsForLanguage } from '../keyboards/ca
 import { detectWebKeyboard, type DetectedKeyboard } from '../keyboards/detect';
 import type { KeyboardSelection } from '../settings';
 import { colon, identityTranslator, type Translator } from '../i18n/i18n';
+import { foldSearch } from '../utils/commands';
 import { Dialog } from './ui/Dialog';
 import { Icon } from './ui/Icon';
 
@@ -55,10 +56,10 @@ export function KeyboardPicker({ open, onClose, layouts, selection, onChange, de
 
   const languages = useMemo(() => languageOptions(layouts), [layouts]);
   const filteredLanguages = useMemo(() => {
-    const q = search.trim().toLocaleLowerCase();
+    const q = foldSearch(search);
     if (q === '') return languages;
     return languages.filter(
-      (l) => l.label.toLocaleLowerCase().includes(q) || l.code.toLocaleLowerCase().includes(q),
+      (l) => foldSearch(l.label).includes(q) || foldSearch(l.code).includes(q),
     );
   }, [languages, search]);
 
@@ -162,6 +163,7 @@ export function KeyboardPicker({ open, onClose, layouts, selection, onChange, de
                     type="button"
                     className={`rf-kpicker-item${draft.language === lang.code ? ' active' : ''}`}
                     aria-label={lang.label}
+                    aria-pressed={draft.language === lang.code}
                     onClick={() => pickLanguage(lang.code)}
                   >
                     {lang.label}
@@ -183,6 +185,7 @@ export function KeyboardPicker({ open, onClose, layouts, selection, onChange, de
                     type="button"
                     className={`rf-kpicker-item${draft.layoutId === layout.id ? ' active' : ''}`}
                     aria-label={layout.name}
+                    aria-pressed={draft.layoutId === layout.id}
                     onClick={() => pickLayout(layout)}
                   >
                     {layout.name}
@@ -251,7 +254,11 @@ export function KeyboardPicker({ open, onClose, layouts, selection, onChange, de
               </button>
             )}
           </div>
-          {detectedMsg !== null && <p className="rf-kpicker-msg">{detectedMsg}</p>}
+          {detectedMsg !== null && (
+            <p className="rf-kpicker-msg" role="status" aria-live="polite">
+              {detectedMsg}
+            </p>
+          )}
         </section>
 
         <section className="rf-kpicker-preview" aria-label={t('Keyboard preview')}>

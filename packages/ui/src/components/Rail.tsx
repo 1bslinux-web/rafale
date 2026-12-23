@@ -2,7 +2,7 @@
 // move between them), Progress, the keyboard layout and the settings.
 import { useCallback } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import type { Translator } from '../i18n/i18n';
+import { colon, type Translator } from '../i18n/i18n';
 import { Icon } from './ui/Icon';
 import type { IconName } from './ui/Icon';
 
@@ -116,7 +116,7 @@ export function Rail<Id extends string>({
           type="button"
           className="rf-rail-item"
           onClick={onKeyboard}
-          aria-label={`${t('Select keyboard')}: ${keyboardName}`}
+          aria-label={`${t('Select keyboard')}${colon(t)}${keyboardName}`}
           title={keyboardName}
         >
           <Icon name="keyboard" size={22} />

@@ -58,6 +58,76 @@
 .rf-progress-weak {
   align-self: flex-start;
 }
+.rf-daily-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 520px;
+}
+.rf-daily-goal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--c-text-muted);
+}
+.rf-daily-goal-head b {
+  color: var(--c-text);
+  font-weight: 600;
+}
+.rf-daily-goal-badge {
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-ok);
+  background: color-mix(in srgb, var(--c-ok) 14%, transparent);
+  border-radius: 999px;
+}
+.rf-daily-goal-track {
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--p-periwinkle) 10%, transparent);
+  overflow: hidden;
+}
+.rf-daily-goal-track i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--c-accent);
+  transform-origin: left center;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+.rf-daily-goal.is-met .rf-daily-goal-track i {
+  background: var(--c-ok);
+}
+.rf-weak-bigrams {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--c-border);
+}
+.rf-weak-bigrams-label {
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+.rf-weak-bigrams-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rf-weak-bigrams-list kbd {
+  padding: 2px 7px;
+  font-family: var(--f-type);
+  font-size: 13px;
+  color: var(--c-text);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+}
 .rf-progress-empty {
   max-width: 560px;
   padding-top: 8vh;
@@ -305,6 +375,20 @@
 }
 
 /* ---- Recent sessions ---- */
+.rf-recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rf-recent-more {
+  align-self: flex-start;
+}
+.rf-recent-wrap {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-surface-hover) transparent;
+}
 .rf-recent {
   width: 100%;
   border-collapse: collapse;

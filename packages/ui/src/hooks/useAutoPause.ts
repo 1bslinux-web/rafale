@@ -25,7 +25,7 @@ export function useAutoPause({ active, blocked = false, onPause }: UseAutoPauseO
     wasBlockedRef.current = blocked;
   }, [active, blocked]);
 
-  // Pencere blur + sekme gizleme.
+  // Window blur + tab hidden.
   useEffect(() => {
     if (!active) return;
     const onBlur = () => pauseRef.current();

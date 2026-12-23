@@ -128,4 +128,17 @@ describe('SmartKeyboard', () => {
     expect(Number(active.getAttribute('cy'))).toBeGreaterThan(190);
     expect(container.querySelector('.rf-hand-thumb.is-active')).not.toBeNull();
   });
+
+  it('toggles pressed key class directly on DOM nodes when trackPressed is enabled', () => {
+    const { container } = render(<SmartKeyboard layout={layout} geometry={geometry} trackPressed />);
+    const keyE = key(container, 'KeyE');
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' }));
+    expect(keyE.classList.contains('rf-sk-key-pressed')).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' }));
+    expect(keyE.classList.contains('rf-sk-key-pressed')).toBe(false);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' }));
+    expect(keyE.classList.contains('rf-sk-key-pressed')).toBe(true);
+    window.dispatchEvent(new Event('blur'));
+    expect(keyE.classList.contains('rf-sk-key-pressed')).toBe(false);
+  });
 });

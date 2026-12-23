@@ -1,21 +1,23 @@
 // useSettings.ts — settings state with app storage persistence.
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { defaultSettings, loadSettings, saveSettings } from '../settings';
 import type { AppSettings } from '../settings';
 
 export function useSettings(): [AppSettings, (patch: Partial<AppSettings>) => void, () => void] {
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   const update = useCallback((patch: Partial<AppSettings>) => {
-    setSettings((s) => {
-      const next = { ...s, ...patch };
-      saveSettings(next);
-      return next;
-    });
+    const next = { ...settingsRef.current, ...patch };
+    settingsRef.current = next;
+    saveSettings(next);
+    setSettings(next);
   }, []);
   const reset = useCallback(() => {
     const next = defaultSettings();
-    setSettings(next);
+    settingsRef.current = next;
     saveSettings(next);
+    setSettings(next);
   }, []);
   return [settings, update, reset];
 }

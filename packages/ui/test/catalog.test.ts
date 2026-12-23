@@ -10,7 +10,7 @@ const rawDoc = JSON.parse(readFileSync(docPath, 'utf8')) as unknown;
 describe('keyboard layout catalog', () => {
   const layouts = parseKeyboardLayouts(rawDoc);
 
-  it('contains the thirteen layouts with unique ids', () => {
+  it('contains the fourteen layouts with unique ids', () => {
     expect(layouts.map((l) => l.id)).toEqual([
       'fr-CH',
       'de-CH',
@@ -25,8 +25,9 @@ describe('keyboard layout catalog', () => {
       'pt-PT',
       'en-DV',
       'en-CO',
+      'en-GB',
     ]);
-    expect(new Set(layouts.map((l) => l.id)).size).toBe(13);
+    expect(new Set(layouts.map((l) => l.id)).size).toBe(14);
   });
 
   it('gives every layout a normal layer on every key and a usable fingerprint', () => {
@@ -104,6 +105,11 @@ describe('keyboard layout catalog', () => {
     expect(colemak && resolveCharacter(colemak, 'f')).toEqual([{ key: 'KeyE', modifiers: [] }]);
     expect(colemak && resolveCharacter(colemak, ';')).toEqual([{ key: 'KeyP', modifiers: [] }]);
     expect(colemak && resolveCharacter(colemak, 'ñ')).toEqual([{ key: 'KeyJ', modifiers: ['altGr'] }]);
+    const enGb = findLayout(layouts, 'en-GB');
+    expect(enGb && resolveCharacter(enGb, '£')).toEqual([{ key: 'Digit3', modifiers: ['shift'] }]);
+    expect(enGb && resolveCharacter(enGb, '#')).toEqual([{ key: 'Backslash', modifiers: [] }]);
+    expect(enGb && resolveCharacter(enGb, '@')).toEqual([{ key: 'Quote', modifiers: ['shift'] }]);
+    expect(enGb && resolveCharacter(enGb, '€')).toEqual([{ key: 'Digit4', modifiers: ['altGr'] }]);
   });
 
   it('keeps dead-key tables consistent with their accent keys', () => {
@@ -134,7 +140,7 @@ describe('keyboard layout catalog', () => {
     expect(languages.map((l) => l.code)).toEqual(['fr', 'de', 'tr', 'en', 'es', 'it', 'pt']);
     expect(layoutsForLanguage(layouts, 'tr').map((l) => l.id)).toEqual(['tr-Q', 'tr-F']);
     expect(layoutsForLanguage(layouts, 'fr').map((l) => l.id)).toEqual(['fr-CH', 'fr-FR', 'fr-CA']);
-    expect(layoutsForLanguage(layouts, 'en').map((l) => l.id)).toEqual(['en-US', 'en-DV', 'en-CO']);
+    expect(layoutsForLanguage(layouts, 'en').map((l) => l.id)).toEqual(['en-US', 'en-DV', 'en-CO', 'en-GB']);
     expect(layoutsForLanguage(layouts, 'es').map((l) => l.id)).toEqual(['es-ES']);
     expect(layoutsForLanguage(layouts, 'it').map((l) => l.id)).toEqual(['it-IT']);
     expect(layoutsForLanguage(layouts, 'pt').map((l) => l.id)).toEqual(['pt-PT']);

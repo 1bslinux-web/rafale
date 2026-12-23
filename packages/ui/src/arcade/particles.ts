@@ -71,7 +71,9 @@ export class ParticleField {
     if (!Number.isFinite(dtMs) || dtMs <= 0) return;
     const dt = dtMs / 1000;
     const drag = Math.max(0, 1 - dt * 2.2);
-    for (const p of this.particles) {
+    let write = 0;
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i]!;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       if (p.kind === 'spark') {
@@ -81,8 +83,9 @@ export class ParticleField {
         p.vy += 90 * dt;
       }
       p.life -= dt;
+      if (p.life > 0) this.particles[write++] = p;
     }
-    this.particles = this.particles.filter((p) => p.life > 0);
+    this.particles.length = write;
   }
 
   clear(): void {

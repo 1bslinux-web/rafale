@@ -1,8 +1,7 @@
 // WordStream.tsx — typed and target text stream with character states and a smooth caret.
 // A 3-line viewport: the text moves line by line with transform: translateY;
 // the 4th line never peeks in (the inner viewport has overflow: hidden).
-import { useLayoutEffect, useRef, useState } from 'react';
-import { compareChars } from '@rafale/core';
+import { useLayoutEffect, useRef } from 'react';
 import type { PracticeStatus } from '@rafale/core';
 
 export interface WordStreamProps {
@@ -15,74 +14,144 @@ export interface WordStreamProps {
   ghostIndex?: number | null;
 }
 
-interface CaretRect {
-  left: number;
-  top: number;
-  height: number;
-}
+const WIN_AHEAD = 450;
+const WIN_BACK_TRIGGER = 600;
+const WIN_BACK_KEEP = 300;
 
 export function WordStream({ targetText, typed, status, className, ariaLabel, ghostIndex }: WordStreamProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const textRef = useRef<HTMLDivElement | null>(null);
   const activeRef = useRef<HTMLSpanElement | null>(null);
-  const [caret, setCaret] = useState<CaretRect | null>(null);
-  const [ghost, setGhost] = useState<CaretRect | null>(null);
-  const [offset, setOffset] = useState(0);
-  const { states } = compareChars(targetText, typed);
+  const caretRef = useRef<HTMLSpanElement | null>(null);
+  const ghostRef = useRef<HTMLSpanElement | null>(null);
+  const lineHeightRef = useRef(0);
   const activeIndex = status !== 'finished' && typed.length < targetText.length ? typed.length : -1;
 
-  useLayoutEffect(() => {
-    const measure = () => {
-      const el = activeRef.current;
-      const box = containerRef.current;
-      const viewport = viewportRef.current;
-      const text = textRef.current;
-      if (!el || !box) {
-        setCaret(null);
-        return;
-      }
-      const elRect = el.getBoundingClientRect();
-      const boxRect = box.getBoundingClientRect();
-      const textRect = text?.getBoundingClientRect() ?? boxRect;
-      const left = elRect.left - textRect.left;
-      const top = elRect.top - textRect.top;
-      setCaret({ left, top, height: elRect.height });
-
-      // Scroll by whole lines: keep the active line as the second visible one; the 4th never shows.
-      const cs = typeof getComputedStyle === 'function' ? getComputedStyle(box) : null;
-      const lineHeight = cs ? Number.parseFloat(cs.lineHeight) : Number.NaN;
-      const lh = Number.isFinite(lineHeight) && lineHeight > 0 ? lineHeight : elRect.height || 1;
-      const row = Math.max(0, Math.round((top + lh / 2 - lh) / lh + 1) - 1);
-      const viewHeight = viewport?.clientHeight ?? 0;
-      const textHeight = text?.scrollHeight ?? 0;
-      const maxOffset = Math.max(0, textHeight - viewHeight);
-      const target = Math.min(maxOffset, Math.max(0, (row - 1) * lh));
-      setOffset((prev) => (Math.abs(prev - target) < 0.5 ? prev : target));
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [targetText, typed, status]);
-
-  useLayoutEffect(() => {
+  const measureCaretAndOffset = () => {
+    const el = activeRef.current;
+    const box = containerRef.current;
+    const viewport = viewportRef.current;
     const text = textRef.current;
+    const caret = caretRef.current;
+    if (!el || !box || status === 'finished') {
+      if (caret) caret.style.display = 'none';
+      return;
+    }
+    const elRect = el.getBoundingClientRect();
+    const boxRect = box.getBoundingClientRect();
+    const textRect = text?.getBoundingClientRect() ?? boxRect;
+    const left = elRect.left - textRect.left;
+    const top = elRect.top - textRect.top;
+    if (caret) {
+      caret.style.display = '';
+      caret.style.height = `${elRect.height}px`;
+      caret.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+    }
+
+    // Scroll by whole lines: keep the active line as the second visible one; the 4th never shows.
+    const cachedLh = lineHeightRef.current;
+    const lh = Number.isFinite(cachedLh) && cachedLh > 0 ? cachedLh : elRect.height || 1;
+    const row = Math.max(0, Math.round((top + lh / 2 - lh) / lh + 1) - 1);
+    const viewHeight = viewport?.clientHeight ?? 0;
+    const textHeight = text?.scrollHeight ?? 0;
+    const maxOffset = Math.max(0, textHeight - viewHeight);
+    const target = Math.min(maxOffset, Math.max(0, (row - 1) * lh));
+    if (text) text.style.transform = `translateY(-${target}px)`;
+  };
+
+  const measureGhost = () => {
+    const text = textRef.current;
+    const ghost = ghostRef.current;
+    if (!ghost) return;
     if (ghostIndex === null || ghostIndex === undefined || text === null || status === 'finished') {
-      setGhost(null);
+      ghost.style.display = 'none';
       return;
     }
     const el = text.querySelector<HTMLElement>(`[data-index="${ghostIndex}"]`);
     if (el === null) {
-      setGhost(null);
+      ghost.style.display = 'none';
       return;
     }
     const elRect = el.getBoundingClientRect();
     const textRect = text.getBoundingClientRect();
-    const next = { left: elRect.left - textRect.left, top: elRect.top - textRect.top, height: elRect.height };
-    setGhost((prev) =>
-      prev !== null && Math.abs(prev.left - next.left) < 0.1 && Math.abs(prev.top - next.top) < 0.1 ? prev : next,
+    const left = elRect.left - textRect.left;
+    const top = elRect.top - textRect.top;
+    ghost.style.display = '';
+    ghost.style.height = `${elRect.height}px`;
+    ghost.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+  };
+
+  const measureAllRef = useRef<() => void>(() => {});
+  measureAllRef.current = () => {
+    measureCaretAndOffset();
+    measureGhost();
+  };
+
+  // Cache line-height and observe resize / font readiness once per mount.
+  useLayoutEffect(() => {
+    const box = containerRef.current;
+    const updateMetrics = () => {
+      if (box && typeof getComputedStyle === 'function') {
+        const parsed = Number.parseFloat(getComputedStyle(box).lineHeight);
+        lineHeightRef.current = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      }
+      measureAllRef.current();
+    };
+    updateMetrics();
+    let ro: ResizeObserver | null = null;
+    if (box && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateMetrics);
+      ro.observe(box);
+    } else {
+      window.addEventListener('resize', updateMetrics);
+    }
+    let alive = true;
+    const fonts = typeof document !== 'undefined' ? (document as Document & { fonts?: FontFaceSet }).fonts : undefined;
+    if (fonts?.ready) {
+      void fonts.ready.then(() => {
+        if (alive) updateMetrics();
+      });
+    }
+    return () => {
+      alive = false;
+      ro?.disconnect();
+      window.removeEventListener('resize', updateMetrics);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    measureCaretAndOffset();
+  }, [targetText, typed, status]);
+
+  useLayoutEffect(() => {
+    measureGhost();
+  }, [ghostIndex, targetText, status, typed.length]);
+
+  const cursor = activeIndex >= 0 ? activeIndex : typed.length;
+  let renderStart = 0;
+  if (cursor > WIN_BACK_TRIGGER) {
+    const cutNl = targetText.lastIndexOf('\n', cursor - WIN_BACK_KEEP);
+    renderStart = cutNl >= 0 ? cutNl + 1 : 0;
+  }
+  const renderEnd = Math.min(targetText.length, cursor + WIN_AHEAD);
+
+  const chars = [];
+  for (let i = renderStart; i < renderEnd; i++) {
+    const ch = targetText[i]!;
+    const stateCls = i >= typed.length ? 'is-pending' : typed[i] === ch ? 'is-correct' : 'is-wrong';
+    const active = i === activeIndex;
+    chars.push(
+      <span
+        key={i}
+        ref={active ? activeRef : undefined}
+        data-index={i}
+        className={active ? `rf-flow-char ${stateCls} is-active` : `rf-flow-char ${stateCls}`}
+      >
+        {ch}
+      </span>,
     );
-  }, [ghostIndex, targetText, status, offset]);
+  }
 
   return (
     <div
@@ -94,41 +163,23 @@ export function WordStream({ targetText, typed, status, className, ariaLabel, gh
         <div
           className="rf-flow-stream-text"
           ref={textRef}
-          style={{ transform: `translateY(-${offset}px)` }}
+          style={{ transform: 'translateY(0px)' }}
         >
-          {Array.from(targetText).map((ch, i) => {
-            const state = states[i] ?? 'pending';
-            const active = i === activeIndex;
-            const cls = [
-              'rf-flow-char',
-              state === 'correct' ? 'is-correct' : state === 'wrong' ? 'is-wrong' : 'is-pending',
-              active ? 'is-active' : '',
-            ]
-              .filter(Boolean)
-              .join(' ');
-            return (
-              <span
-                key={i}
-                ref={active ? activeRef : undefined}
-                data-index={i}
-                className={cls}
-              >
-                {ch}
-              </span>
-            );
-          })}
-          {ghost !== null && (
+          {chars}
+          {status !== 'finished' && (
             <span
+              ref={ghostRef}
               className="rf-flow-ghost"
               aria-hidden="true"
-              style={{ left: `${ghost.left}px`, top: `${ghost.top}px`, height: `${ghost.height}px` }}
+              style={{ display: 'none' }}
             />
           )}
-          {caret !== null && status !== 'finished' && (
+          {status !== 'finished' && (
             <span
+              ref={caretRef}
               className="rf-flow-caret"
               aria-hidden="true"
-              style={{ left: `${caret.left}px`, top: `${caret.top}px`, height: `${caret.height}px` }}
+              style={{ display: 'none' }}
             />
           )}
         </div>

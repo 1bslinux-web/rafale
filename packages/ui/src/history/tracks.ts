@@ -12,20 +12,55 @@ export function customLessonTrack(layoutId: string, text: string): string {
   return `training:${layoutId}:custom:${textId(text)}`;
 }
 
-export function flowTrack(language: string, config: PracticeConfig | NormalizedPracticeConfig): string {
+export interface FlowTrackOptions {
+  layoutId?: string;
+  quoteId?: string;
+  codeId?: string;
+}
+
+export function flowTrack(
+  language: string,
+  config: PracticeConfig | NormalizedPracticeConfig,
+  options?: FlowTrackOptions,
+): string {
   const mode = config.mode ?? 'time';
-  if (mode === 'custom') return `flow:custom:${textId(config.customText ?? '')}`;
+  if (mode === 'custom') {
+    const parts = ['flow', 'custom', textId(config.customText ?? '')];
+    if (options?.layoutId !== undefined) parts.push(options.layoutId);
+    return parts.join(':');
+  }
   const size = mode === 'time' ? (config.durationSec ?? 30) : mode === 'words' ? (config.wordCount ?? 25) : '';
   const extras = `${config.punctuation === true ? 'p' : ''}${config.numbers === true ? 'n' : ''}`;
-  return ['flow', language, mode, size, extras].filter((p) => p !== '').join(':');
+  const parts: Array<string | number> = ['flow', language, mode, size, extras];
+  if ((mode === 'time' || mode === 'words') && config.wordSet === 'extended') parts.push('ext');
+  if (mode === 'quote') {
+    const qid = options?.quoteId ?? config.quoteId;
+    if (qid !== undefined) parts.push(qid);
+  }
+  if (mode === 'code') {
+    const cid = options?.codeId ?? config.codeId;
+    if (cid !== undefined) parts.push(cid);
+  }
+  if (options?.layoutId !== undefined) parts.push(options.layoutId);
+  return parts.filter((p) => p !== '').join(':');
 }
 
 export function survivalTrack(language: string): string {
   return `survival:${language}`;
 }
 
-export function arcadeTrack(difficulty: string, gameMode: string): string {
-  return `arcade:${difficulty}:${gameMode}`;
+export interface ArcadeTrackOptions {
+  language?: string;
+  wordSet?: string;
+  symbolWaves?: boolean;
+}
+
+export function arcadeTrack(difficulty: string, gameMode: string, options?: ArcadeTrackOptions): string {
+  const parts = ['arcade', difficulty, gameMode];
+  if (options?.language !== undefined) parts.push(options.language);
+  if (options?.wordSet !== undefined && options.wordSet !== 'common') parts.push(options.wordSet);
+  if (options?.symbolWaves === true) parts.push('sym');
+  return parts.join(':');
 }
 
 export const ZEN_TRACK = 'zen';

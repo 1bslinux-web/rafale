@@ -9,6 +9,10 @@
   align-items: start;
   gap: clamp(24px, 4vw, 56px);
   width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-surface-hover) transparent;
   /* Centred in the free height, a little above the middle. */
   margin-block: auto;
   padding-bottom: clamp(0px, 8vh, 80px);
@@ -289,6 +293,15 @@
   .rf-results-main,
   .rf-flow-results-main {
     gap: 12px;
+  }
+}
+@media (max-height: 680px) {
+  .rf-results,
+  .rf-flow-results {
+    padding-bottom: 8px;
+  }
+  .rf-results-speed {
+    font-size: clamp(48px, 9vh, 84px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

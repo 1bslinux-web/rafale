@@ -1,7 +1,7 @@
 // useLessonSession.ts — React wrapper around the core LessonEngine.
 // Owns the engine lifecycle (new text or restart → new engine), re-renders on every key and
 // on a 250 ms tick while active, and reports feedback for sounds and animations.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LessonEngine } from '@rafale/core';
 import type {
   CharResult,
@@ -50,6 +50,8 @@ export function useLessonSession(options: UseLessonSessionOptions): LessonSessio
   const [, setTick] = useState(0);
   const [wrongTick, setWrongTick] = useState(0);
   const bump = useCallback(() => setTick((n) => n + 1), []);
+  const onFeedbackRef = useRef(onFeedback);
+  onFeedbackRef.current = onFeedback;
 
   const engine = useMemo(
     () => new LessonEngine(text, { errorMode, allowBackspace, clock }),
@@ -70,11 +72,11 @@ export function useLessonSession(options: UseLessonSessionOptions): LessonSessio
       const outcome = engine.press(input);
       if (outcome === 'ignored') return;
       if (outcome === 'wrong') setWrongTick((n) => n + 1);
-      onFeedback?.(outcome);
-      if (engine.state === 'finished') onFeedback?.('finished');
+      onFeedbackRef.current?.(outcome);
+      if (engine.state === 'finished') onFeedbackRef.current?.('finished');
       bump();
     },
-    [engine, onFeedback, bump],
+    [engine, bump],
   );
   const pause = useCallback(() => {
     engine.pause();

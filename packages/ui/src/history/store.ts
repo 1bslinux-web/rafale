@@ -102,10 +102,15 @@ export function createHistoryStore(storage: KeyValueStorage | null = appStorage(
 }
 
 let shared: HistoryStore | null = null;
+let sharedBackend: KeyValueStorage | null = null;
 
 /** The application-wide history store. */
 export function historyStore(): HistoryStore {
-  if (shared === null) shared = createHistoryStore();
+  const current = appStorage();
+  if (shared === null || sharedBackend !== current) {
+    sharedBackend = current;
+    shared = createHistoryStore(current);
+  }
   return shared;
 }
 
@@ -114,7 +119,9 @@ export function useHistory(store: HistoryStore = historyStore()): HistoryData {
   return useSyncExternalStore(store.subscribe, store.get, store.get);
 }
 
-/** A new, unique session id. */
+/** A new, unique session id (timestamp prefix plus CSPRNG entropy). */
 export function sessionId(now = Date.now()): string {
+  const uuid = globalThis.crypto?.randomUUID?.();
+  if (typeof uuid === 'string' && uuid.length > 0) return `${now.toString(36)}-${uuid}`;
   return `${now.toString(36)}-${Math.floor(Math.random() * 0x100000).toString(36)}`;
 }

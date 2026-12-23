@@ -2,7 +2,7 @@
 // logical layout (4 layers + dead keys) × physical geometry (ISO/ANSI, laptop/TKL/full, Win/Mac).
 // Every key the target combination needs (target + modifiers) lights up at once;
 // the hand guide can show several fingers.
-import { useLayoutEffect, useRef } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import type { KeyCap, KeyCode, LayerName, LogicalLayout } from '@rafale/core';
 import { HandGuide, type HandTip } from './HandGuide';
@@ -16,6 +16,8 @@ export interface SmartKeyboardProps {
   combo?: ComboSteps | null;
   activeStep?: number;
   pressedKeys?: ReadonlySet<KeyCode>;
+  /** When true, toggles pressed state directly on keycap DOM nodes without React re-renders. */
+  trackPressed?: boolean;
   showFingerColors?: boolean;
   showHands?: boolean;
   activeTips?: readonly HandTip[];
@@ -54,13 +56,14 @@ function hasAnyLayer(cap: KeyCap): LayerName[] {
   return layers;
 }
 
-export function SmartKeyboard(props: SmartKeyboardProps) {
+export const SmartKeyboard = memo(function SmartKeyboard(props: SmartKeyboardProps) {
   const {
     layout,
     geometry,
     combo = null,
     activeStep = 0,
     pressedKeys,
+    trackPressed = false,
     showFingerColors = false,
     showHands = false,
     activeTips,
@@ -72,7 +75,45 @@ export function SmartKeyboard(props: SmartKeyboardProps) {
   } = props;
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const boardRef = useRef<HTMLDivElement | null>(null);
   const handsRef = useRef<HTMLDivElement | null>(null);
+
+  // Direct DOM key-press highlight: zero React re-renders on keydown/keyup.
+  useEffect(() => {
+    if (!trackPressed) return;
+    const board = boardRef.current;
+    if (!board) return;
+    const keyEls = new Map<string, HTMLElement>();
+    for (const el of board.querySelectorAll<HTMLElement>('[data-code]')) {
+      const code = el.dataset.code;
+      if (code) keyEls.set(code, el);
+    }
+    const pressed = new Set<string>();
+    const onDown = (e: KeyboardEvent) => {
+      if (e.repeat || !e.code) return;
+      const el = keyEls.get(e.code);
+      if (!el || pressed.has(e.code)) return;
+      pressed.add(e.code);
+      el.classList.add('rf-sk-key-pressed');
+    };
+    const onUp = (e: KeyboardEvent) => {
+      if (!pressed.delete(e.code)) return;
+      keyEls.get(e.code)?.classList.remove('rf-sk-key-pressed');
+    };
+    const clear = () => {
+      for (const code of pressed) keyEls.get(code)?.classList.remove('rf-sk-key-pressed');
+      pressed.clear();
+    };
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    window.addEventListener('blur', clear);
+    return () => {
+      clear();
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+      window.removeEventListener('blur', clear);
+    };
+  }, [trackPressed, geometry]);
 
   // Stage mode: compute 1u from the available width and height (minus the hand guide).
   useLayoutEffect(() => {
@@ -133,7 +174,7 @@ export function SmartKeyboard(props: SmartKeyboardProps) {
       aria-label={ariaLabel ?? `${t('Virtual keyboard')} ${layout.name}`}
     >
       <div className="rf-sk-scroll">
-        <div className="rf-sk-board" style={boardStyle} data-geometry={geometry.id}>
+        <div ref={boardRef} className="rf-sk-board" style={boardStyle} data-geometry={geometry.id}>
           {geometry.keys.map((gk) => (
             <SmartKey
               key={gk.code}
@@ -158,9 +199,9 @@ export function SmartKeyboard(props: SmartKeyboardProps) {
       )}
     </div>
   );
-}
+});
 
-function SmartKey({
+const SmartKey = memo(function SmartKey({
   gk,
   cap,
   mark,
@@ -195,7 +236,7 @@ function SmartKey({
       {cap ? <CapLabels cap={cap} /> : <span className="rf-k-label">{gk.label ?? gk.code}</span>}
     </div>
   );
-}
+});
 
 function CapLabels({ cap }: { cap: KeyCap }) {
   const layers = hasAnyLayer(cap);

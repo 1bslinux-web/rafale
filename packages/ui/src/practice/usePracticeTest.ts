@@ -37,6 +37,7 @@ export function usePracticeTest({ source, config, seed }: UsePracticeTestOptions
       config.wordSet,
       config.quoteId,
       config.codeId,
+      config.codeLanguage,
       config.customText,
       seed,
     ],

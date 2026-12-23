@@ -63,6 +63,7 @@ export interface StoreFile {
 export interface FileStoreIO {
   read(name: string): Promise<string | null>;
   write(name: string, contents: string): Promise<void>;
+  remove?(name: string): Promise<void>;
 }
 
 export interface FileBackedStorage extends KeyValueStorage {
@@ -94,7 +95,7 @@ export async function openFileBackedStorage(
       readFailed = true;
       onError(error);
     }
-    if (fromFile !== null) {
+    if (fromFile !== null && fromFile !== '') {
       seed[file.key] = fromFile;
       continue;
     }
@@ -107,12 +108,12 @@ export async function openFileBackedStorage(
 
   const memory = createMemoryStorage(seed);
   const names = new Map(files.map((file) => [file.key, file.name]));
-  const pending = new Map<string, string>();
+  const pending = new Map<string, string | null>();
   const writing = new Set<string>();
   const idle: (() => void)[] = [];
   let active = 0;
 
-  const schedule = (name: string, contents: string) => {
+  const schedule = (name: string, contents: string | null) => {
     pending.set(name, contents);
     if (writing.has(name)) return;
     writing.add(name);
@@ -122,7 +123,12 @@ export async function openFileBackedStorage(
         const next = pending.get(name)!;
         pending.delete(name);
         try {
-          await io.write(name, next);
+          if (next === null) {
+            if (io.remove !== undefined) await io.remove(name);
+            else await io.write(name, '');
+          } else {
+            await io.write(name, next);
+          }
         } catch (error) {
           onError(error);
         }
@@ -143,7 +149,7 @@ export async function openFileBackedStorage(
     removeItem: (key) => {
       memory.removeItem(key);
       const name = names.get(key);
-      if (name !== undefined) schedule(name, '');
+      if (name !== undefined) schedule(name, null);
     },
     flush: async () => {
       while (active > 0) await new Promise<void>((resolve) => idle.push(resolve));

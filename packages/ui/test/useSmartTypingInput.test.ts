@@ -140,6 +140,28 @@ describe('useSmartTypingInput', () => {
     expect(out).toEqual([{ kind: 'char', char: 'q' }]);
   });
 
+  it('ignores left Alt, Ctrl+Alt non-AltGr, Tab and IME composition events', () => {
+    const { out, result } = setup(trQ);
+    let handled = true;
+    act(() => {
+      handled = result.current.handleKeyDown({ key: 'a', code: 'KeyA', altKey: true, ctrlKey: false });
+    });
+    expect(handled).toBe(false);
+    act(() => {
+      handled = result.current.handleKeyDown({ key: ' ', code: 'Space', altKey: true, ctrlKey: false });
+    });
+    expect(handled).toBe(false);
+    act(() => {
+      handled = result.current.handleKeyDown({ key: 'Tab', code: 'Tab' });
+    });
+    expect(handled).toBe(false);
+    act(() => {
+      handled = result.current.handleKeyDown({ key: 'a', code: 'KeyA', isComposing: true });
+    });
+    expect(handled).toBe(false);
+    expect(out).toHaveLength(0);
+  });
+
   it('resets pending when the machine resets', () => {
     const { result } = setup(frFr);
     act(() => {

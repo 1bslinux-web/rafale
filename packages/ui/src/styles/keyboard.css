@@ -187,7 +187,7 @@
   filter: drop-shadow(0 0 6px var(--glow-accent));
 }
 
-/* ---- Kombinasyon ipucu (ComboHint) ---- */
+/* ---- Combination hint (ComboHint) ---- */
 .rf-combo {
   display: inline-flex;
   align-items: center;
@@ -263,11 +263,30 @@
     display: none;
   }
 }
+@media (min-width: 1024px) and (max-width: 1120px) {
+  .rf-sk--fit {
+    gap: 14px;
+  }
+  .rf-sk--fit .rf-sk-hands-wrap {
+    flex: 0 0 142px;
+  }
+  .rf-sk--fit .rf-sk-hands-wrap .rf-hands {
+    max-width: 142px;
+  }
+}
 @media (max-height: 720px) {
   .rf-sk .rf-hands {
     max-width: 140px;
   }
   .rf-sk-hands-credit {
     display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rf-hand-tip-halo {
+    animation: none;
+  }
+  .rf-sk-key {
+    transition: none;
   }
 }

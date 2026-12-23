@@ -13,14 +13,20 @@ function stepKey(step: ComboStep | DeadComboStep, layout: LogicalLayout, t: Tran
 }
 
 /** Readable key combination, or null when the character is a single plain key (or not on the layout). */
-export function comboText(layout: LogicalLayout, ch: string, t: Translator): string | null {
+export function comboText(
+  layout: LogicalLayout,
+  ch: string,
+  t: Translator,
+  platform?: 'windows' | 'mac',
+): string | null {
   const steps = resolveCharacter(layout, ch);
   if (steps === null || steps.length === 0) return null;
   const plain = steps.length === 1 && steps[0]!.modifiers.length === 0 && !('dead' in steps[0]!);
   if (plain) return null;
+  const altLabel = platform === 'mac' ? 'Option' : 'AltGr';
   return steps
     .map((step) =>
-      [...step.modifiers.map((m) => (m === 'shift' ? 'Shift' : 'AltGr')), stepKey(step, layout, t)].join(' + '),
+      [...step.modifiers.map((m) => (m === 'shift' ? 'Shift' : altLabel)), stepKey(step, layout, t)].join(' + '),
     )
     .join(` ${t('then')} `);
 }

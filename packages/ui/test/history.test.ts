@@ -74,6 +74,10 @@ describe('history store', () => {
     expect(trainingTrack('tr-Q', 'home', 2)).toBe('training:tr-Q:home:2');
     expect(flowTrack('en', { mode: 'time', durationSec: 60, punctuation: true })).toBe('flow:en:time:60:p');
     expect(flowTrack('fr', { mode: 'quote' })).toBe('flow:fr:quote');
+    expect(flowTrack('fr', { mode: 'quote' }, { quoteId: 'fr-3', layoutId: 'fr-FR' })).toBe('flow:fr:quote:fr-3:fr-FR');
+    expect(flowTrack('en', { mode: 'words', wordCount: 25, wordSet: 'extended' }, { layoutId: 'en-US' })).toBe(
+      'flow:en:words:25:ext:en-US',
+    );
     expect(flowTrack('fr', { mode: 'custom', customText: 'x' })).toMatch(/^flow:custom:/);
     expect(sessionId(1000)).toMatch(/^rs-/);
   });
