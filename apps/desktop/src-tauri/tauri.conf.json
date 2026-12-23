@@ -74,7 +74,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ0OTM2NEE4ODdDNzA1QUMKUldTc0JjZUhxR1NUUk5zc3pSRmxLbmpsZW5EQlI3T2xETU5GRisyMm9lRFJIbmRaKy90UHRFYS8K",
       "endpoints": [
-        "https://github.com/1bslinux-web/rafale/releases/latest/download/latest.json"
+        "https://github.com/nazreb/rafale/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

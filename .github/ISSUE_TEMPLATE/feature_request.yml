@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thanks for the idea. For translations and keyboard layouts, see
-        [CONTRIBUTING.md](https://github.com/1bslinux-web/rafale/blob/main/CONTRIBUTING.md) —
+        [CONTRIBUTING.md](https://github.com/nazreb/rafale/blob/main/CONTRIBUTING.md) —
         a contribution is very welcome.
   - type: textarea
     id: problem
