@@ -24,7 +24,7 @@ function renderResults() {
 }
 
 describe('createKeyGrace', () => {
-  it('accepts a key only after 600 quiet milliseconds, counted from the last key', () => {
+  it('accepts keys after 600 quiet milliseconds, counted from the last key, until the next screen', () => {
     let now = 0;
     const grace = createKeyGrace(() => now);
     expect(RESULT_KEY_GRACE_MS).toBe(600);
@@ -33,6 +33,8 @@ describe('createKeyGrace', () => {
     now = 1198;
     expect(grace.press()).toBe(false);
     now = 1798;
+    expect(grace.press()).toBe(true);
+    now = 1850;
     expect(grace.press()).toBe(true);
     grace.restart();
     now = 1900;
@@ -66,6 +68,18 @@ describe('result screen shortcuts', () => {
     expect([onRetry, onNext, onClose].map((f) => f.mock.calls.length)).toEqual([0, 0, 0]);
     wait(600);
     expect(fireEvent.keyDown(focused, { key: 'Enter' })).toBe(true);
+  });
+
+  it('stays usable from the keyboard once typing has stopped', () => {
+    const { onRetry } = renderResults();
+    wait(30_000);
+    fireEvent.keyDown(document.activeElement!, { key: 'Tab', shiftKey: true });
+    wait(300);
+    // Not prevented: Enter activates the focused button.
+    expect(fireEvent.keyDown(document.activeElement!, { key: 'Enter' })).toBe(true);
+    wait(100);
+    fireEvent.keyDown(document.body, { key: 'r' });
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it('a held key does nothing until it is released', () => {
