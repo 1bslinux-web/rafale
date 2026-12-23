@@ -49,6 +49,8 @@ export interface PracticeConfig {
   codeLanguage?: string;
   /** The text of custom mode (your own text). */
   customText?: string;
+  /** Prose realigns on Space (see align.ts); code keeps every position. Prose when omitted. */
+  customKind?: 'prose' | 'code';
 }
 
 export interface NormalizedPracticeConfig {
@@ -63,6 +65,7 @@ export interface NormalizedPracticeConfig {
   codeId?: string;
   codeLanguage?: string;
   customText?: string;
+  customKind?: 'prose' | 'code';
 }
 
 export interface PracticeStats {
@@ -84,7 +87,10 @@ export interface PracticeSnapshot {
   status: PracticeStatus;
   mode: PracticeMode;
   targetText: string;
+  /** Letters jumped over are SKIPPED_CHAR, so positions match `targetText`. */
   typed: string;
+  /** Wrong keys typed while the caret waits at a space. */
+  extra: number;
   config: NormalizedPracticeConfig;
   elapsedMs: number;
   remainingMs: number | null;

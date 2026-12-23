@@ -1,4 +1,5 @@
 // stats.ts — WPM, raw WPM, accuracy, consistency and character states.
+import { SKIPPED_CHAR } from './align';
 import type { PracticeCharState, PracticeStats } from './types';
 
 export interface ComputeStatsInput {
@@ -67,7 +68,8 @@ export function computeStats(input: ComputeStatsInput): PracticeStats {
   const elapsedMs = Math.max(0, input.elapsedMs);
   const minutes = elapsedMs / 60000;
   const { correctChars, wrongChars } = countChars(input.targetText, input.typed);
-  const typedChars = input.typed.length;
+  let typedChars = 0;
+  for (const ch of input.typed) if (ch !== SKIPPED_CHAR) typedChars++;
   const wpm = minutes > 0 ? correctChars / 5 / minutes : 0;
   const rawWpm = minutes > 0 ? typedChars / 5 / minutes : 0;
   const total = Math.max(0, input.totalKeystrokes);

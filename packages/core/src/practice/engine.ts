@@ -4,6 +4,8 @@ import { mulberry32, randomSeed } from './rng';
 import { createWordGenerator } from './words';
 import type { WordGenOptions } from './words';
 import { computeStats } from './stats';
+import { SKIPPED_CHAR, alignProse, undoLast } from './align';
+import type { ProseMove } from './align';
 import { systemClock } from '../clock';
 import type { Clock } from '../clock';
 import type { Keystroke } from '../lesson/types';
@@ -45,6 +47,7 @@ export function normalizePracticeConfig(config: PracticeConfig = {}): Normalized
       ? { codeLanguage: config.codeLanguage }
       : {}),
     ...(typeof config.customText === 'string' && config.customText.length > 0 ? { customText: config.customText } : {}),
+    ...(config.customKind === 'code' || config.customKind === 'prose' ? { customKind: config.customKind } : {}),
   };
 }
 
@@ -57,6 +60,8 @@ export class PracticeEngine {
   private status: PracticeStatus = 'idle';
   private targetText = '';
   private typedText = '';
+  /** Wrong keys typed while the caret waits at a space. */
+  private extra = 0;
   private startedAt: number | null = null;
   private endedAt: number | null = null;
   /** When the test was paused (focus lost); null while running. */
@@ -130,6 +135,7 @@ export class PracticeEngine {
     this.rng = mulberry32(nextSeed);
     this.status = 'idle';
     this.typedText = '';
+    this.extra = 0;
     this.startedAt = null;
     this.endedAt = null;
     this.pausedAt = null;
@@ -229,6 +235,12 @@ export class PracticeEngine {
     if (now - this.startedAt >= durationMs) this.finishAt(this.startedAt + durationMs);
   }
 
+  /** Code is typed position by position; everything else realigns on Space. */
+  private align(at: number, ch: string): ProseMove {
+    if (this.config.mode === 'code' || this.config.customKind === 'code') return { kind: 'type' };
+    return alignProse(this.targetText, at, ch);
+  }
+
   /** Handles one printable character (space and newline included). */
   pressChar(ch: string): void {
     if (this.status === 'finished' || ch.length !== 1) return;
@@ -244,14 +256,27 @@ export class PracticeEngine {
     }
     if (this.config.mode !== 'time' && this.typedText.length >= this.targetText.length) return;
 
-    const expected = this.targetText[this.typedText.length];
-    this.totalKeystrokes++;
-    if (expected === ch) this.correctKeystrokes++;
     const from = this.typedText.length;
-    this.typedText += ch;
+    const move = this.align(from, ch);
+    let expected = this.targetText[from] ?? '';
+    if (move.kind === 'jump') {
+      // Every skipped letter counts as a miss; at the end of the text there is no space to type.
+      const skipped = move.separator - from;
+      expected = this.targetText[move.separator] ?? '';
+      this.typedText += SKIPPED_CHAR.repeat(skipped);
+      this.totalKeystrokes += skipped;
+    }
+    const ok = expected === ch;
+    if (move.kind === 'wait') this.extra++;
+    else {
+      this.extra = 0;
+      if (move.kind === 'type' || ok) this.typedText += ch;
+    }
+    if (move.kind !== 'jump' || ok) this.totalKeystrokes++;
+    if (ok) this.correctKeystrokes++;
 
     const elapsed = Math.max(0, now - (this.startedAt ?? now));
-    this.log.push({ t: elapsed, i: from, to: from + 1, expected: expected ?? '', typed: ch, ok: expected === ch });
+    this.log.push({ t: elapsed, i: from, to: this.typedText.length, expected, typed: ch, ok });
     const second = Math.floor(elapsed / 1000);
     this.secondBuckets.set(second, (this.secondBuckets.get(second) ?? 0) + 1);
 
@@ -263,14 +288,17 @@ export class PracticeEngine {
     }
   }
 
-  /** Deletes the last typed character; keystroke counters are kept. */
+  /** Deletes the last typed character (extra keys first, a jump at once); keystroke counters are kept. */
   backspace(): void {
-    if (this.status === 'finished' || this.pausedAt !== null || this.typedText.length === 0) return;
+    if (this.status === 'finished' || this.pausedAt !== null) return;
+    if (this.typedText.length === 0 && this.extra === 0) return;
     const from = this.typedText.length;
-    this.typedText = this.typedText.slice(0, -1);
+    if (this.extra > 0) this.extra--;
+    else this.typedText = undoLast(this.typedText);
+    const to = this.typedText.length;
     const now = this.effectiveNow(this.clock.now());
     const t = Math.max(0, now - (this.startedAt ?? now));
-    this.log.push({ t, i: from, to: from - 1, expected: this.targetText[from - 1] ?? '', typed: '\b', ok: false });
+    this.log.push({ t, i: from, to, expected: this.targetText[to] ?? '', typed: '\b', ok: false });
   }
 
   /** UI timer: finishes the test when time is up. */
@@ -341,6 +369,7 @@ export class PracticeEngine {
       mode: this.config.mode,
       targetText: this.targetText,
       typed: this.typedText,
+      extra: this.extra,
       config: { ...this.config },
       elapsedMs,
       remainingMs,
