@@ -29,8 +29,10 @@ function bestOf(session: SessionRecord): PersonalBest {
 export function migrateTracks(data: HistoryData, texts: readonly string[]): HistoryData {
   const ids = new Map<string, string>();
   for (const text of texts) {
-    // Longer texts are tracked part by part since v0.5; the old record covers the whole text.
-    if (splitTextParts(text).length === 1) ids.set(legacyTextId(text), textId(text));
+    // Flow types the split parts, which are trimmed. Longer texts are tracked part by part since
+    // v0.5; the old record covers the whole text.
+    const parts = splitTextParts(text);
+    if (parts.length === 1) ids.set(legacyTextId(text), textId(parts[0]!));
   }
 
   const isOld = (track: string): boolean =>

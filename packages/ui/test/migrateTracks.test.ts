@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyHistory, legacyTextId, textId } from '@rafale/core';
+import { emptyHistory, legacyTextId, splitTextParts, textId } from '@rafale/core';
 import type { HistoryData, SessionRecord } from '@rafale/core';
 import { migrateTracks } from '../src/history/migrate';
 import { HISTORY_KEY, createHistoryStore } from '../src/history/store';
@@ -108,6 +108,14 @@ describe('migrateTracks', () => {
     expect(out.bests).toEqual({ [newFlow]: best(50, 1), [newLesson]: { ...best(40, 2), stars: 3 } });
     expect(out.ghosts).toEqual({ [newLesson]: ghost(40, 2) });
     expect(migrateTracks(data, [])).toBe(data);
+  });
+
+  it('files an indented code text under the id Flow looks up', () => {
+    const text = '    foo(bar);\n    baz();';
+    const old = `flow:custom:${legacyTextId(text)}`;
+    const data = history({ sessions: [session(old, 'en-US', 1, 50)], bests: { [old]: best(50, 1) } });
+    const typed = splitTextParts(text)[0]!;
+    expect(Object.keys(migrateTracks(data, [text]).bests)).toEqual([`flow:custom:${textId(typed)}:en-US`]);
   });
 
   it('changes nothing the second time and never edits its input', () => {
