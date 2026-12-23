@@ -33,6 +33,11 @@ export async function installUpdate(
   onProgress: (fraction: number | null) => void,
 ): Promise<void> {
   if (pending === null || pending.version !== info.version) {
+    if (pending !== null) {
+      const previous = pending;
+      pending = null;
+      await previous.close().catch(() => {});
+    }
     pending = await check();
     if (pending === null || pending.version !== info.version) {
       throw new Error('the update is no longer offered');
@@ -42,17 +47,23 @@ export async function installUpdate(
   await flushAppStorage();
   let total = 0;
   let received = 0;
-  await update.downloadAndInstall((event) => {
-    if (event.event === 'Started') {
-      total = event.data.contentLength ?? 0;
-      onProgress(null);
-    } else if (event.event === 'Progress') {
-      received += event.data.chunkLength;
-      onProgress(total > 0 ? Math.min(1, received / total) : null);
-    } else {
-      onProgress(1);
-    }
-  });
+  try {
+    await update.downloadAndInstall((event) => {
+      if (event.event === 'Started') {
+        total = event.data.contentLength ?? 0;
+        onProgress(null);
+      } else if (event.event === 'Progress') {
+        received += event.data.chunkLength;
+        onProgress(total > 0 ? Math.min(1, received / total) : null);
+      } else {
+        onProgress(1);
+      }
+    });
+  } catch (error) {
+    pending = null;
+    await update.close().catch(() => {});
+    throw error;
+  }
   pending = null;
 }
 

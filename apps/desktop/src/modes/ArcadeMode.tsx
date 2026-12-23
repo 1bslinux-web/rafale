@@ -12,15 +12,18 @@ import {
   loadArcadeBest,
   recordArcadeScore,
   recordSession,
+  typeableWords,
 } from '@rafale/ui';
-import type { ArcadeBestTable, KeyboardEngine, ModePrefs, Translator } from '@rafale/ui';
-import { practiceLanguages } from '../practice-data';
+import type { ArcadeBestTable, KeyboardEngine, ModePrefs, SpeedUnit, Translator } from '@rafale/ui';
+import { practiceLanguageList, usePracticeLanguage } from '../practice-data';
 
 export interface ArcadeModeProps {
   prefs: ModePrefs;
   onChangePrefs: (patch: Partial<ModePrefs>) => void;
   keyboard: KeyboardEngine;
+  speedUnit: SpeedUnit;
   t: Translator;
+  blocked?: boolean;
   autoFocusOnMount?: boolean;
   volume?: number;
   muted?: boolean;
@@ -31,21 +34,24 @@ export function ArcadeMode({
   prefs,
   onChangePrefs,
   keyboard,
+  speedUnit,
   t,
+  blocked = false,
   autoFocusOnMount = true,
   volume,
   muted,
   onToggleMute,
 }: ArcadeModeProps) {
-  const language =
-    practiceLanguages.find((l) => l.id === prefs.practiceLanguage) ?? practiceLanguages[0]!;
-  const words = useMemo(
-    () =>
-      prefs.practiceWordSet === 'extended'
+  const language = usePracticeLanguage(prefs.arcadeLanguage);
+  const words = useMemo(() => {
+    if (language === null) return [];
+    const base =
+      prefs.arcadeWordSet === 'extended'
         ? language.source.words
-        : language.source.commonWords ?? language.source.words,
-    [language, prefs.practiceWordSet],
-  );
+        : language.source.commonWords ?? language.source.words;
+    const filtered = typeableWords(keyboard.layout, base);
+    return filtered.length > 0 ? filtered : base;
+  }, [language, prefs.arcadeWordSet, keyboard.layout]);
 
   const [bestTable, setBestTable] = useState<ArcadeBestTable>(() => loadArcadeBest());
   const bestId = arcadeBestId(prefs.arcadeGameMode, prefs.arcadeDifficulty);
@@ -57,7 +63,11 @@ export function ArcadeMode({
       if (snap.correctKeys + snap.wrongKeys === 0) return;
       recordSession(historyStore(), {
         mode: 'arcade',
-        track: arcadeTrack(prefs.arcadeDifficulty, prefs.arcadeGameMode),
+        track: arcadeTrack(prefs.arcadeDifficulty, prefs.arcadeGameMode, {
+          language: language?.id ?? prefs.arcadeLanguage,
+          wordSet: prefs.arcadeWordSet,
+          symbolWaves: prefs.arcadeSymbolWaves,
+        }),
         layoutId: keyboard.layout.id,
         startedAt: Date.now() - snap.elapsedMs,
         durationMs: snap.elapsedMs,
@@ -68,7 +78,16 @@ export function ArcadeMode({
         score,
       });
     },
-    [bestId, prefs.arcadeDifficulty, prefs.arcadeGameMode, keyboard.layout.id],
+    [
+      bestId,
+      prefs.arcadeDifficulty,
+      prefs.arcadeGameMode,
+      prefs.arcadeWordSet,
+      prefs.arcadeSymbolWaves,
+      prefs.arcadeLanguage,
+      language,
+      keyboard.layout.id,
+    ],
   );
 
   const menu = (
@@ -104,10 +123,10 @@ export function ArcadeMode({
           <select
             className="rf-select"
             aria-label={t('Arcade language')}
-            value={prefs.practiceLanguage}
-            onChange={(e) => onChangePrefs({ practiceLanguage: e.target.value })}
+            value={prefs.arcadeLanguage}
+            onChange={(e) => onChangePrefs({ arcadeLanguage: e.target.value })}
           >
-            {practiceLanguages.map((l) => (
+            {practiceLanguageList.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.label}
               </option>
@@ -117,17 +136,17 @@ export function ArcadeMode({
         <div className="rf-arcade-config-group" role="group" aria-label={t('Arcade options')}>
           <button
             type="button"
-            className={`rf-chip${prefs.practiceWordSet === 'common' ? ' is-active' : ''}`}
-            aria-pressed={prefs.practiceWordSet === 'common'}
-            onClick={() => onChangePrefs({ practiceWordSet: 'common' })}
+            className={`rf-chip${prefs.arcadeWordSet === 'common' ? ' is-active' : ''}`}
+            aria-pressed={prefs.arcadeWordSet === 'common'}
+            onClick={() => onChangePrefs({ arcadeWordSet: 'common' })}
           >
             {t('Common')}
           </button>
           <button
             type="button"
-            className={`rf-chip${prefs.practiceWordSet === 'extended' ? ' is-active' : ''}`}
-            aria-pressed={prefs.practiceWordSet === 'extended'}
-            onClick={() => onChangePrefs({ practiceWordSet: 'extended' })}
+            className={`rf-chip${prefs.arcadeWordSet === 'extended' ? ' is-active' : ''}`}
+            aria-pressed={prefs.arcadeWordSet === 'extended'}
+            onClick={() => onChangePrefs({ arcadeWordSet: 'extended' })}
           >
             {t('Extended')}
           </button>
@@ -152,6 +171,16 @@ export function ArcadeMode({
     </>
   );
 
+  if (language === null) {
+    return (
+      <main className="rf-main rf-main-arcade">
+        <div className="rf-loading" role="status">
+          {t('Loading…')}
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="rf-main rf-main-arcade">
     <div className="rf-arcade-mode">
@@ -163,7 +192,9 @@ export function ArcadeMode({
         gameMode={prefs.arcadeGameMode}
         layout={keyboard.layout}
         geometry={keyboard.geometry}
+        speedUnit={speedUnit}
         t={t}
+        blocked={blocked}
         autoFocusOnMount={autoFocusOnMount}
         bestScore={bestScore}
         onGameEnd={handleGameEnd}

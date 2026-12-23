@@ -3,25 +3,30 @@
 import { useCallback, useMemo } from 'react';
 import { readGhost } from '@rafale/core';
 import type { PracticeConfig, PracticeSnapshot } from '@rafale/core';
-import { PracticeView, flowTrack, historyStore, recordSession, useHistory } from '@rafale/ui';
+import { EMPTY_PRACTICE_SOURCE, PracticeView, flowTrack, historyStore, recordSession, useHistory } from '@rafale/ui';
 import type {
   KeyboardEngine,
   KeyVariant,
   ModePrefs,
   PracticeFinishInfo,
+  PracticeLanguageSource,
+  SpeedUnit,
   Translator,
   TypingSfxKind,
 } from '@rafale/ui';
-import { practiceLanguages } from '../practice-data';
+import { practiceLanguageList, usePracticeLanguage } from '../practice-data';
 import type { CustomLesson } from './TrainingMode';
 
 export interface FlowModeProps {
   prefs: ModePrefs;
   onChangePrefs: (patch: Partial<ModePrefs>) => void;
   keyboard: KeyboardEngine;
+  speedUnit: SpeedUnit;
+  metronomeWpm?: number;
   onFocusChange: (focused: boolean) => void;
   onSound: (kind: TypingSfxKind, variant?: KeyVariant) => void;
   t: Translator;
+  blocked?: boolean;
   autoFocusOnMount?: boolean;
   ghostEnabled: boolean;
   custom: CustomLesson | null;
@@ -32,15 +37,28 @@ export function FlowMode({
   prefs,
   onChangePrefs,
   keyboard,
+  speedUnit,
+  metronomeWpm = 0,
   onFocusChange,
   onSound,
   t,
+  blocked = false,
   autoFocusOnMount = true,
   ghostEnabled,
   custom,
   onClearCustom,
 }: FlowModeProps) {
   const history = useHistory();
+  const activeLanguage = usePracticeLanguage(prefs.practiceLanguage);
+  const sources = useMemo<PracticeLanguageSource[]>(
+    () =>
+      practiceLanguageList.map((entry) =>
+        activeLanguage !== null && entry.id === activeLanguage.id
+          ? activeLanguage
+          : { id: entry.id, label: entry.label, source: EMPTY_PRACTICE_SOURCE },
+      ),
+    [activeLanguage],
+  );
   const config = useMemo<PracticeConfig>(
     () =>
       custom !== null
@@ -52,6 +70,7 @@ export function FlowMode({
             punctuation: prefs.punctuation,
             numbers: prefs.numbers,
             wordSet: prefs.practiceWordSet,
+            codeLanguage: prefs.codeLanguage,
           },
     [
       custom,
@@ -61,14 +80,33 @@ export function FlowMode({
       prefs.punctuation,
       prefs.numbers,
       prefs.practiceWordSet,
+      prefs.codeLanguage,
     ],
   );
-  const track = flowTrack(prefs.practiceLanguage, config);
+  const trackForSnapshot = useCallback(
+    (snapshot: PracticeSnapshot) =>
+      flowTrack(prefs.practiceLanguage, snapshot.config, {
+        layoutId: keyboard.layout.id,
+        ...(snapshot.quote !== undefined ? { quoteId: snapshot.quote.id } : {}),
+        ...(snapshot.code !== undefined ? { codeId: snapshot.code.id } : {}),
+      }),
+    [prefs.practiceLanguage, keyboard.layout.id],
+  );
+  const baseTrack = flowTrack(prefs.practiceLanguage, config, { layoutId: keyboard.layout.id });
   const ghost = useMemo(
-    () => (ghostEnabled ? (readGhost(history, track) ?? null) : null),
+    () => (ghostEnabled ? (readGhost(history, baseTrack) ?? null) : null),
     // Read when the track changes; a new best does not swap the ghost under a running test.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ghostEnabled, track, history.sessions.length],
+    [ghostEnabled, baseTrack, history.sessions.length],
+  );
+  const ghostFor = useCallback(
+    (snapshot: PracticeSnapshot) => {
+      if (!ghostEnabled) return null;
+      const tKey = trackForSnapshot(snapshot);
+      return readGhost(history, tKey) ?? null;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ghostEnabled, trackForSnapshot, history.sessions.length],
   );
 
   const onConfigChange = useCallback(
@@ -80,6 +118,7 @@ export function FlowMode({
       if (patch.punctuation !== undefined) next.punctuation = patch.punctuation;
       if (patch.numbers !== undefined) next.numbers = patch.numbers;
       if (patch.wordSet !== undefined) next.practiceWordSet = patch.wordSet;
+      if (patch.codeLanguage !== undefined) next.codeLanguage = patch.codeLanguage;
       if (patch.mode !== undefined && custom !== null) onClearCustom();
       if (Object.keys(next).length > 0) onChangePrefs(next);
     },
@@ -96,7 +135,7 @@ export function FlowMode({
       const { stats } = snapshot;
       const result = recordSession(historyStore(), {
         mode: 'flow',
-        track,
+        track: trackForSnapshot(snapshot),
         layoutId: keyboard.layout.id,
         startedAt: Date.now() - stats.elapsedMs,
         durationMs: stats.elapsedMs,
@@ -112,25 +151,39 @@ export function FlowMode({
         isBest: result.isBest,
       };
     },
-    [track, keyboard.layout.id],
+    [trackForSnapshot, keyboard.layout.id],
   );
+
+  if (activeLanguage === null) {
+    return (
+      <main className="rf-main rf-main-flow">
+        <div className="rf-loading" role="status">
+          {t('Loading…')}
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="rf-main rf-main-flow">
       <PracticeView
-        sources={practiceLanguages}
+        sources={sources}
         language={prefs.practiceLanguage}
         onLanguageChange={onLanguageChange}
         config={config}
         onConfigChange={onConfigChange}
         layout={keyboard.layout}
         geometry={keyboard.geometry}
+        speedUnit={speedUnit}
         focusMode={prefs.focusMode}
+        metronomeWpm={metronomeWpm}
         onFocusChange={onFocusChange}
         onSound={onSound}
         t={t}
+        blocked={blocked}
         autoFocusOnMount={autoFocusOnMount}
         ghost={ghost}
+        ghostFor={ghostFor}
         onFinished={onFinished}
         {...(custom !== null ? { customTitle: custom.title } : {})}
         onClearCustom={onClearCustom}

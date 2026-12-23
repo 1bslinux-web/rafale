@@ -34,6 +34,7 @@ export default defineConfig({
             return 'react-vendor';
           }
           if (id.includes('/packages/core/')) return 'core-engine';
+          if (id.includes('/data/keyboards/')) return 'keyboard-data';
           return undefined;
         },
       },

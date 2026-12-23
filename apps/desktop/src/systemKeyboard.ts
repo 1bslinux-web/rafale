@@ -28,22 +28,68 @@ export function watchSystemKeyboard(
 ): () => void {
   if (!isTauri()) return () => {};
   let stopped = false;
+  let inFlight = false;
+  let focused = typeof document === 'undefined' ? true : !document.hidden;
+  let timer: ReturnType<typeof setInterval> | null = null;
   let lastKlid: string | null = null;
-  const check = async (): Promise<void> => {
-    const klid = await readActiveKlid();
-    if (stopped || klid === null || klid === lastKlid) return;
-    lastKlid = klid;
-    const id = layoutIdForKlid(layouts, klid);
-    const layout = id === null ? undefined : layouts.find((l) => l.id === id);
-    if (layout !== undefined) onLayout(layout);
+
+  const stopTimer = () => {
+    if (timer !== null) {
+      globalThis.clearInterval(timer);
+      timer = null;
+    }
   };
+
+  const check = async (): Promise<void> => {
+    if (stopped || inFlight) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    inFlight = true;
+    try {
+      const klid = await readActiveKlid();
+      if (stopped || klid === null || klid === lastKlid) return;
+      lastKlid = klid;
+      const id = layoutIdForKlid(layouts, klid);
+      const layout = id === null ? undefined : layouts.find((l) => l.id === id);
+      if (layout !== undefined) onLayout(layout);
+    } finally {
+      inFlight = false;
+    }
+  };
+
+  const startTimer = () => {
+    if (stopped || timer !== null) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    timer = globalThis.setInterval(() => void check(), POLL_MS);
+  };
+
+  const onFocus = () => {
+    focused = true;
+    void check();
+    startTimer();
+  };
+  const onBlur = () => {
+    focused = false;
+    stopTimer();
+  };
+  const onVisibility = () => {
+    if (typeof document !== 'undefined' && document.hidden) {
+      stopTimer();
+    } else if (focused) {
+      void check();
+      startTimer();
+    }
+  };
+
   void check();
-  const timer = globalThis.setInterval(() => void check(), POLL_MS);
-  const onFocus = () => void check();
+  if (focused) startTimer();
   globalThis.addEventListener('focus', onFocus);
+  globalThis.addEventListener('blur', onBlur);
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
   return () => {
     stopped = true;
-    globalThis.clearInterval(timer);
+    stopTimer();
     globalThis.removeEventListener('focus', onFocus);
+    globalThis.removeEventListener('blur', onBlur);
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
   };
 }

@@ -2,11 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { openFileBackedStorage, reportStorageError, setAppStorage } from '@rafale/ui';
+import { loadSettings, openFileBackedStorage, reportStorageError, setAppStorage } from '@rafale/ui';
 import '@rafale/ui/themes.css';
 import '@rafale/ui/styles.css';
 import './app.css';
 import { App } from './App';
+import { loadWords1k } from './practice-data';
 import { STORE_FILES } from './storeFiles';
 
 function browserStorage(): Storage | null {
@@ -28,6 +29,7 @@ async function installDesktopStorage(): Promise<void> {
     {
       read: (name) => invoke<string | null>('read_store', { name }),
       write: (name, contents) => invoke<void>('write_store', { name, contents }),
+      remove: (name) => invoke<void>('delete_store', { name }),
     },
     browserStorage(),
     (error) => {
@@ -60,4 +62,5 @@ function mount(): void {
 
 void installDesktopStorage()
   .catch((error) => console.error('Rafale: file storage unavailable, using localStorage', error))
+  .then(() => loadWords1k(loadSettings().keyboard.language).catch(() => {}))
   .finally(mount);

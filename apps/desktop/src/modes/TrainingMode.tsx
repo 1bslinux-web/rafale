@@ -27,12 +27,13 @@ import {
   tipsForKeys,
   trainingTrack,
   useAutoPause,
+  useCapsLock,
   useHistory,
   useLessonSession,
+  useMetronome,
   useSmartTypingInput,
 } from '@rafale/ui';
 import type { AppSettings, KeyboardEngine, KeyVariant, LessonRef, Translator, TypingSfxKind } from '@rafale/ui';
-import { usePressedKeys } from './usePressedKeys';
 
 const HOME_ROW_CODES = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'] as const;
 /** Goals for your own text: there is no course to take them from. */
@@ -120,6 +121,8 @@ export function TrainingMode({
     allowBackspace: settings.backspace,
     onFeedback,
   });
+  const capsLock = useCapsLock();
+  useMetronome(session.state === 'active', settings.metronomeWpm, () => onSound('beat'));
   expectedRef.current = session.expectedChar;
   const rating = rateLesson(session.stats, goals);
 
@@ -231,8 +234,6 @@ export function TrainingMode({
   useEffect(() => {
     resetSmartInput();
   }, [text, resetSmartInput]);
-  const pressedKeys = usePressedKeys();
-
   const combo = keyboard.comboFor(session.expectedChar);
   let activeStep = 0;
   if (smartInput.pendingDead !== null && combo !== null && combo.length > 1) {
@@ -240,8 +241,14 @@ export function TrainingMode({
     if (first !== undefined && 'dead' in first && first.dead === smartInput.pendingDead) activeStep = 1;
   }
   const comboNeedsHint = combo !== null && combo.some((step) => step.modifiers.length > 0 || 'dead' in step);
-  const activeKeys = combo === null ? [] : [...comboHighlightKeys(keyboard.geometry, combo, activeStep).keys()];
-  const activeTips = tipsForKeys(keyboard.geometry, activeKeys);
+  const activeKeySig = useMemo(
+    () => (combo === null ? '' : [...comboHighlightKeys(keyboard.geometry, combo, activeStep).keys()].join(',')),
+    [keyboard.geometry, combo, activeStep],
+  );
+  const activeTips = useMemo(
+    () => tipsForKeys(keyboard.geometry, activeKeySig === '' ? [] : activeKeySig.split(',')),
+    [keyboard.geometry, activeKeySig],
+  );
   const homeChars = useMemo(
     () => HOME_ROW_CODES.map((code) => keyboard.layout.keys[code]?.normal ?? ''),
     [keyboard.layout],
@@ -356,6 +363,7 @@ export function TrainingMode({
                 text={text}
                 results={session.results}
                 position={session.position}
+                fontScale={settings.fontScale}
                 paused={session.state === 'paused'}
                 pausedHint={t('Paused. Press any key to resume')}
                 focusLostHint={t('Click or press any key to continue')}
@@ -382,13 +390,14 @@ export function TrainingMode({
                   ghost !== undefined ? msg('Your ghost is waiting. Press any key to start') : msg('Start by pressing any key')
                 }
                 pausedHint={msg('Paused')}
+                capsLock={capsLock}
                 homeChars={homeChars}
                 t={t}
               />
             </div>
             {comboNeedsHint && (
               <div className="rf-combo-row">
-                <ComboHint steps={combo} activeStep={activeStep} layout={keyboard.layout} />
+                <ComboHint steps={combo} activeStep={activeStep} layout={keyboard.layout} platform={keyboard.geometry.options.platform} t={t} />
               </div>
             )}
             <div className="rf-lower">
@@ -398,7 +407,7 @@ export function TrainingMode({
                   geometry={keyboard.geometry}
                   combo={combo}
                   activeStep={activeStep}
-                  pressedKeys={pressedKeys}
+                  trackPressed
                   showFingerColors={settings.fingerColors}
                   showHands={settings.handGuide}
                   activeTips={activeTips}

@@ -2,7 +2,7 @@
 // the side rail with the five modes and Progress, the copy desk (dropped or pasted text) and the
 // dialogs. Each mode renders its own context bar and stage.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { buildWeakKeysDrill } from '@rafale/core';
+import { buildWeakBigramsDrill, buildWeakKeysDrill } from '@rafale/core';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import {
   CommandPalette,
@@ -12,6 +12,8 @@ import {
   KeyboardPicker,
   Rail,
   SettingsDrawer,
+  THEME_IDS,
+  THEME_LABELS,
   applyTheme,
   courseLabel,
   createTypingSfx,
@@ -20,6 +22,7 @@ import {
   msg,
   subscribeStorageError,
   translatorFor,
+  typeableWords,
   useKeyboardEngine,
   useSettings,
 } from '@rafale/ui';
@@ -39,7 +42,7 @@ import type {
 } from '@rafale/ui';
 import { curriculumFor } from './curriculum-data';
 import { keyboardLayouts } from './keyboard-data';
-import { practiceLanguages } from './practice-data';
+import { getCachedWords1k, loadWords1k, practiceLanguageList } from './practice-data';
 import { watchSystemKeyboard } from './systemKeyboard';
 import { checkForUpdate, installUpdate, restartApp } from './updates';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -120,9 +123,9 @@ export function App() {
   );
 
   useEffect(() => {
-    applyTheme();
+    applyTheme(settings.theme);
     document.documentElement.lang = settings.locale;
-  }, [settings.locale]);
+  }, [settings.theme, settings.locale]);
 
   // ---- Keyboard engine (shared by every mode) ----
   const keyboard = useKeyboardEngine({
@@ -130,7 +133,28 @@ export function App() {
     selection: settings.keyboard,
     onChange: (next: KeyboardSelection) => updateSettings({ keyboard: next }),
   });
-  const curriculum = useMemo(() => curriculumFor(keyboard.layout), [keyboard.layout]);
+  const [layoutWords, setLayoutWords] = useState<string[] | undefined>(() =>
+    getCachedWords1k(keyboard.layout.language),
+  );
+  useEffect(() => {
+    const lang = keyboard.layout.language;
+    const cached = getCachedWords1k(lang);
+    if (cached !== undefined) {
+      setLayoutWords(cached);
+      return;
+    }
+    let alive = true;
+    void loadWords1k(lang).then((words) => {
+      if (alive) setLayoutWords(words);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [keyboard.layout.language]);
+  const curriculum = useMemo(
+    () => curriculumFor(keyboard.layout, layoutWords),
+    [keyboard.layout, layoutWords],
+  );
 
   // On the desktop, follow the system keyboard layout (Win+Space) unless the user pinned one.
   const keyboardSelectionRef = useRef(settings.keyboard);
@@ -180,6 +204,7 @@ export function App() {
 
   // ---- Sounds: synthesized on demand, nothing to preload ----
   const sfxRef = useRef<TypingSfx | null>(null);
+  const testSoundTimersRef = useRef<number[]>([]);
   if (sfxRef.current === null) {
     sfxRef.current = createTypingSfx({ volume: settings.volume, muted: settings.muted, profile: settings.keySoundProfile });
   }
@@ -188,14 +213,37 @@ export function App() {
     sfxRef.current?.setMuted(settings.muted);
     sfxRef.current?.setProfile(settings.keySoundProfile);
   }, [settings.volume, settings.muted, settings.keySoundProfile]);
-  useEffect(() => () => sfxRef.current?.dispose(), []);
+  useEffect(
+    () => () => {
+      for (const id of testSoundTimersRef.current) window.clearTimeout(id);
+      testSoundTimersRef.current = [];
+      sfxRef.current?.dispose();
+    },
+    [],
+  );
   const keySoundsRef = useRef(settings.keySounds);
   keySoundsRef.current = settings.keySounds;
   const playSound = useCallback((kind: TypingSfxKind, variant?: KeyVariant, level?: number) => {
-    if (kind === 'key' && !keySoundsRef.current) return;
+    if ((kind === 'key' || kind === 'keyup') && !keySoundsRef.current) return;
     sfxRef.current?.play(kind, variant, level);
   }, []);
   const toggleMute = useCallback(() => updateSettings({ muted: !settings.muted }), [settings.muted, updateSettings]);
+
+  // Real key-release sound for the typing stages (matches keydown profile without fake delays).
+  useEffect(() => {
+    if (!settings.keySounds || settings.muted || modalBlocking) return;
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Escape', 'Tab'].includes(e.key)) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('.rf-typing, .rf-flow, .rf-surv, .rf-zen') == null) return;
+      const variant: KeyVariant =
+        e.key === ' ' ? 'space' : e.key === 'Enter' ? 'enter' : e.key === 'Backspace' ? 'back' : 'normal';
+      sfxRef.current?.play('keyup', variant);
+    };
+    window.addEventListener('keyup', onKeyUp);
+    return () => window.removeEventListener('keyup', onKeyUp);
+  }, [settings.keySounds, settings.muted, modalBlocking]);
 
   // ---- Screens ----
   const activeMode = settings.modePrefs.activeMode;
@@ -263,22 +311,47 @@ export function App() {
   const practiceWeakKeys = useCallback(
     (chars: readonly string[]) => {
       const preferred = settings.modePrefs.practiceLanguage;
-      const languages = [...practiceLanguages].sort(
+      const layout = keyboard.layout;
+      const languages = [...practiceLanguageList].sort(
         (a, b) => Number(b.id === preferred) - Number(a.id === preferred),
       );
-      let text = '';
-      for (const lang of languages) {
-        text = buildWeakKeysDrill(lang.source.words, chars);
-        if (text === '' && lang.source.commonWords !== undefined) {
-          text = buildWeakKeysDrill(lang.source.commonWords, chars);
+      void (async () => {
+        let text = '';
+        for (const lang of languages) {
+          const words = await loadWords1k(lang.id);
+          const pool = typeableWords(layout, words);
+          text = buildWeakKeysDrill(pool, chars, { locale: lang.id });
+          if (text !== '') break;
         }
-        if (text !== '') break;
-      }
-      // No word uses these keys (rare punctuation…): drill the characters themselves.
-      if (text === '') text = Array.from({ length: 6 }, () => chars.join(' ')).join(' ');
-      openText('training', { title: t('Weak keys'), text });
+        // No word uses these keys (rare punctuation…): drill the characters themselves.
+        if (text === '') text = Array.from({ length: 6 }, () => chars.join(' ')).join(' ');
+        openText('training', { title: t('Weak keys'), text });
+      })();
     },
-    [settings.modePrefs.practiceLanguage, openText, t],
+    [settings.modePrefs.practiceLanguage, keyboard.layout, openText, t],
+  );
+
+  // A short lesson from the words of the practice language that contain the weakest bigrams.
+  const practiceWeakBigrams = useCallback(
+    (bigrams: readonly string[]) => {
+      const preferred = settings.modePrefs.practiceLanguage;
+      const layout = keyboard.layout;
+      const languages = [...practiceLanguageList].sort(
+        (a, b) => Number(b.id === preferred) - Number(a.id === preferred),
+      );
+      void (async () => {
+        let text = '';
+        for (const lang of languages) {
+          const words = await loadWords1k(lang.id);
+          const pool = typeableWords(layout, words);
+          text = buildWeakBigramsDrill(pool, bigrams, { locale: lang.id });
+          if (text !== '') break;
+        }
+        if (text === '') text = Array.from({ length: 6 }, () => bigrams.join(' ')).join(' ');
+        openText('training', { title: t('Weak bigrams'), text });
+      })();
+    },
+    [settings.modePrefs.practiceLanguage, keyboard.layout, openText, t],
   );
 
   // Commands of the Ctrl+K palette: every mode, settings actions and every lesson.
@@ -300,7 +373,7 @@ export function App() {
         group: t('Actions'),
         label: t('Open settings'),
         icon: 'settings',
-        keywords: 'settings preferences ayarlar',
+        keywords: 'settings preferences ayarlar parametres reglages',
         run: () => setDrawerOpen(true),
       },
       {
@@ -308,7 +381,7 @@ export function App() {
         group: t('Actions'),
         label: t('Select keyboard'),
         icon: 'keyboard',
-        keywords: 'keyboard layout klavye',
+        keywords: 'keyboard layout klavye clavier disposition',
         run: () => setKeyboardPickerOpen(true),
       },
       {
@@ -316,48 +389,66 @@ export function App() {
         group: t('Actions'),
         label: t('Your text'),
         icon: 'file',
-        keywords: 'copy desk paste drop metin',
+        keywords: 'copy desk paste drop metin texte coller',
         run: () => setDesk({ open: true, source: null }),
       },
       {
         id: 'toggle:mute',
         group: t('Actions'),
         label: t('Toggle mute'),
+        hint: settings.muted ? t('On') : t('Off'),
         icon: 'volumeOff',
-        keywords: 'sound mute ses',
+        keywords: 'sound mute ses son muet',
         run: () => updateSettings({ muted: !settings.muted }),
       },
       {
         id: 'toggle:key-sounds',
         group: t('Actions'),
         label: t('Toggle key sounds'),
+        hint: settings.keySounds ? t('On') : t('Off'),
         icon: 'volume',
-        keywords: 'keys sound',
+        keywords: 'keys sound son touches',
         run: () => updateSettings({ keySounds: !settings.keySounds }),
       },
       {
         id: 'toggle:ghost',
         group: t('Actions'),
         label: t('Toggle ghost'),
+        hint: settings.ghost ? t('On') : t('Off'),
         icon: 'ghost',
-        keywords: 'race best',
+        keywords: 'race best fantome',
         run: () => updateSettings({ ghost: !settings.ghost }),
       },
       {
         id: 'toggle:hand-guide',
         group: t('Actions'),
         label: t('Toggle hand guide'),
+        hint: settings.handGuide ? t('On') : t('Off'),
         icon: 'keyboard',
-        keywords: 'hands',
+        keywords: 'hands mains el',
         run: () => updateSettings({ handGuide: !settings.handGuide }),
       },
       {
         id: 'toggle:finger-colors',
         group: t('Actions'),
         label: t('Toggle finger colors'),
+        hint: settings.fingerColors ? t('On') : t('Off'),
         icon: 'target',
-        keywords: 'zones',
+        keywords: 'zones doigts parmak',
         run: () => updateSettings({ fingerColors: !settings.fingerColors }),
+      },
+      {
+        id: 'toggle:theme',
+        group: t('Actions'),
+        label: t('Switch theme'),
+        hint: t(THEME_LABELS[settings.theme]),
+        icon: 'zen',
+        keywords: 'theme light dark daylight ultraviolet contrast tema',
+        run: () => {
+          const idx = THEME_IDS.indexOf(settings.theme);
+          const next = THEME_IDS[(idx + 1) % THEME_IDS.length]!;
+          updateSettings({ theme: next });
+        },
       },
     );
     curriculum.courses.forEach((course, courseIndex) => {
@@ -383,6 +474,7 @@ export function App() {
     settings.ghost,
     settings.handGuide,
     settings.fingerColors,
+    settings.theme,
     updateSettings,
   ]);
 
@@ -501,9 +593,12 @@ export function App() {
               prefs={settings.modePrefs}
               onChangePrefs={updateModePrefs}
               keyboard={keyboard}
+              speedUnit={settings.speedUnit}
+              metronomeWpm={settings.metronomeWpm}
               onFocusChange={setFocus}
               onSound={playSound}
               t={t}
+              blocked={modalBlocking}
               autoFocusOnMount={autoFocus}
               ghostEnabled={settings.ghost}
               custom={customFor('flow')}
@@ -514,6 +609,7 @@ export function App() {
               prefs={settings.modePrefs}
               onChangePrefs={updateModePrefs}
               keyboard={keyboard}
+              speedUnit={settings.speedUnit}
               effects={settings.survivalEffects}
               onFocusChange={setFocus}
               onSound={playSound}
@@ -526,8 +622,14 @@ export function App() {
               prefs={settings.modePrefs}
               onChangePrefs={updateModePrefs}
               keyboard={keyboard}
+              speedUnit={settings.speedUnit}
+              metronomeWpm={settings.metronomeWpm}
               soundProfile={settings.keySoundProfile}
-              onSoundProfile={(p) => updateSettings({ keySoundProfile: p, keySounds: true })}
+              onSoundProfile={(p) => {
+                sfxRef.current?.setProfile(p);
+                if (keySoundsRef.current) sfxRef.current?.play('key');
+                updateSettings({ keySoundProfile: p, keySounds: true });
+              }}
               onFocusChange={setFocus}
               onSound={playSound}
               t={t}
@@ -541,10 +643,12 @@ export function App() {
               prefs={settings.modePrefs}
               onChangePrefs={updateModePrefs}
               keyboard={keyboard}
+              speedUnit={settings.speedUnit}
               volume={settings.volume}
               muted={settings.muted}
               onToggleMute={toggleMute}
               t={t}
+              blocked={modalBlocking}
               autoFocusOnMount={autoFocus}
             />
           ) : (
@@ -555,6 +659,8 @@ export function App() {
               locale={settings.locale}
               t={t}
               onPracticeWeakKeys={practiceWeakKeys}
+              onPracticeWeakBigrams={practiceWeakBigrams}
+              dailyGoalMin={settings.dailyGoalMin}
               onOpenLesson={openLesson}
             />
           )}
@@ -564,7 +670,14 @@ export function App() {
   }
 
   return (
-    <div className={`rf-app${focus ? ' rf-focus' : ''}`} data-mode={screen}>
+    <div
+      className={`rf-app${focus ? ' rf-focus' : ''}`}
+      data-mode={screen}
+      style={{ ['--rf-font-scale' as string]: String(settings.fontScale) }}
+    >
+      <button type="button" className="rf-skip-link" onClick={focusActiveArea}>
+        {t('Skip to typing area')}
+      </button>
       <Rail
         items={MODE_ITEMS}
         extraItems={EXTRA_ITEMS}
@@ -589,15 +702,27 @@ export function App() {
           </div>
         </div>
       )}
-      {dropError !== null && (
-        <p className="rf-toast" role="alert">
-          {t(dropError)}
-        </p>
-      )}
-      {storageError && (
-        <p className="rf-toast" role="alert">
-          {t('Could not save your data. Check that the app can write to its folder.')}
-        </p>
+      {(dropError !== null || storageError) && (
+        <div className="rf-toast-stack">
+          {dropError !== null && (
+            <p className="rf-toast" role="alert">
+              <span>{t(dropError)}</span>
+            </p>
+          )}
+          {storageError && (
+            <p className="rf-toast" role="alert">
+              <span>{t('Could not save your data. Check that the app can write to its folder.')}</span>
+              <button
+                type="button"
+                className="rf-toast-dismiss"
+                onClick={() => setStorageError(false)}
+                aria-label={t('Close')}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </p>
+          )}
+        </div>
       )}
 
       <SettingsDrawer
@@ -606,9 +731,12 @@ export function App() {
         onChange={updateSettings}
         onClose={() => setDrawerOpen(false)}
         onTestSound={() => {
+          for (const id of testSoundTimersRef.current) window.clearTimeout(id);
           sfxRef.current?.play('key');
-          window.setTimeout(() => sfxRef.current?.play('key', 'space'), 140);
-          window.setTimeout(() => sfxRef.current?.play('complete'), 320);
+          testSoundTimersRef.current = [
+            window.setTimeout(() => sfxRef.current?.play('key', 'space'), 140),
+            window.setTimeout(() => sfxRef.current?.play('complete'), 320),
+          ];
         }}
         t={t}
         nativeKeyboard={isTauri()}

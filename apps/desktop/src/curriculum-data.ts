@@ -2,15 +2,16 @@
 // list of the layout's language. Generation is deterministic and cached per layout.
 import { buildCurriculum } from '@rafale/core';
 import type { Curriculum, LogicalLayout } from '@rafale/core';
-import { practiceLanguages } from './practice-data';
+import { getCachedWords1k } from './practice-data';
 
 const cache = new Map<string, Curriculum>();
 
-export function curriculumFor(layout: LogicalLayout): Curriculum {
-  const cached = cache.get(layout.id);
+export function curriculumFor(layout: LogicalLayout, words?: readonly string[]): Curriculum {
+  const list = words ?? getCachedWords1k(layout.language) ?? [];
+  const key = `${layout.id}:${list.length > 0 ? 'w' : '0'}`;
+  const cached = cache.get(key);
   if (cached !== undefined) return cached;
-  const words = practiceLanguages.find((l) => l.id === layout.language)?.source.words ?? [];
-  const curriculum = buildCurriculum(layout, { words });
-  cache.set(layout.id, curriculum);
+  const curriculum = buildCurriculum(layout, { words: list });
+  cache.set(key, curriculum);
   return curriculum;
 }
