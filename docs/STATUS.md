@@ -13,13 +13,20 @@ English and asks for the interface language (D21). A strict CSP protects the rel
 every mode, every lesson and the main settings actions. The keyboard catalogue holds fourteen layouts — the previous thirteen plus UK English
 (`en-GB`, KLID `00000809`, D33) — and the practice data covers seven languages with 26
 language-tagged code snippets synced between `data/practice/raw/code.json` and
-`data/practice/code/snippets.json`. Faz 1–6 improvements (prepared locally for `v0.5.0`) added curated **Ultraviolet**, **Daylight** and **High contrast**
+`data/practice/code/snippets.json`. Version 0.5.0 added curated **Ultraviolet**, **Daylight** and **High contrast**
 themes with font scaling, direct DOM caret/keycap updates, lazy per-language practice data
 chunks, GPU-optimized Arcade/Survival rendering, shared Web Audio context, bigram analysis
 and drills, real `keyup` sounds, metronome, daily practice goal, multi-part Copy Desk,
 Caps Lock warning badge, and accessibility/1024×640 polish (D33).
 
-The repository `github.com/1bslinux-web/rafale` is **public**. The anonymous history (D25) was
+**0.5.1 is prepared on the local branch `fix/v0.5.1` and not published.** It fixes nine bugs
+found by using 0.5.0 by hand (D34, `CHANGELOG.md`): unrecorded Arcade victories, an unreadable
+Arcade in Daylight, three ways to lose the history, result screens closed by typing on, Restart
+hidden in narrow windows, v0.4 Flow records not found, the welcome card returning, one slip
+spoiling a Flow test, and a repeated arrow in the Arcade language box.
+
+The repository `github.com/nazreb/rafale` (until 2026-12-23 `1bslinux-web/rafale`; GitHub
+redirects the old address) is **public**. The anonymous history (D25) was
 published on 2026-12-19: `main` was force-pushed over the old history, `v0.1.0` was moved to
 the rewritten commit and the stale `feat/progress-and-new-modes` branch was deleted. The
 remote's redesigned README and screenshots were re-committed on top of the anonymous history,
@@ -31,7 +38,8 @@ Signed releases **v0.2.0**, **v0.2.1** and **v0.3.0** were published on 2026-12-
 signature and `latest.json`. The in-app update from 0.2.0 to 0.2.1, from 0.2.1 to 0.3.0 and
 from 0.3.0 to 0.4.0 was verified end to end in the installed app on this PC (D26, D32); for
 0.3.0 and 0.4.0 the release notes travelled from the `CHANGELOG.md` section into both the
-GitHub release and the update manifest (D27). **v0.4.0** (latest) and **v0.3.0** are public;
+GitHub release and the update manifest (D27). **v0.5.0** (latest, published
+2026-12-23), **v0.4.0** and **v0.3.0** are public;
 `v0.1.0`, `v0.2.0` and `v0.2.1` are drafts and their remote tags were deleted (local tags
 kept) (D29). The README carries CI, release, license and download badges plus a 5-second gameplay
 GIF (`docs/images/gameplay.gif`), `.github/ISSUE_TEMPLATE/` holds bug and feature forms,
@@ -39,7 +47,7 @@ and issues #1–#3 are open `good first issue` tasks for translations, keyboard 
 quotes; the owner removed `CLAUDE.md` and `AGENTS.md`, so `CONTRIBUTING.md` and
 `docs/ARCHITECTURE.md` are the working references (D30). CI also runs `cargo fmt --check`
 and `cargo clippy --locked --all-targets -- -D warnings` on the
-Windows desktop job. Manifests are at **0.5.0** (local tag `v0.5.0`, ready to push).
+Windows desktop job. Manifests are at **0.5.1** (not tagged).
 
 The 2026-12-21 audit fixes shipped in **v0.4.0** (`dc272a4`): the Windows layout command
 returns the full KLID with `GetKeyboardLayoutNameW` (D31), a literal dead key resolves to the
@@ -54,6 +62,9 @@ dropped files are decoded as UTF-8, UTF-16 or Windows-1252.
 
 | Command | Result |
 | --- | --- |
+| `pnpm test` (0.5.1, 2026-12-23) | passed — 53 test files, 435 tests (core 12 / 138, ui 40 / 293, datagen 1 / 4) |
+| `pnpm typecheck`, `pnpm build:ui` (0.5.1, 2026-12-23) | passed — all 4 workspace packages; `index-*.js` 192.13 kB / gzip 63.86 kB |
+| `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo check --locked`, `cargo test --locked` (0.5.1, 2026-12-23) | passed — 15 tests, 0 warnings |
 | `pnpm data:generate` (2026-12-23) | wrote 7 languages, 6863 words, 140 quotes, 26 code snippets (with `language` metadata) |
 | `pnpm test` (2026-12-23) | passed — 47 test files, 390 tests (core 11 / 130, ui 35 / 256, datagen 1 / 4) |
 | `pnpm typecheck` (2026-12-23) | passed — all 4 workspace packages |
@@ -123,11 +134,10 @@ dropped files are decoded as UTF-8, UTF-16 or Windows-1252.
 ## Environment
 
 - Windows 11 (git-bash), Node v26.15.0, pnpm 10.34.7, rustc/cargo 1.100.0.
-- Repository `github.com/1bslinux-web/rafale`: public, one branch `main`. Public tags and
-  releases: **v0.4.0** (latest, signed, with `latest.json`) and **v0.3.0** (signed, with
-  `latest.json`). `v0.1.0`, `v0.2.0` and `v0.2.1` are drafts (invisible to the public,
+- Repository `github.com/nazreb/rafale`: public, one branch `main`. Public tags and
+  releases: **v0.5.0** (latest), **v0.4.0** and **v0.3.0**, all signed, with `latest.json`. `v0.1.0`, `v0.2.0` and `v0.2.1` are drafts (invisible to the public,
   visible to maintainers) and their remote tags are gone; their local annotated tags are
-  kept (D29). Version **0.4.0** in every manifest (`package.json` files,
+  kept (D29). Version **0.5.1** in every manifest (`package.json` files,
   `Cargo.toml`/`Cargo.lock`, `tauri.conf.json`).
 - Repository page: topics `keyboard, open-source, react, rust, tauri, touch-typing,
   typescript, typing-game, typing-tutor, windows`; issue templates in
@@ -139,7 +149,8 @@ dropped files are decoded as UTF-8, UTF-16 or Windows-1252.
   `tauri.conf.json` matches the `.pub` file (minisign key id `449364A887C705AC`); GitHub
   repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
   were set on 2026-12-17. Endpoint:
-  `https://github.com/1bslinux-web/rafale/releases/latest/download/latest.json`,
+  `https://github.com/nazreb/rafale/releases/latest/download/latest.json` from 0.5.1 on
+  (0.5.0 and earlier ask the old address and rely on GitHub's redirect),
   `windows.installMode: "passive"`, `bundle.createUpdaterArtifacts: true`.
 - Git credentials on this machine: `~/.gitconfig` maps
   `credential.https://github.com.helper` to the winget `gh.exe`
@@ -172,6 +183,8 @@ dropped files are decoded as UTF-8, UTF-16 or Windows-1252.
   layout.
 - **Crash before flush.** Writes flush on close and before an update installs; a hard crash
   can still lose the last queued write.
+- **The old repository name must stay unused.** Installed copies up to 0.5.0 look for updates at
+  `1bslinux-web/rafale`; a new repository with that name would end the redirect.
 - **Moving a release tag retriggers the Release workflow.** The workflow runs on every `v*`
   tag push; a tag move starts a rebuild of that tag (a `v0.1.0` rebuild was cancelled during
   this publication). Do not move or force-push release tags.
@@ -184,7 +197,7 @@ dropped files are decoded as UTF-8, UTF-16 or Windows-1252.
    and the 2026-12-21 audit fixes shipped in v0.4.0 (D31, D32). Next feature work: more
    layouts (Nordic, Cyrillic, AZERTY variants) and interface languages, or Windows code
    signing when a certificate becomes available.
-3. Cut the next release (0.5.0 for new features) with the documented bump → CHANGELOG
+3. Merge `fix/v0.5.1` and cut the 0.5.1 release with the documented bump → CHANGELOG
    section → commit → annotated tag → push flow (`CONTRIBUTING.md`, "Releasing"); its
    release notes come from the `CHANGELOG.md` section.
 4. Optionally run a real-build visual check of the import-confirmation dialog and the

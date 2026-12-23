@@ -40,7 +40,7 @@ Pure TypeScript, no dependencies, fully unit-tested. Time is injected through a 
 | `lesson/` | `LessonEngine`: one lesson text, key by key. Error modes `stop` (wait for the right key) and `advance` (mark and move on), optional backspace, pause and resume, per-character results (`pending`, `correct`, `corrected`, `wrong`). `stats.ts` computes WPM (correct characters / 5 per minute), raw WPM, keystroke accuracy and the star rating. |
 | `curriculum/` | `buildCurriculum(layout, options)`: generates the training courses from the physical keys of a layout — home, top and bottom rows, capitals, punctuation, numbers, words and sentences. Deterministic (seeded RNG); every lesson only uses keys learned so far. |
 | `keyboard/` | Logical layout model: four layers (normal, Shift, AltGr, Shift+AltGr), dead key composition and `resolveCharacter`, which returns the key steps needed to type a character. |
-| `practice/` | Flow engine: word streams for time, words, quote and code tests, live statistics and consistency. |
+| `practice/` | Flow engine: word streams for time, words, quote and code tests, live statistics and consistency. `align.ts` keeps prose in step with the words: Space after a missing letter jumps to the next word and extra letters wait at the space; code is typed position by position. |
 | `arcade/` | Space Defense engine: waves, enemy variants, lock-on, combos, power-ups, boss segments and scoring. |
 | `survival/` | `SurvivalEngine`: the clock that clean words extend and mistakes shorten, streak and momentum (which drives the speed effects). |
 | `history/` | Session records, personal bests and the history document (`records.ts`), keystroke analysis for "where you slowed down" (`analysis.ts`), ghost runs (`ghost.ts`) and weak-key practice targets and drills (`weakKeys.ts`). |
@@ -61,11 +61,14 @@ React 19 components and hooks, styled with plain CSS.
   restart callbacks) and small primitives (`ui/Button`, `Dialog`, `Kbd`, `Segmented`,
   `StarRating`, `Icon`).
 - `hooks/` — `useLessonSession` (React wrapper around `LessonEngine`), `useSettings`,
-  `useAutoPause` (pauses on blur, hidden tab or open dialog), `useResultShortcuts`.
+  `useAutoPause` (pauses on blur, hidden tab or open dialog), `useResultShortcuts` and
+  `keyGrace.ts` (result shortcuts answer only after 600 ms without a key).
 - `storage/` — `appStorage()` is the one place stores ask for storage: the installed backend
   (the desktop file store) or localStorage. `openFileBackedStorage` builds the synchronous
   cache over the desktop files, queues writes per file, migrates values left in localStorage
-  by older versions and exposes `flush()` for the close-time wait.
+  by older versions and exposes `flush()` for the close-time wait. A file that is unreadable or
+  not accepted by its store is set aside; one that is only unavailable is locked for the run
+  (never written). `errors.ts` carries both to the toasts in `components/StorageToasts.tsx`.
 - `keyboards/` — layout catalogue validation, physical geometries (ISO/ANSI × laptop/TKL/full ×
   Windows/Mac), key highlighting and `useSmartTypingInput`, which turns physical key events into
   characters of the selected layout, dead keys included. `detect.ts` matches web layout maps
@@ -77,7 +80,8 @@ React 19 components and hooks, styled with plain CSS.
   the heatmap, history and a "Practice weak keys" action; `App.practiceWeakKeys` turns the
   picked characters into a Training lesson with the practice language's words.
 - `history/` — the history and saved-text stores (application storage), track ids and
-  `recordSession`, which records a finished session with its analysis and ghost.
+  `recordSession`, which records a finished session with its analysis and ghost. `document.ts`
+  checks stored and imported documents; `migrate.ts` moves v0.4 records to today's track ids.
 - `sound/` — sounds synthesized with the Web Audio API (no audio files). `synth.ts` holds the
   audio context and the master bus (compressor and make-up gain); `typingSfx.ts` builds every
   sound (key profiles soft, thock and clicky, errors, bonus, heartbeat, stars) from tones and
@@ -113,7 +117,8 @@ The documents are stored under fixed keys — `rafale:settings:v1`, `rafale:hist
 folder (`app.rafale.desktop` on Windows, e.g.
 `%APPDATA%\app.rafale.desktop\settings.json`): `read_store` / `write_store` accept only the
 whitelisted names `settings`, `history`, `texts` and `arcade-best`, write each document via a
-temporary file and rename, and cap a document at 32 MB. The interface keeps a synchronous
+temporary file and rename, and cap a document at 32 MB. `set_aside_store` renames a document
+that cannot be used to `<name>.unreadable-<unix ms>.json` in the same folder. The interface keeps a synchronous
 in-memory cache and persists changes immediately in the background, and `flushAppStorage()`
 waits for that queue (used before closing the window and before an update installs). In the
 browser build
@@ -126,7 +131,7 @@ folder is untouched, so settings and history survive updates.
 
 ## data
 
-- `keyboards/layouts.json` — the thirteen supported layouts with their layers, dead keys,
+- `keyboards/layouts.json` — the fourteen supported layouts with their layers, dead keys,
   detection fingerprints and Windows layout ids (`windowsKlid`).
 - `practice/` — word lists, quotes and code snippets, generated by `packages/datagen` from the
   sources in `practice/raw` (`pnpm data:generate`).

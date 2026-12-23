@@ -74,7 +74,7 @@
 
 ## Layouts and languages
 
-- **Keyboard layouts:** English (US, Dvorak, Colemak), French (France, Canada, Switzerland), German (Germany, Switzerland), Turkish Q and F, Spanish, Italian and Portuguese
+- **Keyboard layouts:** English (US, UK, Dvorak, Colemak), French (France, Canada, Switzerland), German (Germany, Switzerland), Turkish Q and F, Spanish, Italian and Portuguese
 - **Keyboard shapes:** ISO or ANSI, laptop, tenkeyless or full-size, with Windows or Mac key caps
 - **Interface:** English, French, Turkish
 

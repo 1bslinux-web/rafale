@@ -284,3 +284,16 @@ metronome, daily goal tracking, 24,000-char multi-part Copy Desk, 26 language-ta
 snippets (synced with `data/practice/raw/code.json`), Caps Lock badge, and the 14th layout:
 UK English (`en-GB`, KLID `00000809`), differentiated from `en-US` via the `Backslash`
 fingerprint key.
+
+**D34. Data safety, v0.4 records and realigning Flow (v0.5.1, 2026-12-23).** A stored file is
+never replaced because Rafale cannot use it. One that can never be read (over 32 MB, not UTF-8,
+not a document of this version) is renamed to `<name>.unreadable-<unix ms>.json`; one that is
+only unavailable (locked by another program), or that cannot be renamed, is not written for the
+rest of the run. Both raise a toast. The history document stays at version 1 although v0.5 track
+ids differ from v0.4 ones, an exception to D18: v0.5.0 replaces a history whose version it does
+not know, so a higher number would cost anyone who goes back their whole history. Instead
+`migrateTracks` recognises old ids by their shape on every load and import, and does nothing
+when there are none. Quote and code records of v0.4 stay unmatched because they never named the
+text. In Flow, prose realigns on Space: skipped letters count as misses, extra letters wait at
+the space, and a forgotten space waits too. Code texts keep every position, since spaces matter
+there. Result shortcuts answer after 600 ms without a key, because a test can end mid-word.

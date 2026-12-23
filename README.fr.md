@@ -74,7 +74,7 @@
 
 ## Dispositions et langues
 
-- **Dispositions :** anglais (US, Dvorak, Colemak), français (France, Canada, Suisse), allemand (Allemagne, Suisse), turc Q et F, espagnol, italien et portugais
+- **Dispositions :** anglais (US, UK, Dvorak, Colemak), français (France, Canada, Suisse), allemand (Allemagne, Suisse), turc Q et F, espagnol, italien et portugais
 - **Formats de clavier :** ISO ou ANSI, portable, sans pavé numérique ou complet, touches Windows ou Mac
 - **Interface :** Anglais, français, turc
 

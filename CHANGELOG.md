@@ -6,6 +6,34 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-23
+
+### Fixed
+
+- **Arcade victories are recorded.** Finishing the campaign by typing the last word now saves
+  the session and the record, and shows the record line on the victory screen.
+- **Arcade in the Daylight theme:** the arena stays dark, so words and selected options are
+  readable again.
+- **Data files are never silently replaced.** A settings, history, saved-texts or Arcade file
+  that is too large, damaged or from another version is kept in the app folder under another
+  name, and a message says so. A file that is only locked is left alone; its changes are not
+  saved until you restart Rafale.
+- **History import** rejects a file without any session before asking to replace your history.
+- **Records from v0.4 are back.** Time and words tests, and your own texts that are still
+  saved, are matched to the keyboard layout they were typed on, with their ghosts. Quote and
+  code records from v0.4 cannot be matched: that version did not store which text was typed.
+- **Result screens wait until you stop typing** (0.6 seconds) before Space, Enter, Esc or R act.
+  Clicks work at once.
+- **Restart stays visible in Flow** in narrow windows, as an icon.
+- **The welcome card** no longer comes back after you finish it with Start.
+- **One missing or extra letter in Flow** no longer spoils the rest of the test: Space moves on
+  to the next word, and extra letters wait at the space. Code still keeps every position.
+- The language box in Arcade shows a single arrow.
+
+### Changed
+
+- The app looks for updates at the project's new address (`github.com/nazreb/rafale`).
+
 ## [0.5.0] - 2026-12-23
 
 ### Added
