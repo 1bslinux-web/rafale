@@ -8,14 +8,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/1bslinux-web/rafale/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/1bslinux-web/rafale/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="CI status"></a>
-  <a href="https://github.com/1bslinux-web/rafale/releases/latest"><img src="https://img.shields.io/github/v/release/1bslinux-web/rafale?style=flat-square&amp;label=release" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/1bslinux-web/rafale?style=flat-square" alt="License: MIT"></a>
-  <a href="https://github.com/1bslinux-web/rafale/releases"><img src="https://img.shields.io/github/downloads/1bslinux-web/rafale/total?style=flat-square&amp;label=downloads" alt="Downloads"></a>
+  <a href="https://github.com/nazreb/rafale/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/nazreb/rafale/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="CI status"></a>
+  <a href="https://github.com/nazreb/rafale/releases/latest"><img src="https://img.shields.io/github/v/release/nazreb/rafale?style=flat-square&amp;label=release" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/nazreb/rafale?style=flat-square" alt="License: MIT"></a>
+  <a href="https://github.com/nazreb/rafale/releases"><img src="https://img.shields.io/github/downloads/nazreb/rafale/total?style=flat-square&amp;label=downloads" alt="Downloads"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/1bslinux-web/rafale/releases/latest"><img src="docs/images/download.svg" alt="Download for Windows" height="46"></a>
+  <a href="https://github.com/nazreb/rafale/releases/latest"><img src="docs/images/download.svg" alt="Download for Windows" height="46"></a>
 </p>
 
 <p align="center"><b>English</b> &nbsp; <a href="README.fr.md">Français</a></p>
@@ -80,7 +80,7 @@
 
 ## Install
 
-Get the installer from the [latest release](https://github.com/1bslinux-web/rafale/releases/latest).
+Get the installer from the [latest release](https://github.com/nazreb/rafale/releases/latest).
 Windows is the primary platform; macOS and Linux builds are possible with Tauri but not tested yet.
 The installer is not code-signed yet, so Windows SmartScreen may warn on the first manual run:
 click **More info → Run anyway**. In-app updates, once Rafale is installed, do not show this prompt.
