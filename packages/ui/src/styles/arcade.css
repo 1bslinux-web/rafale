@@ -1,116 +1,24 @@
-/* arcade.css — Space Defense: HUD, canvas, overlays, wave banners and summaries. */
-.rf-arcade-mode {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
+/* arcade.css — Space Defense: the arena fills the stage; readouts, menu, upgrade choice and
+ * results lie flat on top of it, left aligned. */
+.rf-main-arcade {
+  max-width: none;
+  gap: 0;
+  padding: 0;
 }
-.rf-arcade-config {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 8px 10px;
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-}
-.rf-arcade-config label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.78em;
-  color: var(--c-text-muted);
-}
-.rf-arcade-config select {
-  font: inherit;
-  color: var(--c-text);
-  background-color: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-sm);
-  padding: 3px 26px 3px 8px;
-}
-.rf-arcade-config-group { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-
 .rf-arcade {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 10px;
   width: 100%;
-  outline: none;
   min-height: 0;
-}
-.rf-arcade-hud {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-  padding: 8px 12px;
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-}
-.rf-arcade-hud-item { display: inline-flex; align-items: baseline; gap: 6px; }
-.rf-arcade-hud-item span {
-  font-size: 0.8em;
-  letter-spacing: 0.01em;
-  color: var(--c-text-muted);
-}
-.rf-arcade-hud-item b {
-  font-family: var(--f-type);
-  font-size: 1.08em;
-  font-variant-numeric: tabular-nums;
-}
-.rf-arcade-hud-item em { font-style: normal; color: var(--c-amber); font-size: 0.78em; }
-.rf-arcade-lives { display: inline-flex; gap: 5px; align-items: center; }
-.rf-arcade-lives i {
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  border: 1px solid var(--c-border-strong);
-  background: transparent;
-  display: inline-block;
-}
-.rf-arcade-lives i.is-on {
-  background: var(--c-accent);
-  border-color: var(--c-accent);
-  box-shadow: 0 0 8px var(--glow-accent);
-}
-.rf-arcade-emp {
-  margin-left: auto;
-  font: inherit;
-  font-size: 0.78em;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--c-text-muted);
-  background: linear-gradient(
-    90deg,
-    var(--c-accent-soft) var(--emp, 0%),
-    var(--c-surface-2) var(--emp, 0%)
-  );
-  border: 1px solid var(--c-border);
-  border-radius: 999px;
-  padding: 4px 12px;
-  cursor: pointer;
-}
-.rf-arcade-emp:disabled { opacity: 0.75; cursor: default; }
-.rf-arcade-emp.is-ready {
-  color: var(--c-text);
-  border-color: var(--c-amber);
-  box-shadow: 0 0 14px var(--glow-amber);
+  outline: none;
 }
 .rf-arcade-canvas-wrap {
   position: relative;
   flex: 1 1 0;
-  height: 0;
-  min-height: 260px;
-  background: var(--c-bg);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
+  min-height: 0;
   overflow: hidden;
-  box-shadow: var(--shadow-1);
+  background: var(--arc-space);
 }
 .rf-arcade-canvas {
   position: absolute;
@@ -119,378 +27,417 @@
   width: 100%;
   height: 100%;
 }
-.rf-arcade-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  text-align: center;
-  padding: 20px;
-  background: color-mix(in srgb, var(--c-bg) 72%, transparent);
-  backdrop-filter: blur(2px);
-}
-.rf-arcade-overlay h2 { margin: 0; font-size: 1.35em; letter-spacing: 0.02em; }
-.rf-arcade-overlay p { margin: 0; max-width: 560px; color: var(--c-text-muted); line-height: 1.55; font-size: 0.9em; }
-.rf-arcade-overlay kbd {
-  font-family: var(--f-type);
-  font-size: 0.9em;
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  border-radius: 4px;
-  padding: 0 5px;
-  color: var(--c-text);
-}
-.rf-arcade-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-  gap: 8px;
-  width: min(520px, 92%);
-}
-.rf-arcade-summary > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 10px;
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-sm);
-}
-.rf-arcade-summary span {
-  font-size: 0.8em;
-  letter-spacing: 0.01em;
-  color: var(--c-text-muted);
-}
-.rf-arcade-summary b {
-  font-family: var(--f-type);
-  font-size: 1.15em;
-  font-variant-numeric: tabular-nums;
-  color: var(--c-accent);
-}
-.rf-arcade-dock { display: flex; flex-direction: column; gap: 6px; }
-.rf-arcade-dock-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.rf-arcade-hint { display: flex; align-items: center; min-height: 30px; }
-.rf-arcade-hint-text { font-size: 0.82em; color: var(--c-text-muted); }
-.rf-arcade-minikbd {
-  padding: 10px;
-  background: var(--c-bg);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-}
 
-/* ---- Arcade: canvas filling the remaining space ---- */
-.rf-arcade-mode {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-.rf-arcade {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-.rf-arcade-canvas-wrap {
-  flex: 1 1 0;
-  height: 0;
-  min-height: 280px;
-}
-
-.rf-arcade-mode {
-  max-width: 1180px;
-}
+/* ---- Readouts ---- */
 .rf-arcade-hud {
-  gap: 6px 4px;
-  padding: 6px 8px;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 16px;
+  padding: 12px clamp(16px, 2.2vw, 32px) 0;
+}
+.rf-arcade-hud-side {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 32px);
+  min-height: 40px;
+}
+.rf-arcade-hud-end {
+  grid-column: 3;
+  justify-content: flex-end;
 }
 .rf-arcade-hud-item {
-  padding: 2px 12px;
-  border-inline-start: 1px solid var(--c-border);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
-.rf-arcade-hud-item:first-child {
-  border-inline-start: 0;
+.rf-arcade-hud-item > span:first-child {
+  font-size: 13px;
+  color: var(--c-text-muted);
 }
 .rf-arcade-hud-item b {
-  font-size: 1.2em;
+  font-family: var(--f-stat);
+  font-size: 24px;
+  font-stretch: var(--f-num-stretch);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.rf-arcade-hud-combo.is-hot b {
+  color: var(--c-accent);
+}
+.rf-arcade-hud-score {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
 }
 .rf-arcade-hud-score b {
-  font-size: 1.45em;
-  color: var(--c-accent);
-  text-shadow: 0 0 20px var(--glow-accent);
+  font-family: var(--f-stat);
+  font-size: 40px;
+  font-stretch: var(--f-num-stretch);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
-
-.rf-arcade-lives {
-  padding: 0 10px;
+.rf-arcade-hud-score span:last-child {
+  font-size: 13px;
+  color: var(--c-text-muted);
+}
+.rf-arcade-pips {
+  display: inline-flex;
+  gap: 4px;
+}
+.rf-arcade-pips i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-text) 20%, transparent);
+  transition: background var(--dur-med) var(--ease-out);
+}
+.rf-arcade-pips i.is-on {
+  background: var(--c-accent);
 }
 .rf-arcade-lives i {
   width: 18px;
-  height: 7px;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 .rf-arcade-lives i.is-on {
-  background: var(--c-ok);
-  border-color: var(--c-ok);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--c-ok) 55%, transparent);
+  background: var(--c-text);
 }
-.rf-arcade-badges {
-  display: inline-flex;
-  gap: 6px;
-  margin-inline-start: auto;
-}
-.rf-arcade-badge {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  padding: 3px 8px;
-  border-radius: 999px;
-  color: var(--c-violet);
-  background: color-mix(in srgb, var(--c-violet) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--c-violet) 45%, transparent);
+.rf-arcade-hud-item.is-low .rf-arcade-lives i.is-on {
+  background: var(--c-err);
 }
 .rf-arcade-emp {
-  position: relative;
-  margin-left: 0;
-  min-height: 30px;
-}
-.rf-arcade-emp::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  box-shadow: 0 0 22px var(--glow-amber);
-  pointer-events: none;
-  opacity: 0;
-  will-change: opacity;
-}
-.rf-arcade-emp.is-ready::after {
-  animation: rf-arcade-emp-pulse 1.1s ease-in-out infinite;
-}
-@keyframes rf-arcade-emp-pulse {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 1; }
-}
-.rf-arcade-mute {
-  width: 32px;
-  min-height: 30px;
-}
-.rf-arcade-mute.is-muted {
-  color: var(--c-text-dim);
-}
-.rf-arcade-canvas-wrap {
-  background: var(--arc-space);
-  border-color: color-mix(in srgb, var(--c-accent) 18%, var(--c-border));
-  border-radius: var(--r-lg);
-  box-shadow: var(--panel-shadow), 0 30px 60px -40px color-mix(in srgb, var(--c-accent) 45%, transparent);
-}
-.rf-arcade-overlay {
-  background:
-    radial-gradient(ellipse at 50% 40%, rgba(73, 40, 194, 0.22), transparent 60%),
-    radial-gradient(ellipse at center, rgba(4, 6, 7, 0.5), rgba(4, 6, 7, 0.88));
-  backdrop-filter: blur(3px);
-  gap: 14px;
-}
-.rf-arcade-overlay h2 {
-  font-size: clamp(1.5rem, 3.2vw, 2.4rem);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-.rf-arcade-kicker {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: var(--c-accent);
-}
-.rf-arcade-title {
-  margin: 0;
-  font-size: clamp(2rem, 5vw, 3.6rem);
-  line-height: 1;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  background: var(--brand-gradient-text);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: 0 0 50px color-mix(in srgb, var(--c-accent) 30%, transparent);
-}
-.rf-arcade-menu {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  width: min(560px, 94%);
-}
-.rf-arcade-menu-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 12px;
-}
-.rf-arcade-menu-label {
-  font-size: var(--fs-xs);
+  gap: 9px;
+  min-height: 34px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.01em;
   color: var(--c-text-muted);
-}
-.rf-arcade-menu .rf-segmented {
-  align-self: center;
-}
-.rf-arcade-menu .rf-arcade-config {
-  justify-content: center;
   background: transparent;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 8px;
+}
+.rf-arcade-emp > i {
+  width: 46px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--c-text) 18%, transparent);
+}
+.rf-arcade-emp > i i {
+  display: block;
+  height: 100%;
+  background: var(--c-accent);
+  transform-origin: left;
+  transition: transform var(--dur-med) var(--ease-out);
+}
+.rf-arcade-emp.is-ready {
+  color: var(--c-on-accent);
+  background: var(--c-accent);
   border-color: transparent;
-  padding: 0;
+  cursor: pointer;
+}
+.rf-arcade-emp.is-ready .rf-kbd {
+  color: inherit;
+  background: rgba(0, 0, 0, 0.14);
+  border-color: rgba(0, 0, 0, 0.26);
+}
+.rf-arcade-emp:focus-visible {
+  outline: 2px solid var(--c-text);
+  outline-offset: 2px;
 }
 
-.rf-arcade-best {
-  font-family: var(--f-type);
-  font-size: var(--fs-sm);
-  color: var(--c-text-muted);
-}
-.rf-arcade-best b {
-  color: var(--c-amber);
-  font-weight: 600;
-}
-.rf-arcade-help {
-  max-width: 520px;
-  font-size: var(--fs-sm);
-  color: var(--c-text-muted);
-  line-height: 1.55;
-}
-.rf-arcade-record {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: var(--c-on-accent);
-  background: var(--c-amber);
-  border-radius: 999px;
-  padding: 4px 12px;
-  box-shadow: 0 0 24px var(--glow-amber);
-  animation: rf-arcade-pop 420ms var(--ease-out) both;
-}
-.rf-stars {
-  display: inline-flex;
-  gap: 6px;
-}
-.rf-star {
-  width: 30px;
-  height: 30px;
-  color: var(--c-text-dim);
-}
-.rf-star.is-on {
-  color: var(--c-amber);
-  filter: drop-shadow(0 0 10px var(--glow-amber));
-  animation: rf-arcade-pop 420ms var(--ease-out) both;
-}
-/* Earned stars are filled, the others outlined only */
-.rf-star.is-on svg {
-  fill: currentColor;
-}
-.rf-star:nth-child(2).is-on { animation-delay: 120ms; }
-.rf-star:nth-child(3).is-on { animation-delay: 240ms; }
-.rf-arcade-bonus {
-  font-size: var(--fs-sm);
-  color: var(--c-ok);
-  font-weight: 600;
-}
-.rf-arcade-actions {
+/* ---- Under the horizon: hint and keyboard ---- */
+.rf-arcade-dock {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 clamp(8px, 1.4vw, 20px) 4px clamp(16px, 2.2vw, 32px);
 }
-@keyframes rf-arcade-pop {
-  0% { transform: scale(0.6); opacity: 0; }
-  70% { transform: scale(1.08); opacity: 1; }
-  100% { transform: scale(1); }
+.rf-arcade-hint {
+  flex: 1 1 auto;
+  font-size: 13px;
+  color: var(--c-text-muted);
 }
+.rf-arcade-minikbd {
+  flex: 0 0 auto;
+  padding: 10px 10px 8px;
+  background: var(--c-bg);
+  border-block-start: 1px solid var(--c-border);
+}
+
+/* ---- Wave banner ---- */
 .rf-arcade-banner {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 30%;
+  inset: 46% 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   pointer-events: none;
   animation: rf-arcade-banner 1.7s var(--ease-out) both;
 }
 .rf-arcade-banner b {
-  font-size: clamp(1.8rem, 4.4vw, 3rem);
+  font-size: clamp(48px, 7vw, 84px);
+  font-stretch: var(--f-num-stretch);
   font-weight: 600;
-  letter-spacing: 0.18em;
-  color: var(--c-text);
-  text-shadow: 0 0 30px var(--glow-accent);
+  line-height: 1;
 }
 .rf-arcade-banner span {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 18px;
   color: var(--c-accent);
 }
-@keyframes rf-arcade-banner {
-  0% { opacity: 0; transform: translateY(14px) scale(0.96); }
-  18% { opacity: 1; transform: translateY(0) scale(1); }
-  78% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-10px); }
-}
-.rf-arcade-dock-row {
-  min-height: 34px;
-}
-.rf-arcade-start {
-  justify-content: safe center;
-  overflow-y: auto;
-  padding-block: 18px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--c-surface-hover) transparent;
-}
-.rf-arcade-banner.is-boss b {
-  color: var(--c-err);
-  text-shadow: 0 0 34px color-mix(in srgb, var(--c-err) 55%, transparent);
-}
+.rf-arcade-banner.is-boss b,
 .rf-arcade-banner.is-boss span {
   color: var(--c-err);
 }
-.rf-arcade-badge.is-streak {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--c-amber);
-  background: var(--c-amber-soft);
-  border-color: color-mix(in srgb, var(--c-amber) 45%, transparent);
+@keyframes rf-arcade-banner {
+  0% { opacity: 0; transform: translateX(-28px); }
+  16% { opacity: 1; transform: none; }
+  76% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateX(28px); }
 }
-.rf-arcade-hud-best-value {
+
+/* ---- Menu, pause, upgrades and results ---- */
+.rf-arcade-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: safe center;
+  gap: clamp(14px, 2.4vh, 24px);
+  --pad: clamp(28px, 6vw, 104px);
+  padding: 64px var(--pad) 32px;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--arc-space) 74%, transparent);
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-surface-hover) transparent;
+}
+/* The text column stays clear of the demo game, also in narrow windows. */
+.rf-arcade-start {
+  background: linear-gradient(
+    90deg,
+    var(--arc-space) 0,
+    color-mix(in srgb, var(--arc-space) 94%, transparent) max(38%, calc(var(--pad) + 400px)),
+    transparent max(58%, calc(var(--pad) + 560px))
+  );
+}
+.rf-arcade-end {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--arc-space) 88%, transparent) 0,
+    color-mix(in srgb, var(--arc-space) 70%, transparent) 40%,
+    transparent 76%
+  );
+}
+.rf-arcade-title {
+  margin: 0;
+  font-size: clamp(40px, 5.4vw, 72px);
+  font-stretch: var(--f-num-stretch);
+  font-weight: 600;
+  line-height: 0.96;
+  letter-spacing: -0.01em;
+}
+.rf-arcade-help {
+  max-width: 44ch;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
   color: var(--c-text-muted);
 }
-.rf-arcade-overlay .rf-arcade-title + .rf-arcade-record {
-  margin-top: -4px;
+.rf-arcade-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rf-arcade-menu-row {
+  display: grid;
+  grid-template-columns: 96px auto;
+  align-items: center;
+  justify-content: start;
+  gap: 14px;
+}
+.rf-arcade-menu-label {
+  font-size: 14px;
+  color: var(--c-text-muted);
+}
+.rf-arcade-menu-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.rf-arcade-menu-group > .rf-chip:first-child {
+  margin-inline-start: -9px;
+}
+.rf-arcade-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+/* A text-only button on its own lines up with the column above it. */
+.rf-arcade-actions > .rf-btn-ghost:first-child {
+  margin-inline-start: -14px;
+}
+.rf-arcade-best {
+  margin: 0;
+  font-size: 14px;
+  color: var(--c-text-muted);
+}
+.rf-arcade-best b {
+  font-family: var(--f-stat);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text);
+}
+.rf-arcade-final {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+  margin: 0;
+}
+.rf-arcade-final b {
+  font-family: var(--f-stat);
+  font-size: clamp(64px, 9vw, 112px);
+  font-stretch: var(--f-num-stretch);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.92;
+}
+.rf-arcade-final span {
+  font-size: 18px;
+  color: var(--c-text-muted);
+}
+.rf-arcade-final .is-record {
+  font-weight: 600;
+  color: var(--c-accent);
+}
+.rf-arcade-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px clamp(24px, 3vw, 44px);
+  margin: 0;
+}
+.rf-arcade-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rf-arcade-stats dd {
+  margin: 0;
+  font-family: var(--f-stat);
+  font-size: 30px;
+  font-stretch: var(--f-num-stretch);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+.rf-arcade-stats dt {
+  font-size: 13px;
+  color: var(--c-text-muted);
+}
+.rf-arcade-between-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+}
+.rf-arcade-offers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: min(960px, 100%);
+}
+.rf-arcade-offer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 176px;
+  padding: 18px 20px;
+  font: inherit;
+  text-align: start;
+  color: var(--c-text);
+  background: color-mix(in srgb, var(--c-surface) 82%, transparent);
+  border: 1px solid var(--c-border-strong);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color var(--dur-med) var(--ease-out), background var(--dur-med) var(--ease-out);
+}
+.rf-arcade-offer:hover {
+  background: var(--c-surface-2);
+}
+.rf-arcade-offer.is-selected {
+  border-color: color-mix(in srgb, var(--c-text) 48%, transparent);
+}
+.rf-arcade-offer.is-typing {
+  border-color: var(--c-accent);
+}
+.rf-arcade-offer:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+.rf-arcade-offer-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.rf-arcade-offer-name .rf-icon {
+  color: var(--c-accent);
+}
+.rf-arcade-offer-name em {
+  font-family: var(--f-stat);
+  font-style: normal;
+  color: var(--c-text-muted);
+}
+.rf-arcade-offer-text {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-text-muted);
+}
+.rf-arcade-offer-word {
+  margin-block-start: auto;
+  font-family: var(--f-type);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.rf-arcade-offer-word b {
+  color: var(--c-accent);
+  box-shadow: 0 3px 0 -1px var(--c-accent);
 }
 
+@media (max-width: 1120px) {
+  .rf-arcade-hud-side { gap: 14px; }
+  .rf-arcade-hud-score b { font-size: 32px; }
+}
 @media (max-height: 720px) {
-  .rf-arcade-title { font-size: clamp(1.6rem, 4vw, 2.6rem); }
-  .rf-arcade-overlay { gap: 10px; }
+  .rf-arcade-overlay { padding-block: 56px 16px; gap: 12px; }
+  .rf-arcade-title { font-size: clamp(36px, 4.6vw, 48px); }
+  .rf-arcade-final b { font-size: 72px; }
+  .rf-arcade-offer { min-height: 148px; padding: 14px 16px; }
 }
-
-@media (max-height: 680px) {
-  .rf-arcade-canvas-wrap { min-height: 210px; }
-  .rf-arcade-hud { padding: 4px 6px; gap: 4px 2px; }
-  .rf-arcade-hud-item { padding: 2px 8px; }
-  .rf-arcade-hud-score b { font-size: 1.25em; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .rf-arcade-emp.is-ready::after,
-  .rf-arcade-banner,
-  .rf-star.is-on,
-  .rf-arcade-record {
+  .rf-arcade-banner {
     animation: none;
   }
 }

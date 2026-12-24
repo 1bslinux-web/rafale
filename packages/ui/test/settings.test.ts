@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   STORAGE_KEY,
   defaultSettings,
+  followKeyboardLanguage,
   guessLayoutId,
   loadSettings,
   normalizeSettings,
@@ -145,6 +146,36 @@ describe('settings', () => {
     expect(s.keyboard.language).toBe('tr');
     expect(s.keyboard.geometry.enter).toBe('ansi');
     expect(s.keyboard.geometry.formFactor).toBe(defaultSettings().keyboard.geometry.formFactor);
+  });
+
+  it('takes missing word languages from the stored keyboard, not from the system', () => {
+    mockSystemLanguage('fr-CH');
+    const s = normalizeSettings({ keyboard: { layoutId: 'en-US' }, modePrefs: { zenLanguage: 'de' } });
+    expect(s.modePrefs).toMatchObject({
+      practiceLanguage: 'en',
+      survivalLanguage: 'en',
+      zenLanguage: 'de',
+      arcadeLanguage: 'en',
+    });
+  });
+
+  it('moves the word languages that matched the old keyboard to the new one', () => {
+    const prefs = {
+      ...defaultSettings().modePrefs,
+      practiceLanguage: 'en',
+      survivalLanguage: 'en',
+      zenLanguage: 'fr',
+      arcadeLanguage: 'en',
+    };
+    expect(followKeyboardLanguage(prefs, 'en', 'tr')).toMatchObject({
+      practiceLanguage: 'tr',
+      survivalLanguage: 'tr',
+      zenLanguage: 'fr', // chosen on purpose: kept
+      arcadeLanguage: 'tr',
+    });
+    // Same language, or a language without word lists: nothing changes.
+    expect(followKeyboardLanguage(prefs, 'en', 'en')).toBe(prefs);
+    expect(followKeyboardLanguage(prefs, 'en', 'ja')).toBe(prefs);
   });
 
   it('validates theme and fontScale settings', () => {

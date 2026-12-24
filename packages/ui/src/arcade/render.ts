@@ -1,6 +1,6 @@
-// render.ts — arcade canvas drawing: HiDPI viewport, parallax stars and nebula, vector ships
-// per variant (drone/scout/zigzag/tank/splitter/boss/powerup), rotating turret, shield arc (lives),
-// bullets, laser trails, explosion rings, shards, floating scores and a breach vignette.
+// render.ts — arcade canvas drawing: HiDPI viewport, nebula, stars that stretch into wind as the
+// combo grows, a planet horizon that doubles as the shield, vector ships per variant, the turret,
+// bullets, explosions, floating scores and a breach vignette.
 // Colours come from the CSS tokens (readArcadePalette); the fallbacks use the same values.
 import { arcadeMulberry32, ARCADE_BASE_Y, ARCADE_HEIGHT, ARCADE_WIDTH } from '@rafale/core';
 import type { ArcadeEnemy, ArcadePowerKind, ArcadeSnapshot, ArcadeVariant } from '@rafale/core';
@@ -18,6 +18,8 @@ export interface ArcadePalette {
   laser: string;
   base: string;
   labelBg: string;
+  planet: string;
+  horizon: string;
   ok: string;
   err: string;
   amber: string;
@@ -43,7 +45,9 @@ export const ARCADE_PALETTE: Readonly<ArcadePalette> = {
   accent: '#FF5CCB',
   laser: '#F2A0FF',
   base: '#C9B8FF',
-  labelBg: 'rgba(8, 6, 14, 0.86)',
+  labelBg: 'rgba(8, 6, 14, 0.78)',
+  planet: '#160B22',
+  horizon: '#B9A8FF',
   ok: '#5BE3A9',
   err: '#FF5D7D',
   amber: '#FFB86B',
@@ -69,6 +73,8 @@ const TOKEN_MAP: Readonly<Record<keyof ArcadePalette, string>> = {
   laser: '--arc-laser',
   base: '--arc-base',
   labelBg: '--arc-label-bg',
+  planet: '--arc-planet',
+  horizon: '--arc-horizon',
   ok: '--c-ok',
   err: '--c-err',
   amber: '--c-amber',
@@ -120,7 +126,7 @@ export function variantColor(palette: ArcadePalette, variant: ArcadeVariant): st
 
 export function powerColor(palette: ArcadePalette, power: ArcadePowerKind | null): string {
   if (power === 'shield') return palette.ok;
-  if (power === 'emp') return palette.amber;
+  if (power === 'emp') return palette.accent;
   return palette.violet;
 }
 
@@ -186,6 +192,16 @@ export interface FloatTextFx {
   size: number;
 }
 
+/** Lightning of the relay upgrade, from the destroyed target to the next one. */
+export interface ArcFx {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  life: number;
+  maxLife: number;
+}
+
 export interface RenderOptions {
   snapshot: ArcadeSnapshot;
   palette?: ArcadePalette;
@@ -203,14 +219,21 @@ export interface RenderOptions {
   bullets?: readonly BulletFx[];
   rings?: readonly RingFx[];
   texts?: readonly FloatTextFx[];
+  arcs?: readonly ArcFx[];
   /** Enemy id → hit flash (0..1). */
   hits?: ReadonlyMap<number, number>;
   /** Enemy id → wrong-key shake (0..1). */
   jitter?: ReadonlyMap<number, number>;
   /** Turret barrel angle (radians; 0 = up). */
   turretAngle?: number;
-  /** Demo ships drifting behind the idle menu. */
-  attract?: boolean;
+  /** How hard the wind blows (0..1, follows the combo multiplier). */
+  intensity?: number;
+  /** Distance the star field has travelled, in seconds at rest speed (defaults to the time). */
+  scroll?: number;
+  /** CSS pixels kept free above the arena for the readouts. */
+  insetTop?: number;
+  /** Shifts the arena sideways (CSS pixels), to make room for the menu. */
+  panX?: number;
   /** prefers-reduced-motion: no parallax, shake or pulses. */
   reducedMotion?: boolean;
 }
@@ -219,17 +242,22 @@ export const TURRET_X = ARCADE_WIDTH / 2;
 export const TURRET_Y = ARCADE_BASE_Y + 18;
 export const TURRET_BARREL = 34;
 const MONO = '"JetBrains Mono", "Cascadia Code", ui-monospace, monospace';
+const STAT = 'Bahnschrift, Inter, system-ui, sans-serif';
 const STAR_DRIFT = [5, 12, 24];
+/** The planet is a circle this large, so its horizon only bends slightly across the arena. */
+const PLANET_R = 5200;
 
-/** Fits world coordinates (1000×560) into the canvas CSS box (letterbox). */
-export function computeViewport(width: number, height: number, dpr: number): ViewportTransform {
+/** Fits world coordinates (1000×560) into the canvas CSS box; spare height goes above the arena. */
+export function computeViewport(width: number, height: number, dpr: number, insetTop = 0, panX = 0): ViewportTransform {
   const safeW = Math.max(1, width);
   const safeH = Math.max(1, height);
-  const scale = Math.min(safeW / ARCADE_WIDTH, safeH / ARCADE_HEIGHT);
+  const roomH = Math.max(1, safeH - Math.max(0, insetTop));
+  const scale = Math.min(safeW / ARCADE_WIDTH, roomH / ARCADE_HEIGHT);
+  const spare = roomH - ARCADE_HEIGHT * scale;
   return {
     scale,
-    offsetX: (safeW - ARCADE_WIDTH * scale) / 2,
-    offsetY: (safeH - ARCADE_HEIGHT * scale) / 2,
+    offsetX: (safeW - ARCADE_WIDTH * scale) / 2 + panX,
+    offsetY: insetTop > 0 ? insetTop + spare * 0.7 : spare / 2,
     width: safeW,
     height: safeH,
     dpr: Math.min(2, Math.max(1, dpr)),
@@ -355,7 +383,9 @@ function drawNebula(
   timeMs: number,
   still: boolean,
   span: WorldSpan,
+  strength: number,
 ): void {
+  ctx.globalAlpha = strength;
   const drift = still ? 0 : timeMs * 0.00004;
   const cached = getNebulaCanvas(p);
   if (cached !== null && typeof ctx.drawImage === 'function') {
@@ -368,6 +398,7 @@ function drawNebula(
       span.maxX - span.minX + 64,
       span.maxY - span.minY + 40,
     );
+    ctx.globalAlpha = 1;
     return;
   }
   const blobs: readonly [number, number, number, string][] = [
@@ -383,6 +414,7 @@ function drawNebula(
     ctx.fillStyle = g;
     ctx.fillRect(span.minX, span.minY, span.maxX - span.minX, span.maxY - span.minY);
   }
+  ctx.globalAlpha = 1;
 }
 
 function drawStars(
@@ -391,28 +423,40 @@ function drawStars(
   p: ArcadePalette,
   timeMs: number,
   still: boolean,
-  slow: boolean,
+  scroll: number,
+  wind: number,
   world: WorldSpan,
 ): void {
-  const span = ARCADE_BASE_Y - 10;
-  const t = timeMs / 1000;
-  const factor = slow ? 0.35 : 1;
+  const top = Math.min(0, world.minY);
+  const span = ARCADE_BASE_Y + 40 - top;
   // The star field tiles horizontally for the side bands (wide canvas).
   const offsets = [0];
   if (world.minX < 0) offsets.push(-ARCADE_WIDTH);
   if (world.maxX > ARCADE_WIDTH) offsets.push(ARCADE_WIDTH);
   ctx.fillStyle = p.star;
+  ctx.strokeStyle = p.star;
   for (const star of stars) {
-    const drift = still ? 0 : t * (STAR_DRIFT[star.layer] ?? 8) * factor;
-    const y = (star.y + drift) % span;
+    const speed = STAR_DRIFT[star.layer] ?? 8;
+    const y = top + ((star.y + (still ? 0 : scroll * speed)) % span);
     const twinkle = still ? 0.5 : 0.5 + 0.5 * Math.sin(timeMs * 0.0012 + star.phase);
-    ctx.globalAlpha = 0.14 + star.layer * 0.1 + 0.26 * twinkle;
+    // Speed shows as wind: with a combo the stars stretch into streaks.
+    const streak = still ? 0 : wind * speed * 2.6;
+    // Faint at the very top, where the readouts are.
+    const clear = Math.min(1, 0.25 + Math.max(0, y - streak - top) / 110);
+    ctx.globalAlpha = (0.14 + star.layer * 0.1 + 0.26 * twinkle) * clear;
     for (const off of offsets) {
       const x = star.x + off;
       if (x < world.minX - 4 || x > world.maxX + 4) continue;
       ctx.beginPath();
-      ctx.arc(x, y, star.r, 0, Math.PI * 2);
-      ctx.fill();
+      if (streak > 3) {
+        ctx.lineWidth = star.r * 1.3;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y - streak);
+        ctx.stroke();
+      } else {
+        ctx.arc(x, y, star.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
   ctx.globalAlpha = 1;
@@ -427,106 +471,156 @@ function dangerLevel(snapshot: ArcadeSnapshot): number {
   return Math.min(1, Math.max(0, max));
 }
 
-function drawBase(
+function horizonPath(ctx: CanvasRenderingContext2D, world: WorldSpan, lift = 0): void {
+  const half = Math.max(TURRET_X - world.minX, world.maxX - TURRET_X) + 40;
+  const a = Math.asin(Math.min(1, half / PLANET_R));
+  ctx.beginPath();
+  ctx.arc(TURRET_X, ARCADE_BASE_Y + PLANET_R, PLANET_R + lift, -Math.PI / 2 - a, -Math.PI / 2 + a);
+}
+
+/** The planet to defend. Its rim is the shield: it fades with every lost life. */
+function drawPlanet(
+  ctx: CanvasRenderingContext2D,
+  snapshot: ArcadeSnapshot,
+  p: ArcadePalette,
+  timeMs: number,
+  still: boolean,
+  wind: number,
+  world: WorldSpan,
+): void {
+  const pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin(timeMs * 0.009);
+  const shield = snapshot.lives / Math.max(1, snapshot.maxLives);
+  const lowLife = snapshot.lives <= 1 && snapshot.maxLives > 1 && snapshot.status === 'playing';
+  const rim = lowLife ? p.err : p.horizon;
+
+  // Air glow above the horizon: wide, faint strokes.
+  ctx.strokeStyle = rim;
+  for (const [width, alpha] of [[64, 0.035], [36, 0.05], [16, 0.08]] as const) {
+    ctx.globalAlpha = alpha * (0.5 + 0.5 * shield + wind * 0.8);
+    ctx.lineWidth = width;
+    horizonPath(ctx, world);
+    ctx.stroke();
+  }
+
+  ctx.globalAlpha = 1;
+  horizonPath(ctx, world);
+  ctx.lineTo(world.maxX + 40, world.maxY + 40);
+  ctx.lineTo(world.minX - 40, world.maxY + 40);
+  ctx.closePath();
+  ctx.fillStyle = p.planet;
+  ctx.fill();
+
+  ctx.globalAlpha = lowLife && !still ? 0.45 + 0.45 * pulse : 0.25 + 0.7 * shield;
+  ctx.lineWidth = 1 + 1.6 * shield;
+  horizonPath(ctx, world);
+  ctx.stroke();
+
+  // A target close to the ground turns the horizon rose.
+  const danger = dangerLevel(snapshot);
+  if (danger > 0) {
+    ctx.strokeStyle = p.err;
+    ctx.globalAlpha = danger * (0.3 + 0.45 * pulse);
+    ctx.lineWidth = 3;
+    horizonPath(ctx, world);
+    ctx.stroke();
+    ctx.globalAlpha = danger * 0.1;
+    ctx.lineWidth = 34;
+    horizonPath(ctx, world);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawTurret(
   ctx: CanvasRenderingContext2D,
   snapshot: ArcadeSnapshot,
   p: ArcadePalette,
   timeMs: number,
   angle: number,
+  recoil: number,
   still: boolean,
 ): void {
-  const danger = dangerLevel(snapshot);
-  // Defence line: turns red and pulses as danger grows.
-  const pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin(timeMs * 0.012);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = p.base;
-  ctx.globalAlpha = 0.28;
+  const pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin(timeMs * 0.006);
+  const ready = snapshot.empCharge >= snapshot.empMax && snapshot.status === 'playing';
+  const charge = Math.min(1, snapshot.empCharge / Math.max(1, snapshot.empMax));
+
+  // The EMP charge runs around the dome; a full one pulses.
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = p.dim;
+  ctx.globalAlpha = 0.35;
   ctx.beginPath();
-  ctx.moveTo(24, ARCADE_BASE_Y);
-  ctx.lineTo(ARCADE_WIDTH - 24, ARCADE_BASE_Y);
+  ctx.arc(TURRET_X, TURRET_Y + 4, 44, Math.PI, Math.PI * 2);
   ctx.stroke();
-  if (danger > 0) {
-    ctx.strokeStyle = p.err;
-    ctx.globalAlpha = danger * (0.35 + 0.4 * pulse);
-    ctx.lineWidth = 3;
+  if (charge > 0) {
+    ctx.strokeStyle = ready ? p.accent : p.horizon;
+    ctx.globalAlpha = ready ? 0.65 + 0.35 * pulse : 0.8;
     ctx.beginPath();
-    ctx.moveTo(24, ARCADE_BASE_Y);
-    ctx.lineTo(ARCADE_WIDTH - 24, ARCADE_BASE_Y);
+    ctx.arc(TURRET_X, TURRET_Y + 4, 44, Math.PI, Math.PI * (1 + charge));
     ctx.stroke();
+    if (ready) {
+      ctx.globalAlpha = 0.16 + 0.14 * pulse;
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.arc(TURRET_X, TURRET_Y + 4, 44, Math.PI, Math.PI * 2);
+      ctx.stroke();
+    }
   }
-  ctx.globalAlpha = 0.1;
-  ctx.strokeStyle = p.base;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(24, ARCADE_BASE_Y + 7);
-  ctx.lineTo(ARCADE_WIDTH - 24, ARCADE_BASE_Y + 7);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
+  ctx.lineCap = 'butt';
 
-  // Shield arc: one segment per life.
-  const maxLives = Math.max(1, snapshot.maxLives);
-  const start = Math.PI + 0.32;
-  const end = Math.PI * 2 - 0.32;
-  const gap = 0.05;
-  const seg = (end - start) / maxLives;
-  const lowLife = snapshot.lives === 1 && snapshot.status === 'playing';
-  for (let i = 0; i < maxLives; i++) {
-    const on = i < snapshot.lives;
-    ctx.strokeStyle = on ? (lowLife ? p.err : p.base) : p.dim;
-    ctx.globalAlpha = on ? (lowLife && !still ? 0.55 + 0.45 * pulse : 0.9) : 0.28;
-    ctx.lineWidth = on ? 4 : 2;
-    ctx.beginPath();
-    ctx.arc(TURRET_X, TURRET_Y + 8, 66, start + i * seg + gap, start + (i + 1) * seg - gap);
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-
-  // EMP ready: a pulsing ring around the turret.
-  if (snapshot.empCharge >= snapshot.empMax && snapshot.status === 'playing') {
-    ctx.strokeStyle = p.amber;
-    ctx.globalAlpha = still ? 0.5 : 0.25 + 0.35 * pulse;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(TURRET_X, TURRET_Y + 8, 78 + (still ? 0 : pulse * 4), Math.PI, Math.PI * 2);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-
-  // Turret: the barrel turns to the target; dome and core (halo pass replaces shadowBlur).
+  // Twin barrel, pushed back by every shot.
   ctx.save();
   ctx.translate(TURRET_X, TURRET_Y);
   ctx.rotate(angle);
-  ctx.fillStyle = p.laser;
-  ctx.globalAlpha = 0.24;
-  ctx.fillRect(-7, -TURRET_BARREL - 2, 14, TURRET_BARREL - 2);
+  const back = still ? 0 : recoil * 7;
   ctx.globalAlpha = 1;
   ctx.fillStyle = p.base;
-  ctx.fillRect(-4, -TURRET_BARREL, 8, TURRET_BARREL - 6);
+  ctx.fillRect(-6, -TURRET_BARREL + back, 4, TURRET_BARREL - 8);
+  ctx.fillRect(2, -TURRET_BARREL + back, 4, TURRET_BARREL - 8);
+  if (recoil > 0 && !still) {
+    ctx.fillStyle = p.laser;
+    ctx.globalAlpha = recoil * 0.8;
+    ctx.beginPath();
+    ctx.arc(0, -TURRET_BARREL - 1, 4 + 7 * recoil, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 
-  ctx.fillStyle = p.space;
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = p.planet;
   ctx.strokeStyle = p.base;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(TURRET_X, TURRET_Y + 8, 34, Math.PI, Math.PI * 2);
+  ctx.arc(TURRET_X, TURRET_Y + 6, 27, Math.PI, Math.PI * 2);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = p.accent;
-  ctx.globalAlpha = still ? 0.85 : 0.65 + 0.35 * pulse;
+  ctx.fillStyle = p.base;
+  ctx.globalAlpha = 0.22;
   ctx.beginPath();
-  ctx.arc(TURRET_X, TURRET_Y - 2, 6, 0, Math.PI * 2);
+  ctx.moveTo(TURRET_X, TURRET_Y + 6);
+  ctx.arc(TURRET_X, TURRET_Y + 6, 27, -Math.PI / 2, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = p.accent;
+  ctx.globalAlpha = still ? 0.9 : 0.7 + 0.3 * pulse;
+  ctx.beginPath();
+  ctx.arc(TURRET_X, TURRET_Y - 5, 5, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
 }
 
-function poly(ctx: CanvasRenderingContext2D, points: readonly (readonly [number, number])[]): void {
+type Point = readonly [number, number];
+
+function poly(ctx: CanvasRenderingContext2D, points: readonly Point[]): void {
   ctx.beginPath();
   points.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
   ctx.closePath();
 }
 
-/** Four-pointed star (sparkle) from the palette, for power-ups and decoration. */
+const mirror = (points: readonly Point[]): Point[] => points.map(([x, y]) => [-x, y] as const);
+
+/** Four-pointed star (sparkle) from the palette, for power-ups. */
 function sparkle(ctx: CanvasRenderingContext2D, r: number, inner = 0.28): void {
   const k = r * inner;
   ctx.beginPath();
@@ -538,129 +632,168 @@ function sparkle(ctx: CanvasRenderingContext2D, r: number, inner = 0.28): void {
   ctx.closePath();
 }
 
-const SCOUT_POLY: readonly (readonly [number, number])[] = [[0, 14], [-8, -10], [0, -5], [8, -10]];
-const ZIGZAG_CORE: readonly (readonly [number, number])[] = [[0, -14], [12, 0], [0, 14], [-12, 0]];
-const ZIGZAG_WING_L: readonly (readonly [number, number])[] = [[-12, 0], [-20, -6], [-17, 4]];
-const ZIGZAG_WING_R: readonly (readonly [number, number])[] = [[12, 0], [20, -6], [17, 4]];
-const TANK_HEX: readonly (readonly [number, number])[] = Array.from({ length: 6 }, (_, i) => {
-  const a = (Math.PI / 3) * i + Math.PI / 6;
-  return [Math.cos(a) * 19, Math.sin(a) * 19] as const;
-});
-const TANK_INNER_HEX: readonly (readonly [number, number])[] = TANK_HEX.map(([x, y]) => [x * 0.55, y * 0.55] as const);
-const SPLITTER_L: readonly (readonly [number, number])[] = [[-9, 12], [-19, -9], [-9, -4], [1, -9]];
-const SPLITTER_R: readonly (readonly [number, number])[] = [[9, 12], [-1, -9], [9, -4], [19, -9]];
-const BOSS_OUTER: readonly (readonly [number, number])[] = [[-62, -10], [-38, -26], [38, -26], [62, -10], [44, 14], [16, 22], [-16, 22], [-44, 14]];
-const BOSS_INNER: readonly (readonly [number, number])[] = [[-30, -12], [30, -12], [20, 8], [-20, 8]];
-const DRONE_POLY: readonly (readonly [number, number])[] = [[0, 16], [-14, -10], [0, -4], [14, -10]];
+/** A ship, described by its left half (nose down); the right half is its mirror image. */
+interface Ship {
+  left: readonly Point[];
+  right: readonly Point[];
+  /** Closed outline; null when the two halves are separate hulls. */
+  outline: readonly Point[] | null;
+  plate: readonly Point[] | null;
+  /** Engine x, y and flame length; engines off the axis are mirrored. */
+  engines: readonly (readonly [number, number, number])[];
+  /** Radius that holds the hull (reticle and label distance). */
+  radius: number;
+  below: number;
+}
 
-function drawHull(
-  ctx: CanvasRenderingContext2D,
-  enemy: ArcadeEnemy,
-  color: string,
-  p: ArcadePalette,
-  timeMs: number,
-  still: boolean,
-): void {
-  const fill = p.space;
-  ctx.fillStyle = fill;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = enemy.locked ? 2.4 : 1.7;
-  switch (enemy.variant) {
-    case 'scout': {
-      // Slim dart and engine trail
-      ctx.globalAlpha = 0.35;
-      ctx.beginPath();
-      ctx.moveTo(0, -8);
-      ctx.lineTo(0, -30);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      poly(ctx, SCOUT_POLY);
-      break;
-    }
-    case 'zigzag': {
-      poly(ctx, ZIGZAG_CORE);
+function ship(
+  left: readonly Point[],
+  engines: Ship['engines'],
+  options: { plate?: readonly Point[]; split?: boolean } = {},
+): Ship {
+  const right = mirror(left);
+  const axis = ([x]: Point) => x === 0;
+  const { plate } = options;
+  return {
+    left,
+    right,
+    outline: options.split ? null : [...left, ...[...right].reverse().filter((pt) => !axis(pt))],
+    plate: plate === undefined ? null : [...plate, ...[...mirror(plate)].reverse().filter((pt) => !axis(pt))],
+    engines: engines.flatMap(([x, y, len]) => (x === 0 ? [[x, y, len] as const] : [[x, y, len] as const, [-x, y, len] as const])),
+    radius: Math.max(...left.map(([x, y]) => Math.hypot(x, y))) + 9,
+    below: Math.max(...left.map(([, y]) => y)),
+  };
+}
+
+const SHIPS: Readonly<Record<Exclude<ArcadeVariant, 'powerup'>, Ship>> = {
+  drone: ship([[0, -7], [-6, -11], [-18, -14], [-10, 3], [0, 19]], [[-6, -11, 13]]),
+  scout: ship([[0, -9], [-4, -13], [-12, -18], [-6, -2], [-4, 7], [0, 23]], [[0, -10, 24]]),
+  zigzag: ship([[0, -8], [-8, -6], [-27, -17], [-17, 1], [-6, 6], [0, 14]], [[-9, -7, 12]]),
+  tank: ship([[0, -21], [-15, -21], [-25, -10], [-25, 8], [-14, 20], [0, 23]], [[-9, -21, 11]], {
+    plate: [[0, -11], [-10, -11], [-14, -1], [-8, 10], [0, 12]],
+  }),
+  splitter: ship([[-4, -13], [-21, -16], [-25, 2], [-11, 18], [-4, 7]], [[-13, -15, 12]], { split: true }),
+  boss: ship(
+    [[0, -30], [-34, -35], [-54, -25], [-82, -21], [-96, -2], [-64, 11], [-42, 14], [-24, 31], [0, 36]],
+    [[-20, -34, 20], [-46, -29, 14]],
+    { plate: [[0, -17], [-26, -17], [-36, -2], [-20, 13], [0, 18]] },
+  ),
+};
+
+function drawFlames(ctx: CanvasRenderingContext2D, hull: Ship, color: string, p: ArcadePalette, timeMs: number, phase: number, fade: number, still: boolean): void {
+  hull.engines.forEach(([x, y, length], i) => {
+    const flicker = still ? 0.85 : 0.8 + 0.2 * Math.sin(timeMs * 0.035 + phase + i * 2.1);
+    const len = length * flicker;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.34 * fade;
+    poly(ctx, [[x - 4, y + 1], [x + 4, y + 1], [x, y - len * 1.5]]);
+    ctx.fill();
+    ctx.fillStyle = p.text;
+    ctx.globalAlpha = 0.75 * fade;
+    poly(ctx, [[x - 2, y + 1], [x + 2, y + 1], [x, y - len * 0.7]]);
+    ctx.fill();
+  });
+}
+
+function drawShip(ctx: CanvasRenderingContext2D, enemy: ArcadeEnemy, color: string, p: ArcadePalette, timeMs: number, hit: number, fade: number, still: boolean): void {
+  if (enemy.variant === 'powerup') {
+    const spin = still ? 0 : timeMs * 0.0016;
+    const beat = still ? 1 : 1 + 0.08 * Math.sin(timeMs * 0.008);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.globalAlpha = 0.7 * fade;
+    ctx.beginPath();
+    ctx.arc(0, 0, 23 * beat, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.16 * fade;
+    ctx.fill();
+    ctx.save();
+    ctx.rotate(spin);
+    ctx.globalAlpha = fade;
+    sparkle(ctx, 16 * beat);
+    ctx.fill();
+    ctx.fillStyle = p.text;
+    sparkle(ctx, 7 * beat);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  const hull = SHIPS[enemy.variant];
+  drawFlames(ctx, hull, color, p, timeMs, enemy.phase, fade, still);
+
+  // Two facets lit from the right, over a solid base so stars never shine through.
+  const pieces = hull.outline !== null ? [hull.outline] : [hull.left, hull.right];
+  ctx.fillStyle = p.space;
+  ctx.globalAlpha = fade;
+  for (const piece of pieces) {
+    poly(ctx, piece);
+    ctx.fill();
+  }
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.3 * fade;
+  poly(ctx, hull.left);
+  ctx.fill();
+  ctx.globalAlpha = 0.62 * fade;
+  poly(ctx, hull.right);
+  ctx.fill();
+  if (hull.plate !== null) {
+    ctx.fillStyle = p.space;
+    ctx.globalAlpha = 0.45 * fade;
+    poly(ctx, hull.plate);
+    ctx.fill();
+  }
+  if (hit > 0) {
+    ctx.fillStyle = p.text;
+    ctx.globalAlpha = hit * 0.7 * fade;
+    for (const piece of pieces) {
+      poly(ctx, piece);
       ctx.fill();
-      ctx.stroke();
-      poly(ctx, ZIGZAG_WING_L);
-      ctx.stroke();
-      poly(ctx, ZIGZAG_WING_R);
-      break;
-    }
-    case 'tank': {
-      poly(ctx, TANK_HEX);
-      ctx.fill();
-      ctx.stroke();
-      ctx.globalAlpha = 0.5;
-      poly(ctx, TANK_INNER_HEX);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      return;
-    }
-    case 'splitter': {
-      poly(ctx, SPLITTER_L);
-      ctx.fill();
-      ctx.stroke();
-      poly(ctx, SPLITTER_R);
-      ctx.fill();
-      ctx.stroke();
-      ctx.globalAlpha = 0.6;
-      ctx.beginPath();
-      ctx.moveTo(-6, 0);
-      ctx.lineTo(6, 0);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      return;
-    }
-    case 'boss': {
-      poly(ctx, BOSS_OUTER);
-      ctx.fill();
-      ctx.stroke();
-      ctx.globalAlpha = 0.55;
-      poly(ctx, BOSS_INNER);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      // Remaining shield layers (pips)
-      const remaining = enemy.segments.length - enemy.segment;
-      const total = enemy.segments.length;
-      for (let i = 0; i < total; i++) {
-        ctx.globalAlpha = i < remaining ? 0.95 : 0.22;
-        ctx.fillStyle = i < remaining ? color : p.dim;
-        ctx.beginPath();
-        ctx.arc((i - (total - 1) / 2) * 12, -18, 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      return;
-    }
-    case 'powerup': {
-      const spin = still ? 0 : timeMs * 0.002;
-      const pulse = still ? 1 : 1 + 0.12 * Math.sin(timeMs * 0.008);
-      ctx.save();
-      ctx.rotate(spin);
-      ctx.fillStyle = color;
-      ctx.globalAlpha = 0.22;
-      sparkle(ctx, 24 * pulse);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      sparkle(ctx, 17 * pulse);
-      ctx.fill();
-      ctx.fillStyle = p.text;
-      sparkle(ctx, 7 * pulse);
-      ctx.fill();
-      ctx.restore();
-      return;
-    }
-    default: {
-      poly(ctx, DRONE_POLY);
     }
   }
-  ctx.fill();
-  ctx.stroke();
-  ctx.globalAlpha = 0.85;
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(0, 2, 2.2, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.lineJoin = 'round';
+  ctx.globalAlpha = fade;
+  for (const piece of pieces) {
+    poly(ctx, piece);
+    ctx.stroke();
+  }
+
+  const beat = still ? 0.8 : 0.7 + 0.3 * Math.sin(timeMs * 0.006 + enemy.phase);
+  if (enemy.variant === 'splitter') {
+    // The seam that holds the two halves together.
+    ctx.strokeStyle = p.text;
+    ctx.globalAlpha = beat * fade;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -9);
+    ctx.lineTo(0, 9);
+    ctx.stroke();
+  } else if (enemy.variant === 'boss') {
+    // One light per word that is still to be typed.
+    const total = enemy.segments.length;
+    for (let i = 0; i < total; i++) {
+      const on = i >= enemy.segment;
+      ctx.fillStyle = on ? p.text : p.dim;
+      ctx.globalAlpha = (on ? 1 : 0.4) * fade;
+      ctx.beginPath();
+      ctx.arc((i - (total - 1) / 2) * 15, -24, on ? 4 : 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = color;
+    ctx.globalAlpha = beat * fade;
+    ctx.beginPath();
+    ctx.arc(0, 0, 8, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = p.text;
+    ctx.globalAlpha = beat * fade;
+    ctx.beginPath();
+    ctx.arc(0, 0, enemy.variant === 'tank' ? 4 : 2.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.globalAlpha = 1;
 }
 
@@ -679,121 +812,113 @@ function drawEnemy(
   p: ArcadePalette,
   timeMs: number,
   hit: number,
-  jitter: number,
   still: boolean,
 ): void {
-  const base = enemy.variant === 'powerup' ? powerColor(p, enemy.power) : variantColor(p, enemy.variant);
-  const color = enemy.locked ? p.accent : base;
+  const color = enemy.variant === 'powerup' ? powerColor(p, enemy.power) : variantColor(p, enemy.variant);
+  // Targets fade in as they enter.
+  const fade = enemy.locked ? 1 : 0.2 + 0.8 * Math.min(1, enemy.y / 26);
+  const radius = enemy.variant === 'powerup' ? 30 : SHIPS[enemy.variant].radius;
 
   if (enemy.locked) {
-    // Lock: thin link from the turret to the target plus a rotating reticle
-    ctx.strokeStyle = p.accent;
-    ctx.globalAlpha = 0.22;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(TURRET_X, TURRET_Y - 8);
-    ctx.lineTo(enemy.x, enemy.y);
-    ctx.stroke();
     ctx.save();
     ctx.translate(enemy.x, enemy.y);
-    ctx.rotate(still ? 0 : timeMs * 0.0025);
-    ctx.globalAlpha = 0.75;
+    ctx.rotate(still ? 0 : timeMs * 0.0018);
+    ctx.strokeStyle = p.accent;
+    ctx.globalAlpha = 0.9;
     ctx.lineWidth = 2;
-    const r = enemy.variant === 'boss' ? 74 : 30;
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
+      const a = ((Math.PI * 2) / 3) * i;
       ctx.beginPath();
-      ctx.arc(0, 0, r, (Math.PI / 2) * i + 0.2, (Math.PI / 2) * (i + 1) - 0.2);
+      ctx.arc(0, 0, radius, a, a + 1.15);
       ctx.stroke();
     }
     ctx.restore();
-    ctx.globalAlpha = 1;
   }
 
   ctx.save();
   ctx.translate(enemy.x, enemy.y);
-  if (enemy.locked) {
-    ctx.globalAlpha = 0.2;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(0, 0, enemy.variant === 'boss' ? 56 : 24, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
+  if (!still) {
+    // Zigzags bank into their turns, everything else sways a little; a hit kicks the ship back.
+    const sway = Math.cos(enemy.phase + enemy.y / 45);
+    ctx.rotate(enemy.variant === 'zigzag' ? sway * -0.3 : enemy.variant === 'boss' ? 0 : sway * 0.06);
+    if (hit > 0) ctx.translate(0, -4 * hit);
   }
-  drawHull(ctx, enemy, color, p, timeMs, still);
-  if (hit > 0) {
-    // Hit flash: white ring over the hull
-    ctx.globalAlpha = hit * 0.85;
-    ctx.strokeStyle = p.text;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, enemy.variant === 'boss' ? 50 : 18, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
+  drawShip(ctx, enemy, color, p, timeMs, hit, fade, still);
   ctx.restore();
+}
 
-  // Word label: pill-shaped background, the typed part in the accent colour
+/** The word under a ship. Labels are drawn after all ships, so no hull ever covers a letter. */
+function drawLabel(ctx: CanvasRenderingContext2D, enemy: ArcadeEnemy, p: ArcadePalette, timeMs: number, jitter: number, dimmed: boolean, still: boolean): void {
   const word = enemy.word;
-  const fontSize = enemy.variant === 'boss' ? 22 : 19;
+  const fontSize = enemy.variant === 'boss' ? 26 : 21;
+  const below = enemy.variant === 'powerup' ? 23 : SHIPS[enemy.variant].below;
   ctx.font = `600 ${fontSize}px ${MONO}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  const fullWidth = measureCached(ctx, fontSize, word);
   const typed = word.slice(0, enemy.typed);
   const remaining = word.slice(enemy.typed);
+  const fullWidth = measureCached(ctx, fontSize, word);
   const typedWidth = measureCached(ctx, fontSize, typed);
   const shakeX = jitter > 0 && !still ? Math.sin(timeMs * 0.09) * 5 * jitter : 0;
-  const padX = 9;
-  const h = fontSize + 11;
-  const w = fullWidth + padX * 2;
-  const labelY = enemy.y + (enemy.variant === 'boss' ? 46 : 33);
+  const h = fontSize + 9;
+  const w = fullWidth + 16;
+  const labelY = enemy.y + below + 8 + h / 2;
   const x0 = enemy.x - w / 2 + shakeX;
-  const textX = x0 + padX;
+  const textX = x0 + 8;
 
-  ctx.fillStyle = p.labelBg;
-  roundRectPath(ctx, x0, labelY - h / 2, w, h, h / 2);
-  ctx.fill();
-  ctx.strokeStyle = jitter > 0 ? p.err : enemy.locked ? p.accent : base;
-  ctx.globalAlpha = enemy.locked || jitter > 0 ? 0.9 : 0.35;
-  ctx.lineWidth = enemy.locked ? 1.6 : 1;
-  ctx.stroke();
   ctx.globalAlpha = 1;
+  ctx.fillStyle = p.labelBg;
+  roundRectPath(ctx, x0, labelY - h / 2, w, h, 6);
+  ctx.fill();
+  if (jitter > 0) {
+    ctx.strokeStyle = p.err;
+    ctx.lineWidth = 1.6;
+    ctx.globalAlpha = Math.min(1, jitter * 1.4);
+    ctx.stroke();
+  }
+
   if (typed.length > 0) {
-    ctx.fillStyle = p.accent;
+    ctx.fillStyle = enemy.locked ? p.accent : p.dim;
+    ctx.globalAlpha = 1;
     ctx.fillText(typed, textX, labelY + 1);
   }
-  ctx.fillStyle = enemy.locked ? p.text : enemy.variant === 'powerup' ? base : p.text;
-  ctx.globalAlpha = enemy.locked ? 1 : 0.86;
+  ctx.fillStyle = enemy.variant === 'powerup' ? powerColor(p, enemy.power) : p.text;
+  // While a word is being typed the others step back a little.
+  ctx.globalAlpha = enemy.locked ? 1 : dimmed ? 0.66 : 0.95;
   ctx.fillText(remaining, textX + typedWidth, labelY + 1);
+  if (enemy.locked && word.length > 0) {
+    ctx.fillStyle = p.accent;
+    ctx.globalAlpha = 0.95;
+    ctx.fillRect(textX, labelY + h / 2 - 2.5, fullWidth * (enemy.typed / word.length), 2.5);
+  }
   ctx.globalAlpha = 1;
 }
 
-const ATTRACT: readonly { variant: ArcadeVariant; lane: number; speed: number; phase: number }[] = [
-  { variant: 'drone', lane: 0.16, speed: 26, phase: 0 },
-  { variant: 'zigzag', lane: 0.34, speed: 20, phase: 180 },
-  { variant: 'tank', lane: 0.55, speed: 14, phase: 60 },
-  { variant: 'scout', lane: 0.72, speed: 38, phase: 300 },
-  { variant: 'splitter', lane: 0.88, speed: 22, phase: 120 },
-];
-
-function drawAttract(ctx: CanvasRenderingContext2D, p: ArcadePalette, timeMs: number, still: boolean): void {
-  const span = ARCADE_BASE_Y + 80;
-  ctx.globalAlpha = 0.42;
-  for (const a of ATTRACT) {
-    const y = still ? 120 + a.phase * 0.6 : ((timeMs / 1000) * a.speed + a.phase) % span - 40;
-    const x = a.lane * ARCADE_WIDTH + (a.variant === 'zigzag' && !still ? Math.sin(y / 45) * 50 : 0);
-    const color = variantColor(p, a.variant);
-    ctx.save();
-    ctx.translate(x, y);
-    drawHull(
-      ctx,
-      { id: 0, word: '', typed: 0, x, y, speed: 0, kind: 'word', variant: a.variant, locked: false, baseX: x, phase: 0, segments: [''], segment: 0, mistakes: 0, power: null },
-      color,
-      p,
-      timeMs,
-      still,
-    );
-    ctx.restore();
+/** A jagged line that changes a few times a second (relay lightning). */
+function drawArcs(ctx: CanvasRenderingContext2D, arcs: readonly ArcFx[], p: ArcadePalette, still: boolean): void {
+  for (const arc of arcs) {
+    const alpha = Math.max(0, arc.life / arc.maxLife);
+    const steps = 7;
+    const dx = arc.x1 - arc.x0;
+    const dy = arc.y1 - arc.y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const shape = Math.floor(arc.life * 30);
+    ctx.beginPath();
+    ctx.moveTo(arc.x0, arc.y0);
+    for (let i = 1; i < steps; i++) {
+      const k = i / steps;
+      const off = still ? 0 : Math.sin(i * 12.9898 + shape * 78.233) * Math.min(16, len * 0.12);
+      ctx.lineTo(arc.x0 + dx * k - (dy / len) * off, arc.y0 + dy * k + (dx / len) * off);
+    }
+    ctx.lineTo(arc.x1, arc.y1);
+    ctx.strokeStyle = p.horizon;
+    ctx.globalAlpha = alpha * 0.3;
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    ctx.strokeStyle = p.text;
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = 2;
+    ctx.stroke();
   }
   ctx.globalAlpha = 1;
 }
@@ -815,15 +940,19 @@ export function renderArcadeScene(ctx: CanvasRenderingContext2D, options: Render
     bullets = [],
     rings = [],
     texts = [],
+    arcs = [],
     hits,
     jitter,
     turretAngle = 0,
-    attract = false,
+    intensity = 0,
+    scroll = timeMs / 1000,
+    insetTop = 0,
+    panX = 0,
     reducedMotion = false,
   } = options;
   const p = palette;
   const still = reducedMotion;
-  const view = computeViewport(width, height, dpr);
+  const view = computeViewport(width, height, dpr, insetTop, panX);
 
   // Background (clear in device pixels, then fill in CSS pixels)
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -846,16 +975,19 @@ export function renderArcadeScene(ctx: CanvasRenderingContext2D, options: Render
   );
 
   const slow = snapshot.slowMs > 0;
+  const wind = Math.min(1, Math.max(0, intensity));
   const world = visibleWorld(view);
-  drawNebula(ctx, p, timeMs, still, world);
-  drawStars(ctx, stars, p, timeMs, still, slow, world);
-  if (attract && snapshot.status === 'idle') drawAttract(ctx, p, timeMs, still);
-  drawBase(ctx, snapshot, p, timeMs, turretAngle, still);
+  drawNebula(ctx, p, timeMs, still, world, 0.62 + 0.38 * wind);
+  drawStars(ctx, stars, p, timeMs, still, scroll, wind, world);
+  drawPlanet(ctx, snapshot, p, timeMs, still, wind, world);
+  let recoil = 0;
+  for (const b of bullets) recoil = Math.max(recoil, 1 - b.t / b.duration);
+  drawTurret(ctx, snapshot, p, timeMs, turretAngle, recoil, still);
 
   // Shockwave (EMP) — wide soft outer stroke + crisp inner core replaces shadowBlur
   if (shockwave !== null && shockwave.alpha > 0) {
     const r = Math.max(1, shockwave.radius);
-    ctx.strokeStyle = p.amber;
+    ctx.strokeStyle = p.accent;
     ctx.globalAlpha = Math.max(0, shockwave.alpha) * 0.25;
     ctx.lineWidth = 16;
     ctx.beginPath();
@@ -870,7 +1002,7 @@ export function renderArcadeScene(ctx: CanvasRenderingContext2D, options: Render
   }
 
   for (const enemy of snapshot.enemies) {
-    drawEnemy(ctx, enemy, p, timeMs, hits?.get(enemy.id) ?? 0, jitter?.get(enemy.id) ?? 0, still);
+    drawEnemy(ctx, enemy, p, timeMs, hits?.get(enemy.id) ?? 0, still);
   }
 
   // Bullets: short light streaks from the barrel to the target
@@ -918,6 +1050,8 @@ export function renderArcadeScene(ctx: CanvasRenderingContext2D, options: Render
   }
   ctx.globalAlpha = 1;
 
+  drawArcs(ctx, arcs, p, still);
+
   // Explosion rings
   for (const ring of rings) {
     const k = 1 - Math.max(0, ring.life / ring.maxLife);
@@ -951,6 +1085,15 @@ export function renderArcadeScene(ctx: CanvasRenderingContext2D, options: Render
   }
   ctx.globalAlpha = 1;
 
+  // Words over everything that explodes; the locked one last.
+  const busy = snapshot.lockedEnemyId !== null;
+  for (const enemy of snapshot.enemies) {
+    if (!enemy.locked) drawLabel(ctx, enemy, p, timeMs, jitter?.get(enemy.id) ?? 0, busy, still);
+  }
+  for (const enemy of snapshot.enemies) {
+    if (enemy.locked) drawLabel(ctx, enemy, p, timeMs, jitter?.get(enemy.id) ?? 0, false, still);
+  }
+
   // Floating score texts
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -958,7 +1101,7 @@ export function renderArcadeScene(ctx: CanvasRenderingContext2D, options: Render
     const alpha = Math.max(0, ft.life / ft.maxLife);
     const rise = (1 - alpha) * 34;
     ctx.globalAlpha = Math.min(1, alpha * 1.6);
-    ctx.font = `700 ${ft.size}px ${MONO}`;
+    ctx.font = `600 ${ft.size}px ${STAT}`;
     ctx.fillStyle = ft.color;
     ctx.fillText(ft.text, ft.x, ft.y - rise);
   }
@@ -968,7 +1111,7 @@ export function renderArcadeScene(ctx: CanvasRenderingContext2D, options: Render
   if (slow) {
     ctx.fillStyle = p.violet;
     ctx.globalAlpha = 0.07 * Math.min(1, snapshot.slowMs / 600);
-    ctx.fillRect(0, 0, ARCADE_WIDTH, ARCADE_HEIGHT);
+    ctx.fillRect(world.minX, world.minY, world.maxX - world.minX, world.maxY - world.minY);
     ctx.globalAlpha = 1;
   }
 

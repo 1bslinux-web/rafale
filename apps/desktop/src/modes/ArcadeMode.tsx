@@ -90,6 +90,11 @@ export function ArcadeMode({
     ],
   );
 
+  const chip = (label: string, active: boolean, patch: Partial<ModePrefs>) => (
+    <button type="button" className={`rf-chip${active ? ' is-active' : ''}`} aria-pressed={active} onClick={() => onChangePrefs(patch)}>
+      {label}
+    </button>
+  );
   const menu = (
     <>
       <div className="rf-arcade-menu-row">
@@ -117,9 +122,9 @@ export function ArcadeMode({
           ]}
         />
       </div>
-      <div className="rf-arcade-config" aria-label={t('Arcade settings')}>
-        <label>
-          {t('Language')}
+      <div className="rf-arcade-menu-row">
+        <span className="rf-arcade-menu-label">{t('Words')}</span>
+        <div className="rf-arcade-menu-group">
           <select
             className="rf-select"
             aria-label={t('Arcade language')}
@@ -132,40 +137,17 @@ export function ArcadeMode({
               </option>
             ))}
           </select>
-        </label>
-        <div className="rf-arcade-config-group" role="group" aria-label={t('Arcade options')}>
-          <button
-            type="button"
-            className={`rf-chip${prefs.arcadeWordSet === 'common' ? ' is-active' : ''}`}
-            aria-pressed={prefs.arcadeWordSet === 'common'}
-            onClick={() => onChangePrefs({ arcadeWordSet: 'common' })}
-          >
-            {t('Common')}
-          </button>
-          <button
-            type="button"
-            className={`rf-chip${prefs.arcadeWordSet === 'extended' ? ' is-active' : ''}`}
-            aria-pressed={prefs.arcadeWordSet === 'extended'}
-            onClick={() => onChangePrefs({ arcadeWordSet: 'extended' })}
-          >
-            {t('Extended')}
-          </button>
-          <button
-            type="button"
-            className={`rf-chip${prefs.arcadeSymbolWaves ? ' is-active' : ''}`}
-            aria-pressed={prefs.arcadeSymbolWaves}
-            onClick={() => onChangePrefs({ arcadeSymbolWaves: !prefs.arcadeSymbolWaves })}
-          >
-            {t('Symbol waves')}
-          </button>
-          <button
-            type="button"
-            className={`rf-chip${prefs.arcadeHints ? ' is-active' : ''}`}
-            aria-pressed={prefs.arcadeHints}
-            onClick={() => onChangePrefs({ arcadeHints: !prefs.arcadeHints })}
-          >
-            {t('Hints')}
-          </button>
+          <span role="group" aria-label={t('Arcade options')}>
+            {chip(t('Common'), prefs.arcadeWordSet === 'common', { arcadeWordSet: 'common' })}
+            {chip(t('Extended'), prefs.arcadeWordSet === 'extended', { arcadeWordSet: 'extended' })}
+          </span>
+        </div>
+      </div>
+      <div className="rf-arcade-menu-row">
+        <span className="rf-arcade-menu-label">{t('Options')}</span>
+        <div className="rf-arcade-menu-group">
+          {chip(t('Symbol waves'), prefs.arcadeSymbolWaves, { arcadeSymbolWaves: !prefs.arcadeSymbolWaves })}
+          {chip(t('Hints'), prefs.arcadeHints, { arcadeHints: !prefs.arcadeHints })}
         </div>
       </div>
     </>
@@ -183,7 +165,6 @@ export function ArcadeMode({
 
   return (
     <main className="rf-main rf-main-arcade">
-    <div className="rf-arcade-mode">
       <ArcadeGame
         words={words}
         symbolWaves={prefs.arcadeSymbolWaves}
@@ -203,7 +184,6 @@ export function ArcadeMode({
         {...(muted !== undefined ? { muted } : {})}
         {...(onToggleMute !== undefined ? { onToggleMute } : {})}
       />
-    </div>
     </main>
   );
 }

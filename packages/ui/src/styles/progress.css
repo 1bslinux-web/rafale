@@ -333,7 +333,8 @@
 }
 .rf-lessonmap-row {
   display: grid;
-  grid-template-columns: minmax(90px, 150px) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(90px, 150px) auto auto;
+  justify-content: start;
   align-items: center;
   gap: 12px;
 }
@@ -347,11 +348,12 @@
 .rf-lessonmap-cells {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
+  gap: 4px;
+  min-width: 136px;
 }
 .rf-lessonmap-cell {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   padding: 0;
   border: 1px solid var(--c-border-strong);
   border-radius: 3px;
@@ -381,8 +383,11 @@
   justify-content: space-between;
   gap: 12px;
 }
-.rf-recent-more {
+/* Text-only buttons line up with the column they belong to. */
+.rf-recent-more,
+.rf-progress-weak {
   align-self: flex-start;
+  margin-inline-start: -14px;
 }
 .rf-recent-wrap {
   overflow-x: auto;

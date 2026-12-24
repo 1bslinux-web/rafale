@@ -25,6 +25,8 @@ Verified current state is in [STATUS.md](STATUS.md); evidence paths below may mo
 
 ## Done
 
+- **Arcade upgrades and pacing, visual pass, simpler README (2026-12-24, unreleased).** See
+  DECISIONS D35 and the `[Unreleased]` section of `CHANGELOG.md`.
 - **Roadmap Faz 1–6 polish, performance, themes, features and `en-GB` (2026-12-23).** Fixed
   ISO/numpad geometry, input/IME/dialog handling, Turkish Unicode folding, mode bugs, and
   async Rust atomic storage. Added speed unit & focus mode parity, `accents` curriculum,

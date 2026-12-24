@@ -121,6 +121,12 @@
   gap: 10px 14px;
   padding-top: 4px;
 }
+/* The three ways to use the text wrap together. */
+.rf-desk-actions {
+  display: flex;
+  gap: 10px;
+  margin-inline-start: auto;
+}
 .rf-desk-title {
   display: flex;
   align-items: center;
@@ -221,7 +227,7 @@
   }
   .rf-desk-raw,
   .rf-desk-preview {
-    height: clamp(120px, 22vh, 200px);
+    height: clamp(96px, 16vh, 200px);
   }
 }
 @media (max-height: 680px) {

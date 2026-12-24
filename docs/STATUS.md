@@ -1,4 +1,4 @@
-# Status — 2026-12-23
+# Status — 2026-12-24
 
 ## Summary
 
@@ -19,7 +19,10 @@ chunks, GPU-optimized Arcade/Survival rendering, shared Web Audio context, bigra
 and drills, real `keyup` sounds, metronome, daily practice goal, multi-part Copy Desk,
 Caps Lock warning badge, and accessibility/1024×640 polish (D33).
 
-**0.5.1 is prepared on the local branch `fix/v0.5.1` and not published.** It fixes nine bugs
+**Unreleased, on the local branch `feat/v0.6-arcade-polish`:** Arcade upgrades and pacing, a visual
+pass over every screen, two bug fixes in Settings and Flow, and a simpler README (D35, `CHANGELOG.md`).
+
+**0.5.1** was published on 2026-12-23. It fixes nine bugs
 found by using 0.5.0 by hand (D34, `CHANGELOG.md`): unrecorded Arcade victories, an unreadable
 Arcade in Daylight, three ways to lose the history, result screens closed by typing on, Restart
 hidden in narrow windows, v0.4 Flow records not found, the welcome card returning, one slip
@@ -38,16 +41,16 @@ Signed releases **v0.2.0**, **v0.2.1** and **v0.3.0** were published on 2026-12-
 signature and `latest.json`. The in-app update from 0.2.0 to 0.2.1, from 0.2.1 to 0.3.0 and
 from 0.3.0 to 0.4.0 was verified end to end in the installed app on this PC (D26, D32); for
 0.3.0 and 0.4.0 the release notes travelled from the `CHANGELOG.md` section into both the
-GitHub release and the update manifest (D27). **v0.5.0** (latest, published
-2026-12-23), **v0.4.0** and **v0.3.0** are public;
+GitHub release and the update manifest (D27). **v0.5.1** (latest) and **v0.5.0**, both published
+2026-12-23, **v0.4.0** and **v0.3.0** are public;
 `v0.1.0`, `v0.2.0` and `v0.2.1` are drafts and their remote tags were deleted (local tags
-kept) (D29). The README carries CI, release, license and download badges plus a 5-second gameplay
-GIF (`docs/images/gameplay.gif`), `.github/ISSUE_TEMPLATE/` holds bug and feature forms,
+kept) (D29). The README opens with an animated recording of Arcade
+(`docs/images/arcade.webp`) and has no badges (D35), `.github/ISSUE_TEMPLATE/` holds bug and feature forms,
 and issues #1–#3 are open `good first issue` tasks for translations, keyboard layouts and
 quotes; the owner removed `CLAUDE.md` and `AGENTS.md`, so `CONTRIBUTING.md` and
 `docs/ARCHITECTURE.md` are the working references (D30). CI also runs `cargo fmt --check`
 and `cargo clippy --locked --all-targets -- -D warnings` on the
-Windows desktop job. Manifests are at **0.5.1** (not tagged).
+Windows desktop job. Manifests are at **0.5.1**.
 
 The 2026-12-21 audit fixes shipped in **v0.4.0** (`dc272a4`): the Windows layout command
 returns the full KLID with `GetKeyboardLayoutNameW` (D31), a literal dead key resolves to the
@@ -62,6 +65,7 @@ dropped files are decoded as UTF-8, UTF-16 or Windows-1252.
 
 | Command | Result |
 | --- | --- |
+| Vitest in core, ui and datagen, typecheck in core, ui and desktop, `pnpm build:ui` (unreleased branch, 2026-12-24) | passed — 463 tests (core 156, ui 303, datagen 4) |
 | `pnpm test` (0.5.1, 2026-12-23) | passed — 54 test files, 439 tests (core 12 / 138, ui 41 / 297, datagen 1 / 4) |
 | `pnpm typecheck`, `pnpm build:ui` (0.5.1, 2026-12-23) | passed — all 4 workspace packages; `index-*.js` 192.13 kB / gzip 63.86 kB |
 | `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo check --locked`, `cargo test --locked` (0.5.1, 2026-12-23) | passed — 15 tests, 0 warnings |
@@ -126,24 +130,19 @@ dropped files are decoded as UTF-8, UTF-16 or Windows-1252.
   captured; the behaviour is covered by `progress.test.tsx`, `storageErrors.test.ts` and
   `pnpm build:ui`, and the Windows KLID path by the Rust tests and the `detect.ts` tests
   (no variant layout was installed on this PC for an end-to-end run).
-- **Social preview upload:** GitHub has no REST or GraphQL endpoint for the repository
-  social preview image (checked 2026-12-19), and the automation browser had no GitHub login
-  (the local profile copy could not decrypt Brave's cookies). Upload
-  `docs/images/social-preview.png` (1280×640) from Settings → Social preview → Edit.
 
 ## Environment
 
 - Windows 11 (git-bash), Node v26.15.0, pnpm 10.34.7, rustc/cargo 1.100.0.
 - Repository `github.com/nazreb/rafale`: public, one branch `main`. Public tags and
-  releases: **v0.5.0** (latest), **v0.4.0** and **v0.3.0**, all signed, with `latest.json`. `v0.1.0`, `v0.2.0` and `v0.2.1` are drafts (invisible to the public,
+  releases: **v0.5.1** (latest), **v0.5.0**, **v0.4.0** and **v0.3.0**, all signed, with `latest.json`. `v0.1.0`, `v0.2.0` and `v0.2.1` are drafts (invisible to the public,
   visible to maintainers) and their remote tags are gone; their local annotated tags are
   kept (D29). Version **0.5.1** in every manifest (`package.json` files,
   `Cargo.toml`/`Cargo.lock`, `tauri.conf.json`).
 - Repository page: topics `keyboard, open-source, react, rust, tauri, touch-typing,
   typescript, typing-game, typing-tutor, windows`; issue templates in
-  `.github/ISSUE_TEMPLATE/`; open issues #1–#3 (`good first issue`). Social preview image
-  is in the repo at `docs/images/social-preview.png` (1280×640) but not uploaded yet (see
-  skipped checks).
+  `.github/ISSUE_TEMPLATE/`; open issues #1–#3 (`good first issue`). A custom
+  social preview image is set (checked 2026-12-24); the one kept in the repo is `docs/images/social-preview.png`.
 - Updater key material (keep private, back it up): `~/.tauri/rafale-updater.key`,
   `rafale-updater.key.pub`, `rafale-updater.password.txt`. The public key in
   `tauri.conf.json` matches the `.pub` file (minisign key id `449364A887C705AC`); GitHub
@@ -191,14 +190,11 @@ dropped files are decoded as UTF-8, UTF-16 or Windows-1252.
 
 ## First next step
 
-1. Upload `docs/images/social-preview.png` in Settings → Social preview (no API; one click)
-   and check the link card.
+1. Review and merge `feat/v0.6-arcade-polish`, then release it with the flow in `CONTRIBUTING.md`,
+   "Releasing".
 2. Stage 4's first wave shipped in v0.3.0 (five layouts and three practice languages, D28)
    and the 2026-12-21 audit fixes shipped in v0.4.0 (D31, D32). Next feature work: more
    layouts (Nordic, Cyrillic, AZERTY variants) and interface languages, or Windows code
    signing when a certificate becomes available.
-3. Merge `fix/v0.5.1` and cut the 0.5.1 release with the documented bump → CHANGELOG
-   section → commit → annotated tag → push flow (`CONTRIBUTING.md`, "Releasing"); its
-   release notes come from the `CHANGELOG.md` section.
-4. Optionally run a real-build visual check of the import-confirmation dialog and the
+3. Optionally run a real-build visual check of the import-confirmation dialog and the
    storage-error toast (shipped in 0.4.0 with unit/component tests only).

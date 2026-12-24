@@ -217,7 +217,7 @@ export function buildGeometry(options: GeometryOptions): PhysicalGeometry {
   const height = Math.max(...keys.map((k) => k.y + k.height));
   return {
     id: `${options.enter}-${options.formFactor}-${options.platform}`,
-    label: `${ENTER_LABEL[options.enter]} · ${FORM_LABEL[options.formFactor]} · ${PLATFORM_LABEL[options.platform]}`,
+    label: `${ENTER_LABEL[options.enter]}, ${FORM_LABEL[options.formFactor]}, ${PLATFORM_LABEL[options.platform]}`,
     options: { ...options },
     width,
     height,

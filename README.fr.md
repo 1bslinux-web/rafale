@@ -3,15 +3,8 @@
 </p>
 
 <p align="center">
-  <b>Un tuteur de dactylographie pour ordinateur.</b><br>
-  Apprenez sur votre propre disposition de clavier, mesurez votre vitesse et jouez sous pression.
-</p>
-
-<p align="center">
-  <a href="https://github.com/nazreb/rafale/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/nazreb/rafale/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="Statut CI"></a>
-  <a href="https://github.com/nazreb/rafale/releases/latest"><img src="https://img.shields.io/github/v/release/nazreb/rafale?style=flat-square&amp;label=version" alt="Dernière version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/nazreb/rafale?style=flat-square" alt="Licence : MIT"></a>
-  <a href="https://github.com/nazreb/rafale/releases"><img src="https://img.shields.io/github/downloads/nazreb/rafale/total?style=flat-square&amp;label=t%C3%A9l%C3%A9chargements" alt="Téléchargements"></a>
+  <b>Apprenez à taper vite, sur le clavier que vous avez vraiment.</b><br>
+  Libre et gratuit, pour Windows 10 et 11.
 </p>
 
 <p align="center">
@@ -20,19 +13,14 @@
 
 <p align="center"><a href="README.md">English</a> &nbsp; <b>Français</b></p>
 
-<p align="center">
-  <img src="docs/images/gameplay.gif" alt="Arcade : tapez le mot affiché sur un vaisseau pour le détruire avant qu’il n’atteigne votre base. Survie : un mot sans faute rapporte du temps, chaque faute coûte une seconde." width="100%">
-</p>
-
 <br>
 
 <p align="center">
-  <img src="docs/images/training.webp" alt="Mode Entraînement : une leçon au-dessus du clavier virtuel et du guide des mains" width="100%">
+  <img src="docs/images/arcade.webp" alt="Arcade : on tape des mots pour abattre des vaisseaux, puis on choisit une amélioration en tapant son mot" width="100%">
 </p>
 
 <p align="center">
-  <b>Entraînement</b> crée des leçons pour votre disposition, de la rangée de repos aux vraies phrases.<br>
-  Atteignez les objectifs de précision et de vitesse pour gagner jusqu’à trois étoiles.
+  <b>Arcade.</b> Chaque vaisseau porte un mot. Tapez-le avant qu’il n’atterrisse, enchaînez, choisissez une amélioration après chaque vague.
 </p>
 
 <br>
@@ -40,52 +28,44 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/flow.webp" alt="Mode Flow : un test de frappe en cours">
-      <p><b>Flow</b><br>Tests de frappe au temps, aux mots, sur des citations ou du code, en anglais, français, allemand, turc, espagnol, italien et portugais.</p>
+      <img src="docs/images/training.webp" alt="Entraînement : une leçon au-dessus du clavier à l’écran et du guide des mains">
+      <p><b>Entraînement.</b> Des leçons faites pour votre disposition, de la rangée de repos aux phrases.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/survival.webp" alt="Mode Survie à pleine vitesse : traînées, halo et effet fisheye">
-      <p><b>Survie</b><br>Vous commencez avec six secondes. Un mot sans faute rapporte du temps, chaque faute coûte une seconde.</p>
+      <img src="docs/images/flow.webp" alt="Flow : un test de frappe en cours">
+      <p><b>Flow.</b> Des tests au temps, aux mots, sur des citations ou du code, en sept langues.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/arcade.webp" alt="Mode Arcade : des vaisseaux portant des mots avancent vers la base">
-      <p><b>Arcade</b><br>Tapez le mot affiché sur un vaisseau pour le détruire avant qu’il n’atteigne votre base. Il y a un boss.</p>
+      <img src="docs/images/survival.webp" alt="Survie à pleine vitesse : traînées et halo autour des mots">
+      <p><b>Survie.</b> Six secondes au compteur. Un mot sans faute en rapporte, chaque faute en coûte.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/zen.webp" alt="Mode Zen : des mots sur un écran sombre et calme">
-      <p><b>Zen</b><br>Ni chrono ni score. Juste des mots, un curseur fluide et des sons de touches mécaniques.</p>
+      <img src="docs/images/zen.webp" alt="Zen : des mots sur un écran sombre et calme">
+      <p><b>Zen.</b> Ni chrono ni score. Juste des mots et le bruit des touches.</p>
     </td>
   </tr>
 </table>
 
-## Pour aller plus vite
-
 - **Affrontez votre fantôme.** Un curseur ambré rejoue votre meilleure partie pendant que vous tapez.
-- **Trouvez vos touches lentes.** Une carte montre ce qui vous freine et en fait une leçon.
-- **Tapez votre propre texte.** Déposez un fichier `.txt`, `.md` ou de code sur la fenêtre, ou collez un texte.
-- **Voyez votre vrai clavier.** Maj, AltGr et touches mortes compris, avec une aide pour les caractères comme `@` ou `ê`.
-- **Gardez tout chez vous.** Pas de compte, pas de télémétrie. La seule requête réseau est la recherche de mise à jour que vous lancez vous-même.
+- **Corrigez vos touches lentes.** Rafale les repère et en fait une leçon.
+- **Tapez votre propre texte.** Collez-le, ou déposez un fichier sur la fenêtre.
+- **Gardez tout chez vous.** Ni compte ni télémétrie. Rafale ne va en ligne que lorsque vous cherchez une mise à jour.
 
 <p align="center">
-  <img src="docs/images/progress.webp" alt="Écran Progrès avec des données d’exemple : courbe de vitesse, carte des touches, leçons et sessions récentes" width="100%">
+  <img src="docs/images/progress.webp" alt="Progrès avec des données d’exemple : courbe de vitesse, carte des touches, leçons et sessions récentes" width="100%">
 </p>
-
-## Dispositions et langues
-
-- **Dispositions :** anglais (US, UK, Dvorak, Colemak), français (France, Canada, Suisse), allemand (Allemagne, Suisse), turc Q et F, espagnol, italien et portugais
-- **Formats de clavier :** ISO ou ANSI, portable, sans pavé numérique ou complet, touches Windows ou Mac
-- **Interface :** Anglais, français, turc
 
 ## Installation
 
-L’installateur se trouve dans la [dernière version](https://github.com/nazreb/rafale/releases/latest).
-Windows est la plateforme principale ; des versions macOS et Linux sont possibles avec Tauri mais
-n’ont pas encore été testées.
-L’installateur n’est pas encore signé (code signing Windows) : SmartScreen peut afficher un
-avertissement au premier lancement manuel — cliquez sur **Plus d’informations → Exécuter quand
-même**. Les mises à jour lancées depuis l’application n’affichent pas cet avertissement.
+Téléchargez l’installateur depuis la [dernière version](https://github.com/nazreb/rafale/releases/latest). Il n’est pas encore signé : au
+premier lancement, Windows SmartScreen peut afficher un avertissement. Choisissez **Plus
+d’informations**, puis **Exécuter quand même**.
+
+Rafale connaît 14 dispositions : anglais (US, UK, Dvorak, Colemak), français (France, Canada,
+Suisse), allemand (Allemagne, Suisse), turc Q et F, espagnol, italien et portugais, sur des claviers
+ISO ou ANSI de toutes tailles. L’interface parle anglais, français et turc.
 
 <details>
 <summary><b>Compiler depuis les sources</b></summary>
@@ -136,12 +116,8 @@ La documentation technique ([architecture](docs/ARCHITECTURE.md),
 
 ## Contribuer
 
-Les signalements de bugs, les traductions et les pull requests sont les bienvenus. Merci de lire
-d’abord [CONTRIBUTING.md](CONTRIBUTING.md) (en anglais).
+Signalements de bugs, traductions et pull requests sont les bienvenus. Commencez par
+[CONTRIBUTING.md](CONTRIBUTING.md) (en anglais).
 
-## Licence
-
-Le code source de Rafale est publié sous [licence MIT](LICENSE). Les contenus tiers inclus gardent
-leur propre licence : les listes de mots sont sous CC-BY-SA-4.0, les polices sous SIL Open Font
-License et le dessin des mains sous MIT. Détails dans
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+[Licence MIT](LICENSE). Les listes de mots, les polices et le dessin des mains gardent leur propre
+licence, indiquée dans [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

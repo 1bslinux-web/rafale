@@ -394,14 +394,14 @@ export function TrainingMode({
                 pausedHint={msg('Paused')}
                 capsLock={capsLock}
                 homeChars={homeChars}
+                combo={
+                  comboNeedsHint && (
+                    <ComboHint steps={combo} activeStep={activeStep} layout={keyboard.layout} platform={keyboard.geometry.options.platform} t={t} />
+                  )
+                }
                 t={t}
               />
             </div>
-            {comboNeedsHint && (
-              <div className="rf-combo-row">
-                <ComboHint steps={combo} activeStep={activeStep} layout={keyboard.layout} platform={keyboard.geometry.options.platform} t={t} />
-              </div>
-            )}
             <div className="rf-lower">
               <div className="rf-lower-kbd">
                 <SmartKeyboard

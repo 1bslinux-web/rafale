@@ -73,7 +73,7 @@ export function useKeyboardEngine({
     [layout],
   );
 
-  const label = `${layout.name} · ${geometry.label}`;
+  const label = `${layout.name}, ${geometry.label}`;
 
   return {
     layouts,

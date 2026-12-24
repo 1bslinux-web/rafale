@@ -164,28 +164,50 @@ export const DEFAULT_MODE_PREFS: ModePrefs = {
   codeLanguage: 'all',
 };
 
+/** The word language for a keyboard language, or null when there is no word list for it. */
+function wordLanguageFor(language: string): PracticeLanguageId | null {
+  return (PRACTICE_LANGUAGE_IDS as readonly string[]).includes(language) ? (language as PracticeLanguageId) : null;
+}
+
+const WORD_LANGUAGE_PREFS = ['practiceLanguage', 'survivalLanguage', 'zenLanguage', 'arcadeLanguage'] as const;
+
+/**
+ * Word languages after the keyboard moved to another language: the modes that practised the old
+ * keyboard's language move with it; a mode set to any other language keeps that choice.
+ */
+export function followKeyboardLanguage(prefs: ModePrefs, from: string, to: string): ModePrefs {
+  const next = wordLanguageFor(to);
+  if (next === null || from === to || !WORD_LANGUAGE_PREFS.some((key) => prefs[key] === from)) return prefs;
+  const out = { ...prefs };
+  for (const key of WORD_LANGUAGE_PREFS) if (out[key] === from) out[key] = next;
+  return out;
+}
+
+/** Mode defaults with every word language set to the keyboard's. */
+function defaultModePrefs(keyboardLanguage: string): ModePrefs {
+  const language = wordLanguageFor(keyboardLanguage) ?? DEFAULT_MODE_PREFS.practiceLanguage;
+  return {
+    ...DEFAULT_MODE_PREFS,
+    practiceLanguage: language,
+    survivalLanguage: language,
+    zenLanguage: language,
+    arcadeLanguage: language,
+  };
+}
+
 /**
  * Defaults. The interface starts in English so the first-run card can ask for the language
  * (in English); the keyboard still follows the system language until the user picks one.
  */
 export function defaultSettings(): AppSettings {
   const keyboard = defaultKeyboard();
-  const practiceLanguage = (PRACTICE_LANGUAGE_IDS as readonly string[]).includes(keyboard.language)
-    ? keyboard.language
-    : DEFAULT_MODE_PREFS.practiceLanguage;
   return {
     locale: 'en',
     theme: 'ultraviolet',
     fontScale: 1,
     keyboard,
     speedUnit: 'wpm',
-    modePrefs: {
-      ...DEFAULT_MODE_PREFS,
-      practiceLanguage,
-      survivalLanguage: practiceLanguage,
-      zenLanguage: practiceLanguage,
-      arcadeLanguage: practiceLanguage,
-    },
+    modePrefs: defaultModePrefs(keyboard.language),
     backspace: true,
     errorMode: 'stop',
     volume: 0.7,
@@ -292,6 +314,7 @@ function normalizeModePrefs(raw: unknown, fallback: ModePrefs): ModePrefs {
 export function normalizeSettings(raw: unknown): AppSettings {
   const src = isRecord(raw) ? raw : {};
   const base = defaultSettings();
+  const keyboard = normalizeKeyboard(src.keyboard, base.keyboard);
   return {
     locale: oneOf(src.locale, LOCALE_IDS, base.locale),
     theme: typeof src.theme === 'string' && isThemeId(src.theme) ? src.theme : base.theme,
@@ -299,9 +322,9 @@ export function normalizeSettings(raw: unknown): AppSettings {
       typeof src.fontScale === 'number' && (FONT_SCALES as readonly number[]).includes(src.fontScale)
         ? (src.fontScale as FontScale)
         : base.fontScale,
-    keyboard: normalizeKeyboard(src.keyboard, base.keyboard),
+    keyboard,
     speedUnit: oneOf(src.speedUnit, SPEED_UNITS, base.speedUnit),
-    modePrefs: normalizeModePrefs(src.modePrefs, base.modePrefs),
+    modePrefs: normalizeModePrefs(src.modePrefs, defaultModePrefs(keyboard.language)),
     backspace: boolOr(src.backspace, base.backspace),
     errorMode: oneOf(src.errorMode, ERROR_MODES, base.errorMode),
     volume: Math.min(1, Math.max(0, numOr(src.volume, base.volume))),

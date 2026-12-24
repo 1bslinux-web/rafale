@@ -12,7 +12,7 @@ function makeCommands() {
     { id: 'go:flow', group: 'Go to', label: 'Flow', icon: 'flow', run: runFlow },
     { id: 'go:training', group: 'Go to', label: 'Training', icon: 'target', run: vi.fn() },
     { id: 'act:settings', group: 'Actions', label: 'Open settings', icon: 'settings', run: runSettings },
-    { id: 'lesson:home:1', group: 'Lessons', label: '1. Home row — 1 · New keys: a s', run: runLesson },
+    { id: 'lesson:home:1', group: 'Lessons', label: '1. Home row, 1. New keys: a s', run: runLesson },
   ];
   return { commands, runFlow, runSettings, runLesson };
 }

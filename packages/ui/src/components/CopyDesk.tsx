@@ -179,16 +179,17 @@ export function CopyDesk({ open, source, layout, t, onClose, onUse }: CopyDeskPr
           <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
           <span>{t('Keep it for later')}</span>
         </label>
-        <span className="rf-spacer" />
-        <Button onClick={() => use('zen')} disabled={!ready}>
-          {t('Type in Zen')}
-        </Button>
-        <Button onClick={() => use('training')} disabled={!ready}>
-          {t('Practise as a lesson')}
-        </Button>
-        <Button variant="primary" onClick={() => use('flow')} disabled={!ready}>
-          {t('Type in Flow')}
-        </Button>
+        <div className="rf-desk-actions">
+          <Button onClick={() => use('zen')} disabled={!ready}>
+            {t('Type in Zen')}
+          </Button>
+          <Button onClick={() => use('training')} disabled={!ready}>
+            {t('Practise as a lesson')}
+          </Button>
+          <Button variant="primary" onClick={() => use('flow')} disabled={!ready}>
+            {t('Type in Flow')}
+          </Button>
+        </div>
       </div>
       {saved.length > 0 && (
         <div className="rf-desk-saved">

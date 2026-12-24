@@ -6,6 +6,29 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Arcade upgrades.** After each wave, pick one of three upgrades by typing its word: more
+  shields, a faster EMP, shots that chain to the next word, a combo that survives a slip, and more.
+- **Close calls.** A ship shot down just above the base pays extra.
+- Backspace lets go of the current target in Arcade.
+
+### Changed
+
+- **Arcade fills the window.** Score, combo, shields and EMP float over the sky, and the menu has
+  a game playing behind it.
+- **Arcade keeps your pace.** New ships wait while the screen is full, and come sooner when it is
+  nearly empty or your combo is high.
+- The on-screen keyboard is larger, with the hands above the arrow keys.
+- Sliders, switches, the welcome card, the lesson map and the result charts have a calmer look.
+
+### Fixed
+
+- **Practice words follow the keyboard language.** Switching to a keyboard of another language no
+  longer leaves the words in the old one.
+- **Flow consistency** no longer drops because the last second of a test was cut short.
+- The keyboard in Training stays in place when a capital letter comes up.
+
 ## [0.5.1] - 2026-12-23
 
 ### Fixed

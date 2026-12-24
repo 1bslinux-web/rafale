@@ -142,7 +142,7 @@ describe('WordStream + chart + meter', () => {
   it('renders a consistency chart with one dot per sample', () => {
     const { container } = render(<ConsistencyChart samples={[1, 2, 3, 2]} />);
     expect(screen.getByRole('img', { name: 'Consistency chart' })).toBeTruthy();
-    expect(container.querySelectorAll('circle')).toHaveLength(4);
+    expect(container.querySelectorAll('.rf-flow-chart-dot')).toHaveLength(4);
     expect(container.querySelector('.rf-flow-chart-line')?.getAttribute('d')).toContain('M ');
   });
 

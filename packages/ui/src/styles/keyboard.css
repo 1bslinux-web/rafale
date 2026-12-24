@@ -210,7 +210,6 @@
   opacity: 1;
   border-color: var(--c-accent);
   background: var(--c-accent-soft);
-  box-shadow: 0 0 14px var(--glow-accent);
 }
 .rf-combo-mods { display: inline-flex; align-items: center; gap: 1px; }
 .rf-combo-mod { color: var(--c-amber); font-weight: 600; }
@@ -249,14 +248,15 @@
 @media (min-width: 1024px) {
   .rf-sk--fit {
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     gap: 24px;
   }
-  .rf-sk--fit .rf-sk-hands-wrap {
+  .rf-sk--fit > .rf-sk-hands-wrap {
     flex: 0 0 170px;
+    align-self: center;
   }
-  .rf-sk--fit .rf-sk-hands-wrap .rf-hands {
+  .rf-sk--fit > .rf-sk-hands-wrap .rf-hands {
     max-width: 170px;
   }
   .rf-sk--fit .rf-sk-hands-credit {
@@ -267,12 +267,34 @@
   .rf-sk--fit {
     gap: 14px;
   }
-  .rf-sk--fit .rf-sk-hands-wrap {
+  .rf-sk--fit > .rf-sk-hands-wrap {
     flex: 0 0 142px;
   }
-  .rf-sk--fit .rf-sk-hands-wrap .rf-hands {
+  .rf-sk--fit > .rf-sk-hands-wrap .rf-hands {
     max-width: 142px;
   }
+}
+/* Laptop keyboard: the hands stand in the free corner above the arrow keys. */
+.rf-sk--fit .rf-sk-board > .rf-sk-hands-wrap {
+  position: absolute;
+  inset-block: 0 calc(2.1 * var(--sk-u));
+  inset-inline-start: calc(15.3 * var(--sk-u));
+  width: calc(2.9 * var(--sk-u));
+  margin: 0;
+  justify-content: flex-end;
+}
+.rf-sk--fit .rf-sk-board > .rf-sk-hands-wrap .rf-hands {
+  max-width: none;
+  margin: 0;
+}
+.rf-sk--fit .rf-sk-board > .rf-sk-hands-wrap .rf-sk-finger-labels {
+  min-height: 2.5em;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.rf-sk-board > .rf-sk-hands-wrap .rf-sk-hands-credit {
+  display: none;
 }
 @media (max-height: 720px) {
   .rf-sk .rf-hands {

@@ -3,15 +3,8 @@
 </p>
 
 <p align="center">
-  <b>A touch typing tutor for the desktop.</b><br>
-  Learn on your own keyboard layout, test your speed and play under pressure.
-</p>
-
-<p align="center">
-  <a href="https://github.com/nazreb/rafale/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/nazreb/rafale/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="CI status"></a>
-  <a href="https://github.com/nazreb/rafale/releases/latest"><img src="https://img.shields.io/github/v/release/nazreb/rafale?style=flat-square&amp;label=release" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/nazreb/rafale?style=flat-square" alt="License: MIT"></a>
-  <a href="https://github.com/nazreb/rafale/releases"><img src="https://img.shields.io/github/downloads/nazreb/rafale/total?style=flat-square&amp;label=downloads" alt="Downloads"></a>
+  <b>Learn to type fast, on the keyboard you actually have.</b><br>
+  Free and open source, for Windows 10 and 11.
 </p>
 
 <p align="center">
@@ -20,19 +13,14 @@
 
 <p align="center"><b>English</b> &nbsp; <a href="README.fr.md">Français</a></p>
 
-<p align="center">
-  <img src="docs/images/gameplay.gif" alt="Arcade: type the word on a ship to destroy it before it reaches your base. Survival: clean words buy time and every mistake costs a second." width="100%">
-</p>
-
 <br>
 
 <p align="center">
-  <img src="docs/images/training.webp" alt="Training mode: a lesson above the on-screen keyboard and hand guide" width="100%">
+  <img src="docs/images/arcade.webp" alt="Arcade: words are typed to shoot down ships, then an upgrade is picked by typing its word" width="100%">
 </p>
 
 <p align="center">
-  <b>Training</b> builds lessons for the layout you use, from the home row to real sentences.<br>
-  Reach the accuracy and speed goals to earn up to three stars.
+  <b>Arcade.</b> Every ship carries a word. Type it before it lands, build a combo, pick an upgrade after each wave.
 </p>
 
 <br>
@@ -40,50 +28,43 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/flow.webp" alt="Flow mode: a typing test in progress">
-      <p><b>Flow</b><br>Typing tests by time, words, quotes or code, in English, French, German, Turkish, Spanish, Italian and Portuguese.</p>
+      <img src="docs/images/training.webp" alt="Training: a lesson above the on-screen keyboard and hand guide">
+      <p><b>Training.</b> Lessons built for your layout, from the home row to full sentences.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/survival.webp" alt="Survival mode at full speed: streaks, bloom and a fisheye lens">
-      <p><b>Survival</b><br>You start with six seconds. Clean words buy time, and every mistake costs a second.</p>
+      <img src="docs/images/flow.webp" alt="Flow: a typing test in progress">
+      <p><b>Flow.</b> Tests by time, words, quotes or code, in seven languages.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/arcade.webp" alt="Arcade mode: ships carrying words fly towards the base">
-      <p><b>Arcade</b><br>Type the word on a ship to destroy it before it reaches your base. There is a boss.</p>
+      <img src="docs/images/survival.webp" alt="Survival at full speed: streaks and glow around the words">
+      <p><b>Survival.</b> Six seconds on the clock. Clean words buy time, mistakes cost it.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/zen.webp" alt="Zen mode: words on a dark, quiet screen">
-      <p><b>Zen</b><br>No clock and no score. Just words, a smooth caret and mechanical key sounds.</p>
+      <img src="docs/images/zen.webp" alt="Zen: words on a dark, quiet screen">
+      <p><b>Zen.</b> No clock and no score. Just words and the sound of the keys.</p>
     </td>
   </tr>
 </table>
 
-## Made to get you faster
-
 - **Race your ghost.** An amber caret replays your best run while you type.
-- **Find your slow keys.** A heatmap shows what holds you back and builds a lesson from it.
-- **Type your own text.** Drop a `.txt`, `.md` or code file on the window, or paste anything.
-- **See your real keyboard.** Shift, AltGr and dead keys included, with a hint for characters such as `@` or `ê`.
-- **Keep it to yourself.** No account and no telemetry. The only network request is the update check you start yourself.
+- **Fix your slow keys.** Rafale finds them and builds a lesson from them.
+- **Type your own text.** Paste it, or drop a file on the window.
+- **Stay private.** No account, no telemetry. It goes online only when you check for updates.
 
 <p align="center">
-  <img src="docs/images/progress.webp" alt="Progress screen with sample data: speed chart, key heatmap, lessons and recent sessions" width="100%">
+  <img src="docs/images/progress.webp" alt="Progress with sample data: speed chart, key heatmap, lessons and recent sessions" width="100%">
 </p>
-
-## Layouts and languages
-
-- **Keyboard layouts:** English (US, UK, Dvorak, Colemak), French (France, Canada, Switzerland), German (Germany, Switzerland), Turkish Q and F, Spanish, Italian and Portuguese
-- **Keyboard shapes:** ISO or ANSI, laptop, tenkeyless or full-size, with Windows or Mac key caps
-- **Interface:** English, French, Turkish
 
 ## Install
 
-Get the installer from the [latest release](https://github.com/nazreb/rafale/releases/latest).
-Windows is the primary platform; macOS and Linux builds are possible with Tauri but not tested yet.
-The installer is not code-signed yet, so Windows SmartScreen may warn on the first manual run:
-click **More info → Run anyway**. In-app updates, once Rafale is installed, do not show this prompt.
+Download the installer from the [latest release](https://github.com/nazreb/rafale/releases/latest). It is not code-signed yet, so Windows
+SmartScreen may warn you the first time: choose **More info**, then **Run anyway**.
+
+Rafale knows 14 layouts: English (US, UK, Dvorak, Colemak), French (France, Canada, Switzerland),
+German (Germany, Switzerland), Turkish Q and F, Spanish, Italian and Portuguese, on ISO or ANSI
+keyboards of any size. The interface speaks English, French and Turkish.
 
 <details>
 <summary><b>Build from source</b></summary>
@@ -134,12 +115,7 @@ scripts           Developer tools (visual QA screenshots)
 
 ## Contributing
 
-Bug reports, translations and pull requests are welcome. Please read
-[CONTRIBUTING.md](CONTRIBUTING.md) first.
+Bug reports, translations and pull requests are welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## License
-
-Rafale's source code is released under the [MIT License](LICENSE). Bundled third-party content
-keeps its own license: the practice word lists are CC-BY-SA-4.0, the fonts are under the SIL Open
-Font License and the hand artwork is MIT. Details in
+[MIT License](LICENSE). Word lists, fonts and the hand artwork keep their own licenses, listed in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

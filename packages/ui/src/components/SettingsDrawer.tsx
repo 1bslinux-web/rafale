@@ -121,6 +121,7 @@ export function SettingsDrawer({ open, settings, onChange, onClose, t, onTestSou
               min={0}
               max={100}
               value={Math.round(settings.volume * 100)}
+              style={{ ['--fill' as string]: `${Math.round(settings.volume * 100)}%` }}
               onChange={(e) => onChange({ volume: Number(e.target.value) / 100 })}
             />
           </label>

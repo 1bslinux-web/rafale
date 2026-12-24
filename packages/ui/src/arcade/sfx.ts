@@ -18,7 +18,9 @@ export type ArcadeSfxKind =
   | 'power'
   | 'boss'
   | 'segment'
-  | 'start';
+  | 'start'
+  | 'relay'
+  | 'combo';
 
 export interface ArcadeSfxOptions {
   /** Master volume, 0..1 (app setting). */
@@ -115,6 +117,13 @@ export function createArcadeSfx(options: ArcadeSfxOptions = {}): ArcadeSfx {
             break;
           case 'start':
             synth.tone('triangle', 440, 880, 0.18, 0.05);
+            break;
+          case 'relay':
+            synth.tone('square', 1800, 620, 0.08, 0.018);
+            synth.noise(0.09, 0.035, 'highpass', 4200, 2600);
+            break;
+          case 'combo':
+            synth.tone('sine', 660 * p, 1320 * p, 0.22, 0.05);
             break;
         }
       } catch {

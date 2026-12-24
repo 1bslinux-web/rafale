@@ -1,7 +1,7 @@
 // engine.ts — Space Defense engine: difficulty presets, waves, enemy variants,
 // (drone/scout/zigzag/tank/splitter/boss), lock-on, character progress, knockback,
 // wrong-key rules, combo multiplier, flawless bonus, power-ups, EMP, wave summary,
-// campaign and endless modes, and game over.
+// upgrades between waves, campaign and endless modes, and game over.
 import { arcadeMulberry32, arcadeRandomSeed, type ArcadeRng } from './rng';
 import {
   ARCADE_SPAWN_MARGIN,
@@ -14,6 +14,7 @@ import {
   type PlannedEnemy,
   type WavePlan,
 } from './waves';
+import { drawUpgradeOffers } from './upgrades';
 import {
   ARCADE_BASE_Y,
   ARCADE_DIFFICULTY,
@@ -28,6 +29,8 @@ import {
   type ArcadeSnapshot,
   type ArcadeSource,
   type ArcadeStatus,
+  type ArcadeUpgradeId,
+  type ArcadeUpgradeOffer,
   type ArcadeVariant,
   type NormalizedArcadeConfig,
   type WaveSummary,
@@ -37,6 +40,16 @@ export const EMP_MAX = 100;
 export const EMP_GAIN_PER_KILL = 25;
 /** Score multiplier for a flawless kill. */
 export const PERFECT_BONUS = 1.5;
+/** Below this height a kill is a close call and pays more. */
+export const CLOSE_CALL_Y = 420;
+export const CLOSE_CALL_BONUS = 1.5;
+/** With too few targets on screen, the next one is at most this far away (ms), and nearer still
+ *  when several are wanted. */
+export const THIN_SCREEN_WAIT_MS = 350;
+/** What one level of an upgrade adds. */
+export const CAPACITOR_GAIN = 10;
+export const STRETCH_MS = 3000;
+export const BOUNTY_BONUS = 0.5;
 /** Consecutive flawless kills needed for a power-up. */
 export const POWERUP_STREAK = 4;
 /** Slow motion duration (real ms) and world time multiplier. */
@@ -82,6 +95,8 @@ export function normalizeArcadeConfig(config: ArcadeConfig = {}): NormalizedArca
     mode: config.mode === 'endless' ? 'endless' : 'campaign',
     bossWaves: config.bossWaves !== false,
     powerups: config.powerups !== false,
+    upgrades: config.upgrades !== false,
+    maxOnScreen: Math.max(1, Math.floor(posNumber(config.maxOnScreen, preset.maxOnScreen))),
   };
 }
 
@@ -112,6 +127,9 @@ export class ArcadeEngine {
 
   private score = 0;
   private lives: number;
+  private maxLives: number;
+  private upgradeLevels = new Map<ArcadeUpgradeId, number>();
+  private offers: ArcadeUpgradeOffer[] = [];
   private combo = 0;
   private bestCombo = 0;
   private empCharge = 0;
@@ -137,6 +155,7 @@ export class ArcadeEngine {
     this.source = source;
     this.config = normalizeArcadeConfig(config);
     this.lives = this.config.lives;
+    this.maxLives = this.config.lives;
     this.seed = this.config.seed;
   }
 
@@ -153,6 +172,9 @@ export class ArcadeEngine {
     this.seed = seed !== undefined ? seed >>> 0 : this.config.seed;
     this.score = 0;
     this.lives = this.config.lives;
+    this.maxLives = this.config.lives;
+    this.upgradeLevels.clear();
+    this.offers = [];
     this.combo = 0;
     this.bestCombo = 0;
     this.empCharge = 0;
@@ -183,6 +205,7 @@ export class ArcadeEngine {
     this.enemies = [];
     this.lockedEnemyId = null;
     this.slowMs = 0;
+    this.offers = [];
     this.events = [];
   }
 
@@ -219,16 +242,28 @@ export class ArcadeEngine {
     return Math.min(5, 1 + Math.floor(this.combo / 3));
   }
 
+  private level(id: ArcadeUpgradeId): number {
+    return this.upgradeLevels.get(id) ?? 0;
+  }
+
+  private perfectNeeded(): number {
+    return Math.max(1, POWERUP_STREAK - this.level('lucky'));
+  }
+
+  private knockback(enemy: ArcadeEnemy): void {
+    enemy.y = Math.max(0, enemy.y - ARCADE_KNOCKBACK[enemy.variant] * (1 + this.level('recoil')));
+  }
+
   private pool(): readonly string[] {
     return arcadePool(this.source, this.config.symbolWaves);
   }
 
-  /** First letters of the targets on screen (a new word must not clash with them). */
+  /** The next letters of the targets on screen (a new word must not clash with them). */
   private activeInitials(): Set<string> {
     const out = new Set<string>();
     for (const e of this.enemies) {
-      const first = e.word[0];
-      if (first !== undefined) out.add(first);
+      const next = e.word[e.typed];
+      if (next !== undefined) out.add(next);
     }
     return out;
   }
@@ -306,7 +341,7 @@ export class ArcadeEngine {
     if (this.enemies.some((e) => e.variant === 'powerup')) return;
     // Shield first when a life is missing; otherwise slow motion and EMP (if not already full).
     let power: ArcadePowerKind;
-    if (this.lives < this.config.lives) {
+    if (this.lives < this.maxLives) {
       power = 'shield';
     } else if (this.empCharge >= EMP_MAX) {
       power = 'slow';
@@ -328,18 +363,18 @@ export class ArcadeEngine {
 
   private applyPower(enemy: ArcadeEnemy): void {
     const power = enemy.power ?? 'slow';
-    if (power === 'slow') this.slowMs = SLOW_DURATION_MS;
-    else if (power === 'shield') this.lives = Math.min(this.config.lives, this.lives + 1);
+    if (power === 'slow') this.slowMs = SLOW_DURATION_MS + this.level('stretch') * STRETCH_MS;
+    else if (power === 'shield') this.lives = Math.min(this.maxLives, this.lives + 1);
     else this.empCharge = EMP_MAX;
     this.score += 50;
     this.events.push({ type: 'powerup', enemyId: enemy.id, power, x: enemy.x, y: enemy.y });
   }
 
-  /** Wrong key while locked: no progress, the combo resets. */
+  /** Wrong key while locked: no progress, the combo ends (or is halved with steady hands). */
   private wrongKey(char: string, enemy: ArcadeEnemy): void {
     this.wrongKeys++;
     this.waveWrongKeys++;
-    this.combo = 0;
+    this.combo = this.level('steady') > 0 ? Math.floor(this.combo / 2) : 0;
     enemy.mistakes++;
     this.events.push({ type: 'wrong', enemyId: enemy.id, char, stray: false });
   }
@@ -375,10 +410,14 @@ export class ArcadeEngine {
       source === 'type'
         ? [...enemy.word].length * perLetter * this.multiplier()
         : [...enemy.word].length * 5;
-    if (perfect) gained = Math.round(gained * PERFECT_BONUS);
+    if (perfect) gained *= PERFECT_BONUS + this.level('bounty') * BOUNTY_BONUS;
+    const close = source === 'type' && enemy.y >= CLOSE_CALL_Y;
+    if (close) gained *= CLOSE_CALL_BONUS;
+    gained = Math.round(gained);
     this.score += gained;
     if (source === 'type') {
-      this.empCharge = Math.min(EMP_MAX, this.empCharge + EMP_GAIN_PER_KILL);
+      const charge = EMP_GAIN_PER_KILL + this.level('capacitor') * CAPACITOR_GAIN;
+      this.empCharge = Math.min(EMP_MAX, this.empCharge + charge);
     }
     this.events.push({
       type: 'kill',
@@ -391,13 +430,15 @@ export class ArcadeEngine {
       combo: this.combo,
       variant: enemy.variant,
       perfect,
+      close,
     });
 
     if (source === 'type' && enemy.variant === 'splitter') this.split(enemy);
 
     if (perfect) {
+      this.relay(enemy);
       this.perfectStreak++;
-      if (this.perfectStreak >= POWERUP_STREAK) {
+      if (this.perfectStreak >= this.perfectNeeded()) {
         this.perfectStreak = 0;
         const waveContinues =
           this.nextSpawnIndex < this.wavePlan.enemies.length ||
@@ -407,6 +448,26 @@ export class ArcadeEngine {
     } else if (source === 'type') {
       this.perfectStreak = 0;
     }
+  }
+
+  /** Relay upgrade: a flawless kill types letters of the nearest target; its last one always stays. */
+  private relay(from: ArcadeEnemy): void {
+    const level = this.level('relay');
+    if (level === 0) return;
+    let target: ArcadeEnemy | null = null;
+    let best = Number.POSITIVE_INFINITY;
+    for (const e of this.enemies) {
+      if (e.variant === 'powerup' || e.word.length - e.typed < 2) continue;
+      const distance = Math.hypot(e.x - from.x, e.y - from.y);
+      if (distance < best) {
+        best = distance;
+        target = e;
+      }
+    }
+    if (target === null) return;
+    const letters = Math.min(level + 1, target.word.length - 1 - target.typed);
+    target.typed += letters;
+    this.events.push({ type: 'relay', enemyId: target.id, letters, fromX: from.x, fromY: from.y, x: target.x, y: target.y });
   }
 
   /** A destroyed splitter breaks into two scouts with short words. */
@@ -489,6 +550,12 @@ export class ArcadeEngine {
       this.events.push({ type: 'victory', summary });
     } else {
       this.status = 'wave-clear';
+      if (this.config.upgrades) {
+        this.offers = drawUpgradeOffers(this.pool(), this.waveRng, {
+          levels: this.upgradeLevels,
+          damaged: this.lives < this.maxLives,
+        });
+      }
       this.events.push({ type: 'wave-clear', summary });
     }
   }
@@ -500,12 +567,61 @@ export class ArcadeEngine {
     this.completeWave();
   }
 
-  /** Starts the next wave after the wave summary. */
+  /** Takes one of the offered upgrades and starts the next wave. */
+  pickUpgrade(index: number): boolean {
+    const offer = this.status === 'wave-clear' ? this.offers[index] : undefined;
+    if (offer === undefined) return false;
+    const level = this.level(offer.id) + 1;
+    this.upgradeLevels.set(offer.id, level);
+    if (offer.id === 'armor') {
+      this.maxLives++;
+      this.lives++;
+    } else if (offer.id === 'repair') {
+      this.lives = this.maxLives;
+    }
+    this.events.push({ type: 'upgrade', id: offer.id, level });
+    return this.advanceWave();
+  }
+
+  /** Types on the offered words; another offer's first letter switches to that word. */
+  private pressOffer(ch: string): void {
+    const active = this.offers.findIndex((o) => o.typed > 0);
+    let index = active;
+    if (active === -1 || this.offers[active]!.word[this.offers[active]!.typed] !== ch) {
+      index = this.offers.findIndex((o, i) => i !== active && o.word[0] === ch);
+      if (index === -1) return;
+      for (const o of this.offers) o.typed = 0;
+    }
+    const offer = this.offers[index]!;
+    offer.typed++;
+    if (offer.typed >= offer.word.length) this.pickUpgrade(index);
+  }
+
+  /** Starts the next wave after the wave summary (without an upgrade). */
   advanceWave(): boolean {
     if (this.status !== 'wave-clear') return false;
     this.status = 'playing';
+    this.offers = [];
     this.beginWave(this.wave + 1);
     return true;
+  }
+
+  /** Targets on screen; a power-up is a gift, not a target. */
+  private targetCount(): number {
+    let count = 0;
+    for (const e of this.enemies) if (e.variant !== 'powerup') count++;
+    return count;
+  }
+
+  private screenFull(): boolean {
+    return this.targetCount() >= this.config.maxOnScreen;
+  }
+
+  /** The higher the combo, the more company: one target at ×1, two from ×2, three from ×4. A boss
+   *  is enough on its own. */
+  private wantedTargets(): number {
+    if (this.enemies.some((e) => e.variant === 'boss')) return 0;
+    return Math.min(1 + Math.floor(this.multiplier() / 2), this.config.maxOnScreen);
   }
 
   /** Advances time (ms): spawns and moves enemies and handles breaches. */
@@ -517,11 +633,19 @@ export class ArcadeEngine {
     const slowPortion = this.slowMs > 0 ? Math.min(dtMs, this.slowMs) : 0;
     const worldDt = slowPortion * SLOW_FACTOR + (dtMs - slowPortion);
     this.slowMs = Math.max(0, this.slowMs - dtMs);
-    this.spawnClockMs += worldDt;
+    // The pace follows the typist: the spawn clock stops while the screen is full and jumps
+    // ahead when there is too little to shoot at.
+    const next = this.wavePlan.enemies[this.nextSpawnIndex];
+    const wanted = this.wantedTargets();
+    if (next !== undefined && this.targetCount() < wanted) {
+      this.spawnClockMs = Math.max(this.spawnClockMs, next.spawnAtMs - THIN_SCREEN_WAIT_MS / wanted);
+    }
+    if (!this.screenFull()) this.spawnClockMs += worldDt;
 
     const spawnedDt = new Map<number, number>();
     while (
       this.nextSpawnIndex < this.wavePlan.enemies.length &&
+      !this.screenFull() &&
       this.wavePlan.enemies[this.nextSpawnIndex]!.spawnAtMs <= this.spawnClockMs
     ) {
       const plan = this.wavePlan.enemies[this.nextSpawnIndex]!;
@@ -549,10 +673,29 @@ export class ArcadeEngine {
     if (this.status === 'playing') this.checkWaveClear();
   }
 
-  /** Handles one printable character: lock-on, progress, wrong-key rules, kills. */
+  /** Lets go of the locked target; the letters already typed stay typed. */
+  releaseLock(): boolean {
+    if (this.status === 'wave-clear') {
+      const typing = this.offers.some((o) => o.typed > 0);
+      for (const o of this.offers) o.typed = 0;
+      return typing;
+    }
+    const locked = this.activeLockedEnemy();
+    if (this.status !== 'playing' || locked === null) return false;
+    locked.locked = false;
+    this.lockedEnemyId = null;
+    this.events.push({ type: 'release', enemyId: locked.id });
+    return true;
+  }
+
+  /** Handles one printable character: lock-on, progress, wrong-key rules, kills, upgrade choice. */
   pressChar(ch: string): void {
-    if (this.status !== 'playing') return;
     if (ch.length !== 1) return;
+    if (this.status === 'wave-clear') {
+      this.pressOffer(ch);
+      return;
+    }
+    if (this.status !== 'playing') return;
 
     const locked = this.activeLockedEnemy();
     if (locked !== null) {
@@ -561,7 +704,7 @@ export class ArcadeEngine {
         locked.typed++;
         this.correctKeys++;
         this.waveCorrectKeys++;
-        locked.y = Math.max(0, locked.y - ARCADE_KNOCKBACK[locked.variant]);
+        this.knockback(locked);
         this.events.push({ type: 'char', enemyId: locked.id, correct: true, char: ch, x: locked.x, y: locked.y });
         if (locked.typed >= locked.word.length) this.finishWord(locked);
       } else {
@@ -572,7 +715,7 @@ export class ArcadeEngine {
       return;
     }
 
-    const candidates = this.enemies.filter((e) => e.typed === 0 && e.word[0] === ch);
+    const candidates = this.enemies.filter((e) => e.word[e.typed] === ch);
     if (candidates.length === 0) {
       this.strayKey(ch);
       return;
@@ -582,10 +725,10 @@ export class ArcadeEngine {
     const target = candidates[0]!;
     this.lockedEnemyId = target.id;
     target.locked = true;
-    target.typed = 1;
+    target.typed++;
     this.correctKeys++;
     this.waveCorrectKeys++;
-    target.y = Math.max(0, target.y - ARCADE_KNOCKBACK[target.variant]);
+    this.knockback(target);
     this.events.push({ type: 'lock', enemyId: target.id, char: ch, x: target.x, y: target.y });
     if (target.typed >= target.word.length) this.finishWord(target);
     this.checkWaveClear();
@@ -661,7 +804,7 @@ export class ArcadeEngine {
       maxWaves: this.config.maxWaves,
       score: this.score,
       lives: this.lives,
-      maxLives: this.config.lives,
+      maxLives: this.maxLives,
       combo: this.combo,
       bestCombo: this.bestCombo,
       multiplier: this.multiplier(),
@@ -669,6 +812,9 @@ export class ArcadeEngine {
       empMax: EMP_MAX,
       slowMs: this.slowMs,
       perfectStreak: this.perfectStreak,
+      perfectNeeded: this.perfectNeeded(),
+      offers: this.offers.map((o) => ({ ...o })),
+      upgrades: [...this.upgradeLevels].map(([id, level]) => ({ id, level })),
       elapsedMs: this.elapsedMs,
       waveElapsedMs: this.waveElapsedMs,
       accuracy: totalKeys > 0 ? (this.correctKeys / totalKeys) * 100 : 100,

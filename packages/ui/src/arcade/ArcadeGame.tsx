@@ -1,6 +1,7 @@
 // ArcadeGame.tsx — canvas-based Space Defense view.
 // Engine: ArcadeEngine; input: the shared useSmartTypingInput (selected layout + dead keys).
-// Visuals: HiDPI canvas + rAF loop (render.ts); HUD, menu, wave banner, summaries and mini keyboard in the DOM.
+// Visuals: HiDPI canvas + rAF loop (render.ts); readouts, menu, wave banner, upgrade choice,
+// results and mini keyboard in the DOM. Behind the menu a second engine plays itself.
 // Feel: hit-stop, bullets, rings, shards, floating scores and synthesized sound (sfx.ts).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
@@ -9,6 +10,7 @@ import type {
   ArcadeDifficulty,
   ArcadeGameMode,
   ArcadeStatus,
+  ArcadeUpgradeId,
   ArcadeVariant,
   KeyInput,
   LogicalLayout,
@@ -19,7 +21,7 @@ import type { ComboSteps } from '../keyboards/useKeyboardEngine';
 import { useSmartTypingInput } from '../keyboards/useSmartTypingInput';
 import { colon, identityTranslator, msg, type Translator } from '../i18n/i18n';
 import type { SpeedUnit } from '../settings';
-import { formatSpeed, speedUnitLabel } from '../utils/format';
+import { formatScore, formatSpeed, speedUnitLabel } from '../utils/format';
 import { useReducedMotion } from '../utils/useReducedMotion';
 import { createKeyGrace, isResultKey } from '../hooks/keyGrace';
 import { useCapsLock } from '../hooks/useCapsLock';
@@ -27,10 +29,15 @@ import { CapsLockBadge } from '../components/CapsLockBadge';
 import { Button } from '../components/ui/Button';
 import { StarRating } from '../components/ui/StarRating';
 import { Icon } from '../components/ui/Icon';
-import { ComboDock } from './ComboDock';
+import type { IconName } from '../components/ui/Icon';
+import { Kbd } from '../components/ui/Kbd';
+import { SmartKeyboard } from '../components/SmartKeyboard';
+import { ArcadeHint } from './ArcadeHint';
+import { createArcadeDemo } from './demo';
 import { ParticleField } from './particles';
 import {
   ARCADE_PALETTE,
+  TURRET_X,
   createStarfield,
   muzzlePoint,
   powerColor,
@@ -39,7 +46,7 @@ import {
   turretAngleTo,
   variantColor,
 } from './render';
-import type { ArcadePalette, BulletFx, FloatTextFx, LaserFx, RingFx, ShockwaveFx } from './render';
+import type { ArcadePalette, ArcFx, BulletFx, FloatTextFx, LaserFx, RingFx, ShockwaveFx } from './render';
 import { createArcadeSfx } from './sfx';
 import { useArcadeLoop } from './useArcadeLoop';
 
@@ -78,10 +85,16 @@ interface FxState {
   bullets: BulletFx[];
   rings: RingFx[];
   texts: FloatTextFx[];
+  arcs: ArcFx[];
   hits: Map<number, number>;
   jitter: Map<number, number>;
   hitStop: number;
   turretAngle: number;
+  /** Wind strength (0..1), eased towards the combo multiplier, and the distance it has carried the stars. */
+  wind: number;
+  scroll: number;
+  /** Last multiplier shown, so a step up can be announced. */
+  multiplier: number;
 }
 
 interface BannerState {
@@ -94,6 +107,10 @@ interface BannerState {
 /** Hit-stop (ms): a short freeze on a kill for impact. */
 export const ARCADE_HIT_STOP_MS = 45;
 const BANNER_MS = 1800;
+/** Height kept free for the readouts above the arena (CSS px). */
+const HUD_HEIGHT = 68;
+/** The menu sits on the left, so the arena behind it moves right by this share of the width. */
+const MENU_PAN = 0.24;
 
 const VARIANT_LABEL: Readonly<Record<ArcadeVariant, string>> = {
   drone: msg('Drone'),
@@ -114,23 +131,50 @@ function emptyFx(): FxState {
     bullets: [],
     rings: [],
     texts: [],
+    arcs: [],
     hits: new Map(),
     jitter: new Map(),
     hitStop: 0,
     turretAngle: 0,
+    wind: 0,
+    scroll: 0,
+    multiplier: 1,
   };
 }
 
-function SummaryCards({ items }: { items: readonly [string, ReactNode][] }) {
+const UPGRADES: Readonly<Record<ArcadeUpgradeId, { icon: IconName; name: string; text: string }>> = {
+  armor: { icon: 'shield', name: msg('Extra shield'), text: msg('One more shield, already charged.') },
+  repair: { icon: 'restart', name: msg('Repairs'), text: msg('Restores every lost shield.') },
+  recoil: { icon: 'target', name: msg('Heavy rounds'), text: msg('Every hit pushes the target further back.') },
+  capacitor: { icon: 'battery', name: msg('Capacitor'), text: msg('Each kill charges the EMP faster.') },
+  relay: { icon: 'bolt', name: msg('Arc relay'), text: msg('A flawless kill also types the start of the nearest word.') },
+  steady: { icon: 'check', name: msg('Steady hands'), text: msg('A wrong key halves your combo instead of ending it.') },
+  stretch: { icon: 'stopwatch', name: msg('Time stretch'), text: msg('Slow motion lasts three seconds longer.') },
+  lucky: { icon: 'star', name: msg('Lucky star'), text: msg('Power-ups need one flawless kill less.') },
+  bounty: { icon: 'trophy', name: msg('Bounty'), text: msg('Flawless kills pay more.') },
+};
+
+function Stats({ items }: { items: readonly [string, ReactNode][] }) {
   return (
-    <div className="rf-arcade-summary">
+    <dl className="rf-arcade-stats">
       {items.map(([label, value]) => (
         <div key={label}>
-          <span>{label}</span>
-          <b>{value}</b>
+          <dd>{value}</dd>
+          <dt>{label}</dt>
         </div>
       ))}
-    </div>
+    </dl>
+  );
+}
+
+/** Small filled and empty marks for a count. */
+function Pips({ value, total, className }: { value: number; total: number; className?: string }) {
+  return (
+    <span className={`rf-arcade-pips${className ? ` ${className}` : ''}`} aria-hidden="true">
+      {Array.from({ length: total }, (_, i) => (
+        <i key={i} className={i < value ? 'is-on' : ''} />
+      ))}
+    </span>
   );
 }
 
@@ -185,10 +229,12 @@ export function ArcadeGame({
   const [paused, setPaused] = useState(false);
   const [banner, setBanner] = useState<BannerState | null>(null);
   const [record, setRecord] = useState(false);
+  /** Highlighted upgrade (arrow keys; Enter takes it). */
+  const [offerIndex, setOfferIndex] = useState(0);
   const pausedRef = useRef(false);
   const reducedMotion = useReducedMotion();
   const capsLock = useCapsLock();
-  const unitLabel = speedUnitLabel(speedUnit).toUpperCase();
+  const unitLabel = speedUnitLabel(speedUnit);
   const reducedRef = useRef(reducedMotion);
   reducedRef.current = reducedMotion;
 
@@ -198,6 +244,9 @@ export function ArcadeGame({
   const sizeRef = useRef({ w: 0, h: 0, dpr: 1 });
   const stars = useMemo(() => createStarfield(120, 7), []);
   const paletteRef = useRef<ArcadePalette>({ ...ARCADE_PALETTE });
+  const demo = useMemo(() => createArcadeDemo(words, symbolWaves), [words, symbolWaves]);
+  /** Current sideways shift of the arena, as a share of the width (eases to 0 when a game starts). */
+  const panRef = useRef(MENU_PAN);
   const particlesRef = useRef<ParticleField | null>(null);
   if (particlesRef.current === null) particlesRef.current = new ParticleField(11);
   const fxRef = useRef<FxState>(emptyFx());
@@ -332,7 +381,9 @@ export function ArcadeGame({
       const ch = input.char;
       if (ch === undefined || ch.length !== 1) return;
       engine.pressChar(ch);
-      syncAfterInput();
+      // Typing an upgrade word: only the letters change, there is no frame to settle.
+      if (engine.currentStatus === 'wave-clear' && lastStatusRef.current === 'wave-clear') setSnapshot(engine.snapshot());
+      else syncAfterInput();
     },
     [engine, syncAfterInput],
   );
@@ -353,11 +404,14 @@ export function ArcadeGame({
     refocus();
   }, [bestScore, engine, refocus, resetVisuals, setPausedState, smartInput]);
 
-  const nextWave = useCallback(() => {
-    if (!engine.advanceWave()) return;
-    setSnapshot(engine.snapshot());
-    refocus();
-  }, [engine, refocus]);
+  const nextWave = useCallback(
+    (offer: number | null) => {
+      if (!(offer === null ? engine.advanceWave() : engine.pickUpgrade(offer))) return;
+      setSnapshot(engine.snapshot());
+      refocus();
+    },
+    [engine, refocus],
+  );
 
   const goMenu = useCallback(() => {
     smartInput.reset();
@@ -409,6 +463,12 @@ export function ArcadeGame({
         fireEmp();
         return;
       }
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        smartInput.reset();
+        if (engine.releaseLock()) syncAfterInput();
+        return;
+      }
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         return;
@@ -425,12 +485,22 @@ export function ArcadeGame({
       return;
     }
     if (status === 'wave-clear') {
+      const offers = snapshot.offers.length;
       if (e.key === 'Enter') {
         e.preventDefault();
-        nextWave();
+        nextWave(offers > 0 ? Math.min(offerIndex, offers - 1) : null);
       } else if (e.key === 'Escape') {
         e.preventDefault();
         goMenu();
+      } else if (offers > 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+        e.preventDefault();
+        setOfferIndex((i) => (i + (e.key === 'ArrowRight' ? 1 : offers - 1)) % offers);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        smartInput.reset();
+        if (engine.releaseLock()) setSnapshot(engine.snapshot());
+      } else if (offers > 0 && smartInput.handleKeyDown(e)) {
+        e.preventDefault();
       }
       return;
     }
@@ -468,20 +538,25 @@ export function ArcadeGame({
       const still = reducedRef.current;
       const p = paletteRef.current;
       const tr = tRef.current;
-      const sfx = sfxRef.current;
       const particles = particlesRef.current!;
+      // On the menu the demo plays: same effects, but silent and without shaking the view.
+      const inMenu = engine.currentStatus === 'idle';
+      const sfx = inMenu ? null : sfxRef.current;
+      const calm = still || inMenu;
 
-      if (fx.hitStop > 0) fx.hitStop = Math.max(0, fx.hitStop - dtMs);
+      if (inMenu) demo.update(dtMs);
+      else if (fx.hitStop > 0) fx.hitStop = Math.max(0, fx.hitStop - dtMs);
       else engine.update(dtMs);
 
-      const events = engine.drainEvents();
+      const events = (inMenu ? demo.engine : engine).drainEvents();
       let statusChanged = false;
-      const snap = engine.snapshot();
+      const snap = (inMenu ? demo.engine : engine).snapshot();
       const combo = snap.combo;
 
       for (const ev of events) {
         switch (ev.type) {
           case 'wave-start':
+            if (inMenu) break;
             showBanner({ wave: ev.wave, boss: ev.boss, intro: ev.intro });
             sfx?.play(ev.boss ? 'boss' : 'start');
             break;
@@ -503,17 +578,28 @@ export function ArcadeGame({
             } else {
               sfx?.play('wrong');
               if (ev.enemyId !== null) fx.jitter.set(ev.enemyId, 1);
-              if (!still) fx.shake = Math.max(fx.shake, 2);
+              if (!calm) fx.shake = Math.max(fx.shake, 2);
             }
             break;
+          case 'release':
+            sfx?.play('stray');
+            break;
+          case 'relay':
+            fx.arcs.push({ x0: ev.fromX, y0: ev.fromY, x1: ev.x, y1: ev.y, life: 0.3, maxLife: 0.3 });
+            fx.hits.set(ev.enemyId, 1);
+            sfx?.play('relay');
+            break;
+          case 'upgrade':
+            sfx?.play('power');
+            break;
           case 'kill': {
-            const color = ev.source === 'emp' ? p.amber : variantColor(p, ev.variant);
+            const color = ev.source === 'emp' ? p.accent : variantColor(p, ev.variant);
             if (ev.source === 'type') {
               particles.burst(ev.x, ev.y, color, 16, 190, 0.6);
               particles.sparks(ev.x, ev.y, p.text, 10);
               fx.lasers.push({ x: ev.x, y: ev.y, life: 0.14, maxLife: 0.14 });
-              if (!still) fx.hitStop = ARCADE_HIT_STOP_MS;
-              if (!still) fx.shake = Math.max(fx.shake, ev.variant === 'boss' ? 10 : 3);
+              if (!calm) fx.hitStop = ARCADE_HIT_STOP_MS;
+              if (!calm) fx.shake = Math.max(fx.shake, ev.variant === 'boss' ? 10 : 3);
             } else {
               particles.burst(ev.x, ev.y, color, 10, 160, 0.5);
             }
@@ -529,15 +615,15 @@ export function ArcadeGame({
             });
             fx.texts.push({
               x: ev.x,
-              y: ev.y - 14,
+              y: Math.max(56, ev.y - 14), // below the readouts
               text: `+${ev.scoreGained}`,
-              color: ev.perfect ? p.amber : p.text,
+              color: p.text,
               life: 0.9,
               maxLife: 0.9,
-              size: ev.variant === 'boss' ? 26 : 18,
+              size: ev.variant === 'boss' ? 34 : ev.perfect ? 23 : 18,
             });
-            if (ev.perfect) {
-              fx.texts.push({ x: ev.x, y: ev.y + 12, text: tr('Perfect!'), color: p.amber, life: 0.8, maxLife: 0.8, size: 13 });
+            if (ev.close) {
+              fx.texts.push({ x: ev.x, y: ev.y - 42, text: tr('Close call!'), color: p.err, life: 1, maxLife: 1, size: 18 });
             }
             sfx?.play(ev.source === 'emp' ? 'emp' : 'kill', { combo: ev.combo });
             break;
@@ -546,35 +632,34 @@ export function ArcadeGame({
             particles.burst(ev.x, ev.y, p.boss, 12, 170, 0.5);
             fx.rings.push({ x: ev.x, y: ev.y, radius: 20, maxRadius: 96, life: 0.4, maxLife: 0.4, color: p.boss, width: 3 });
             if (ev.scoreGained > 0) {
-              fx.texts.push({ x: ev.x, y: ev.y - 30, text: `+${ev.scoreGained}`, color: p.text, life: 0.8, maxLife: 0.8, size: 18 });
+              fx.texts.push({ x: ev.x, y: ev.y - 30, text: `+${ev.scoreGained}`, color: p.text, life: 0.8, maxLife: 0.8, size: 22 });
             }
-            if (!still) fx.shake = Math.max(fx.shake, 4);
+            if (!calm) fx.shake = Math.max(fx.shake, 4);
             sfx?.play('segment');
             break;
           case 'split':
             particles.sparks(ev.x, ev.y, p.splitter, 12);
             break;
           case 'powerup-spawn':
-            fx.texts.push({ x: 500, y: 60, text: tr('Power-up!'), color: p.power, life: 1.1, maxLife: 1.1, size: 16 });
             break;
           case 'powerup': {
             const color = powerColor(p, ev.power);
             const label = ev.power === 'slow' ? tr('Slow motion') : ev.power === 'shield' ? tr('Shield +1') : tr('EMP charged');
             particles.sparks(ev.x, ev.y, color, 16, 260);
             fx.rings.push({ x: ev.x, y: ev.y, radius: 10, maxRadius: 80, life: 0.5, maxLife: 0.5, color, width: 3 });
-            fx.texts.push({ x: ev.x, y: ev.y - 16, text: label, color, life: 1.1, maxLife: 1.1, size: 16 });
+            fx.texts.push({ x: ev.x, y: Math.max(56, ev.y - 16), text: label, color, life: 1.3, maxLife: 1.3, size: 22 });
             sfx?.play('power');
             break;
           }
           case 'breach':
             fx.flash = 1;
-            if (!still) fx.shake = Math.max(fx.shake, ev.variant === 'boss' ? 14 : 9);
+            if (!calm) fx.shake = Math.max(fx.shake, ev.variant === 'boss' ? 14 : 9);
             particles.burst(ev.x, 520, p.err, 18, 220, 0.6);
             sfx?.play('breach');
             break;
           case 'emp':
             fx.shockwave = { radius: 10, alpha: 1 };
-            if (!still) fx.shake = Math.max(fx.shake, 10);
+            if (!calm) fx.shake = Math.max(fx.shake, 10);
             break;
           case 'wave-clear':
             sfx?.play('wave');
@@ -583,7 +668,7 @@ export function ArcadeGame({
           case 'victory':
           case 'game-over': {
             sfx?.play(ev.type === 'victory' ? 'victory' : 'gameover');
-            if (ev.type === 'game-over' && !still) fx.shake = Math.max(fx.shake, 12);
+            if (ev.type === 'game-over' && !calm) fx.shake = Math.max(fx.shake, 12);
             const score = ev.type === 'victory' ? ev.summary.score : ev.score;
             setRecord(score > 0 && score > bestAtStartRef.current);
             onGameEndRef.current?.(score, snap);
@@ -602,6 +687,18 @@ export function ArcadeGame({
         fx.shockwave.alpha -= dtSec * 1.5;
         if (fx.shockwave.alpha <= 0) fx.shockwave = null;
       }
+      if (snap.multiplier > fx.multiplier && !inMenu) {
+        fx.texts.push({ x: TURRET_X, y: 440, text: `×${snap.multiplier}`, color: p.accent, life: 1.1, maxLife: 1.1, size: 44 });
+        sfx?.play('combo', { combo });
+      }
+      fx.multiplier = snap.multiplier;
+      // The combo raises the wind: it builds quickly, dies down slowly.
+      const windTarget = snap.status === 'playing' ? (snap.multiplier - 1) / 4 : 0;
+      fx.wind += (windTarget - fx.wind) * Math.min(1, dtSec * (windTarget > fx.wind ? 2.4 : 1.2));
+      fx.scroll += dtSec * (1 + fx.wind * 6) * (snap.slowMs > 0 ? 0.35 : 1);
+      const panTarget = inMenu ? MENU_PAN : 0;
+      panRef.current += (panTarget - panRef.current) * Math.min(1, dtSec * 5);
+      compactInPlace(fx.arcs, (arc) => (arc.life -= dtSec) > 0);
       compactInPlace(fx.lasers, (laser) => (laser.life -= dtSec) > 0);
       compactInPlace(fx.bullets, (b) => (b.t += dtSec) < b.duration);
       compactInPlace(fx.rings, (r) => (r.life -= dtSec) > 0);
@@ -635,13 +732,18 @@ export function ArcadeGame({
             texts: fx.texts,
             hits: fx.hits,
             jitter: fx.jitter,
+            arcs: fx.arcs,
             turretAngle: fx.turretAngle,
-            attract: true,
+            intensity: fx.wind,
+            scroll: fx.scroll,
+            insetTop: HUD_HEIGHT,
+            panX: Math.round(panRef.current * w),
             reducedMotion: still,
           });
         }
       }
 
+      if (inMenu) return;
       hudAccRef.current += dtMs;
       const status = snap.status;
       if ((status === 'playing' && hudAccRef.current >= 90) || status !== lastStatusRef.current || statusChanged) {
@@ -650,14 +752,21 @@ export function ArcadeGame({
         setSnapshot(snap);
       }
     },
-    [engine, showBanner, stars],
+    [demo, engine, showBanner, stars],
   );
+
   // The end screen can open in the middle of a word: its shortcuts wait until typing has stopped.
   useEffect(() => {
     if (snapshot.status === 'victory' || snapshot.status === 'game-over') endGraceRef.current.restart();
   }, [snapshot.status]);
 
-  const loopActive = !paused && (snapshot.status === 'playing' || (snapshot.status === 'idle' && !reducedMotion));
+  // The first upgrade is highlighted whenever a new choice opens.
+  useEffect(() => {
+    if (snapshot.status === 'wave-clear') setOfferIndex(0);
+  }, [snapshot.status]);
+
+  // The scene stays alive behind the menu, the upgrade choice and the results.
+  const loopActive = !paused && (snapshot.status === 'playing' || !reducedMotion);
   frameRef.current = frame;
   useArcadeLoop(frame, loopActive);
 
@@ -668,9 +777,15 @@ export function ArcadeGame({
     if (ctx === null) return;
     const { w, h, dpr } = sizeRef.current;
     if (w <= 4 || h <= 4) return;
+    if (snapshot.status !== 'playing') {
+      // A still picture of a finished game or of the menu: nothing may hang in mid-air.
+      fxRef.current = emptyFx();
+      particlesRef.current?.clear();
+    }
     const fx = fxRef.current;
+    const inMenu = snapshot.status === 'idle';
     renderArcadeScene(ctx, {
-      snapshot,
+      snapshot: inMenu ? demo.still() : snapshot,
       palette: paletteRef.current,
       particles: particlesRef.current!.particles,
       stars,
@@ -687,11 +802,15 @@ export function ArcadeGame({
       texts: fx.texts,
       hits: fx.hits,
       jitter: fx.jitter,
+      arcs: fx.arcs,
       turretAngle: fx.turretAngle,
-      attract: true,
+      intensity: fx.wind,
+      scroll: fx.scroll,
+      insetTop: HUD_HEIGHT,
+      panX: inMenu ? Math.round(MENU_PAN * w) : 0,
       reducedMotion,
     });
-  }, [loopActive, snapshot, stars, reducedMotion]);
+  }, [demo, loopActive, snapshot, stars, reducedMotion]);
 
   const skipInitialFocus = useRef(autoFocusOnMount === false);
   useEffect(() => {
@@ -713,15 +832,12 @@ export function ArcadeGame({
   const empReady = snapshot.empCharge >= snapshot.empMax && snapshot.status === 'playing';
   const summary = snapshot.lastSummary;
   const campaign = snapshot.config.mode === 'campaign';
-  const lockedWord =
-    snapshot.lockedEnemyId !== null
-      ? snapshot.enemies.find((e) => e.id === snapshot.lockedEnemyId)?.word ?? null
-      : null;
   const dockMessage =
-    lockedWord !== null
-      ? `${t('Locked')}${colon(t)}${lockedWord}`
+    snapshot.lockedEnemyId !== null
+      ? t('Backspace lets go of the target')
       : t('Type the first character to lock on');
-  const shownBest = Math.max(bestScore, snapshot.status === 'game-over' || snapshot.status === 'victory' ? snapshot.score : 0);
+  const ended = snapshot.status === 'game-over' || snapshot.status === 'victory';
+  const shownBest = Math.max(bestScore, ended ? snapshot.score : 0);
 
   const bannerSub =
     banner === null
@@ -736,23 +852,44 @@ export function ArcadeGame({
 
   const liveMessage =
     snapshot.status === 'game-over'
-      ? `${t('Game over')} · ${t('Score')} ${snapshot.score}`
+      ? `${t('Game over')}, ${t('Score')} ${snapshot.score}`
       : snapshot.status === 'victory'
-        ? `${t('Victory')} · ${t('Score')} ${snapshot.score}`
+        ? `${t('Victory')}, ${t('Score')} ${snapshot.score}`
         : snapshot.status === 'wave-clear'
           ? t('Wave cleared')
           : banner !== null
-            ? `${t('Wave')} ${banner.wave}${bannerSub ? ` · ${bannerSub}` : ''}`
+            ? `${t('Wave')} ${banner.wave}${bannerSub ? `, ${bannerSub}` : ''}`
             : '';
 
-  const endActions = (
-    <div className="rf-arcade-actions">
-      <Button variant="primary" className="rf-btn-lg" kbd="Enter" onClick={startGame}>
-        {t('Play again')}
-      </Button>
-      <Button variant="ghost" kbd="Esc" onClick={goMenu}>
-        {t('Menu')}
-      </Button>
+  const endScreen = (title: string) => (
+    <div className="rf-arcade-overlay rf-arcade-end" role="dialog" aria-label={title}>
+      <h2 className="rf-arcade-title">{title}</h2>
+      {snapshot.status === 'victory' && summary !== null && (
+        <StarRating stars={summary.stars} label={`${summary.stars}/3`} size={26} />
+      )}
+      <p className="rf-arcade-final">
+        <b>{formatScore(snapshot.score)}</b>
+        <span className={record ? 'is-record' : ''}>
+          {record ? t('New record!') : `${t('Best')} ${formatScore(shownBest)}`}
+        </span>
+      </p>
+      <Stats
+        items={[
+          [t('Wave'), snapshot.wave],
+          [t('Kills'), snapshot.kills],
+          [t('Best combo'), snapshot.bestCombo],
+          [t('Accuracy'), `${snapshot.accuracy.toFixed(0)}%`],
+          [unitLabel, formatSpeed(snapshot.wpm, speedUnit)],
+        ]}
+      />
+      <div className="rf-arcade-actions">
+        <Button variant="primary" className="rf-btn-lg" kbd="Enter" onClick={startGame}>
+          {t('Play again')}
+        </Button>
+        <Button variant="ghost" kbd="Esc" onClick={goMenu}>
+          {t('Menu')}
+        </Button>
+      </div>
     </div>
   );
 
@@ -760,88 +897,98 @@ export function ArcadeGame({
     <div
       ref={rootRef}
       className="rf-arcade"
+      data-status={snapshot.status}
       tabIndex={0}
       aria-label={t('Arcade space defense')}
       onKeyDown={handleKeyDown}
       onMouseDown={focusUnlessControl}
     >
-      <div className="rf-arcade-hud">
-        <div className="rf-arcade-hud-item">
-          <span>{t('Wave')}</span>
-          <b>
-            {snapshot.wave}
-            {campaign ? `/${snapshot.maxWaves}` : ''}
-          </b>
-        </div>
-        <div className="rf-arcade-hud-item rf-arcade-hud-score">
-          <span>{t('Score')}</span>
-          <b>{snapshot.score}</b>
-        </div>
-        <div className="rf-arcade-hud-item">
-          <span>{t('Best')}</span>
-          <b className="rf-arcade-hud-best-value">{shownBest}</b>
-        </div>
-        <div className="rf-arcade-lives" aria-label={`${t('Integrity')} ${snapshot.lives}/${snapshot.maxLives}`}>
-          {Array.from({ length: snapshot.maxLives }).map((_, i) => (
-            <i key={i} className={i < snapshot.lives ? 'is-on' : ''} />
-          ))}
-        </div>
-        <div className="rf-arcade-hud-item">
-          <span>{t('Combo')}</span>
-          <b>
-            x{snapshot.multiplier} <em>{snapshot.combo}</em>
-          </b>
-        </div>
-        <div className="rf-arcade-hud-item">
-          <span>{t('Accuracy')}</span>
-          <b>{snapshot.accuracy.toFixed(0)}%</b>
-        </div>
-        <div className="rf-arcade-hud-item">
-          <span>{unitLabel}</span>
-          <b>{formatSpeed(snapshot.wpm, speedUnit)}</b>
-        </div>
-        <div className="rf-arcade-badges">
-          <CapsLockBadge active={capsLock} t={t} />
-          {snapshot.slowMs > 0 && <span className="rf-arcade-badge">{t('Slow motion')}</span>}
-          {snapshot.status === 'playing' && snapshot.perfectStreak > 0 && (
-            <span className="rf-arcade-badge is-streak" title={t('Perfect streak')}>
-              <Icon name="star" size={11} /> {snapshot.perfectStreak}/4
-            </span>
-          )}
-        </div>
-        <button
-          type="button"
-          className={`rf-arcade-emp${empReady ? ' is-ready' : ''}`}
-          style={{ ['--emp' as string]: `${empPct}%` }}
-          disabled={!empReady}
-          onClick={fireEmp}
-          aria-label={t('Fire EMP')}
-          title={`${t('Fire EMP')} (Tab)`}
-        >
-          EMP {empPct}%
-        </button>
-        {onToggleMute !== undefined && (
-          <button
-            type="button"
-            className={`rf-btn rf-btn-icon rf-arcade-mute${muted ? ' is-muted' : ''}`}
-            aria-pressed={muted}
-            aria-label={muted ? t('Unmute') : t('Mute')}
-            title={muted ? t('Unmute') : t('Mute')}
-            onClick={() => {
-              onToggleMute();
-              refocus();
-            }}
-          >
-            <Icon name={muted ? 'volumeOff' : 'volume'} size={16} />
-          </button>
-        )}
-      </div>
-
       <div className="rf-arcade-canvas-wrap">
         <canvas ref={canvasRef} className="rf-arcade-canvas" />
         <div className="rf-sr-only" aria-live="polite">
           {liveMessage}
         </div>
+
+        <div className="rf-arcade-hud">
+          {snapshot.status !== 'idle' && (
+            <>
+              <div className="rf-arcade-hud-side">
+                <div className="rf-arcade-hud-item">
+                  <span>{t('Wave')}</span>
+                  <b>
+                    {snapshot.wave}
+                    {campaign ? `/${snapshot.maxWaves}` : ''}
+                  </b>
+                </div>
+                <div className={`rf-arcade-hud-item rf-arcade-hud-combo${snapshot.multiplier > 1 ? ' is-hot' : ''}`}>
+                  <span>{t('Combo')}</span>
+                  <b>×{snapshot.multiplier}</b>
+                  <Pips value={snapshot.multiplier >= 5 ? 3 : snapshot.combo % 3} total={3} />
+                </div>
+                <div className="rf-arcade-hud-item" title={t('Flawless kills in a row earn a power-up')}>
+                  <span>{t('Flawless')}</span>
+                  <Pips value={snapshot.perfectStreak} total={snapshot.perfectNeeded} />
+                </div>
+              </div>
+              <div className="rf-arcade-hud-score">
+                <span className="rf-sr-only">{t('Score')}</span>
+                <b>{formatScore(snapshot.score)}</b>
+                {shownBest > 0 && (
+                  <span>
+                    {t('Best')} {formatScore(shownBest)}
+                  </span>
+                )}
+              </div>
+            </>
+          )}
+          <div className="rf-arcade-hud-side rf-arcade-hud-end">
+            {snapshot.status !== 'idle' && (
+              <>
+                <div
+                  className={`rf-arcade-hud-item${snapshot.lives <= 1 ? ' is-low' : ''}`}
+                  role="img"
+                  aria-label={`${t('Shields')} ${snapshot.lives}/${snapshot.maxLives}`}
+                >
+                  <span>{t('Shields')}</span>
+                  <Pips value={snapshot.lives} total={snapshot.maxLives} className="rf-arcade-lives" />
+                </div>
+                <button
+                  type="button"
+                  className={`rf-arcade-emp${empReady ? ' is-ready' : ''}`}
+                  disabled={!empReady}
+                  onClick={fireEmp}
+                  aria-label={t('Fire EMP')}
+                  title={`${t('Fire EMP')} (Tab)`}
+                >
+                  EMP
+                  {empReady ? (
+                    <Kbd aria-hidden="true">Tab</Kbd>
+                  ) : (
+                    <i aria-hidden="true">
+                      <i style={{ transform: `scaleX(${empPct / 100})` }} />
+                    </i>
+                  )}
+                </button>
+              </>
+            )}
+            {onToggleMute !== undefined && (
+              <button
+                type="button"
+                className={`rf-btn rf-btn-icon rf-arcade-mute${muted ? ' is-muted' : ''}`}
+                aria-pressed={muted}
+                aria-label={muted ? t('Unmute') : t('Mute')}
+                title={muted ? t('Unmute') : t('Mute')}
+                onClick={() => {
+                  onToggleMute();
+                  refocus();
+                }}
+              >
+                <Icon name={muted ? 'volumeOff' : 'volume'} size={18} />
+              </button>
+            )}
+          </div>
+        </div>
+
         {banner !== null && snapshot.status === 'playing' && !paused && (
           <div key={banner.key} className={`rf-arcade-banner${banner.boss ? ' is-boss' : ''}`} aria-hidden="true">
             <b>
@@ -850,11 +997,9 @@ export function ArcadeGame({
             {bannerSub && <span>{bannerSub}</span>}
           </div>
         )}
+
         {snapshot.status === 'playing' && paused && (
           <div className="rf-arcade-overlay" role="dialog" aria-label={t('Paused')}>
-            <span className="rf-arcade-kicker">
-              {t('Wave')} {snapshot.wave}
-            </span>
             <h2 className="rf-arcade-title">{t('Paused')}</h2>
             <p className="rf-arcade-help">{t('Paused — press any key to resume')}</p>
             <div className="rf-arcade-actions">
@@ -867,105 +1012,119 @@ export function ArcadeGame({
             </div>
           </div>
         )}
+
         {snapshot.status === 'idle' && (
           <div className="rf-arcade-overlay rf-arcade-start">
-            <span className="rf-arcade-kicker">{t('Arcade mode')}</span>
             <h2 className="rf-arcade-title">{t('Space Defense')}</h2>
-            {bestScore > 0 && (
-              <p className="rf-arcade-best">
-                {t('Best score')}{colon(t)}<b>{bestScore}</b>
-              </p>
-            )}
-            {menu !== undefined && <div className="rf-arcade-menu">{menu}</div>}
             <p className="rf-arcade-help">
-              {t('Type the first letter of a target to lock on and finish the word before it reaches the base. Tab fires the EMP, Esc pauses.')}
+              {t('Every ship carries a word. Type its first letter to lock on, finish the word before it lands, and pick an upgrade after each wave.')}
             </p>
-            <Button variant="primary" className="rf-btn-lg" kbd="Enter" onClick={startGame}>
-              {t('Start')}
-            </Button>
+            {menu !== undefined && <div className="rf-arcade-menu">{menu}</div>}
+            <div className="rf-arcade-actions">
+              <Button variant="primary" className="rf-btn-lg" kbd="Enter" onClick={startGame}>
+                {t('Start')}
+              </Button>
+              {bestScore > 0 && (
+                <p className="rf-arcade-best">
+                  {t('Best score')} <b>{formatScore(bestScore)}</b>
+                </p>
+              )}
+            </div>
           </div>
         )}
+
         {snapshot.status === 'wave-clear' && summary !== null && (
-          <div className="rf-arcade-overlay" role="dialog" aria-label={t('Wave cleared')}>
-            <span className="rf-arcade-kicker">
-              {t('Wave')} {summary.wave}
-            </span>
-            <h2 className="rf-arcade-title">{t('Wave cleared')}</h2>
-            <StarRating stars={summary.stars} label={`${summary.stars}/3`} />
-            {summary.flawless && (
-              <p className="rf-arcade-bonus">
-                {t('Flawless defense')} +{summary.bonus}
-              </p>
-            )}
-            <SummaryCards
+          <div className="rf-arcade-overlay rf-arcade-between" role="dialog" aria-label={t('Wave cleared')}>
+            <div className="rf-arcade-between-head">
+              <h2 className="rf-arcade-title">{t('Wave cleared')}</h2>
+              <StarRating stars={summary.stars} label={`${summary.stars}/3`} size={26} />
+            </div>
+            <Stats
               items={[
                 [unitLabel, formatSpeed(summary.wpm, speedUnit)],
                 [t('Accuracy'), `${summary.accuracy.toFixed(0)}%`],
                 [t('Kills'), summary.kills],
-                [t('Score'), summary.score],
+                [t('Score'), `+${formatScore(summary.scoreGained)}`],
+                ...(summary.flawless ? [[t('Flawless defense'), `+${summary.bonus}`] as [string, ReactNode]] : []),
               ]}
             />
+            {snapshot.offers.length > 0 && (
+              <>
+                <p className="rf-arcade-help">{t('Type a word to take its upgrade.')}</p>
+                <div className="rf-arcade-offers">
+                  {snapshot.offers.map((offer, i) => {
+                    const upgrade = UPGRADES[offer.id];
+                    return (
+                      <button
+                        key={offer.id}
+                        type="button"
+                        className={`rf-arcade-offer${i === offerIndex ? ' is-selected' : ''}${offer.typed > 0 ? ' is-typing' : ''}`}
+                        onClick={() => nextWave(i)}
+                      >
+                        <span className="rf-arcade-offer-name">
+                          <Icon name={upgrade.icon} size={20} />
+                          {t(upgrade.name)}
+                          {offer.level > 1 && offer.id !== 'repair' && <em>{offer.level}</em>}
+                        </span>
+                        <span className="rf-arcade-offer-text">{t(upgrade.text)}</span>
+                        <span className="rf-arcade-offer-word">
+                          <b>{offer.word.slice(0, offer.typed)}</b>
+                          {offer.word.slice(offer.typed)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
             <div className="rf-arcade-actions">
-              <Button variant="primary" className="rf-btn-lg" kbd="Enter" onClick={nextWave}>
-                {t('Next wave')}
-              </Button>
+              {snapshot.offers.length === 0 && (
+                <Button variant="primary" className="rf-btn-lg" kbd="Enter" onClick={() => nextWave(null)}>
+                  {t('Next wave')}
+                </Button>
+              )}
               <Button variant="ghost" kbd="Esc" onClick={goMenu}>
                 {t('Menu')}
               </Button>
             </div>
           </div>
         )}
-        {snapshot.status === 'victory' && (
-          <div className="rf-arcade-overlay" role="dialog" aria-label={t('Victory')}>
-            <span className="rf-arcade-kicker">{t('Campaign complete')}</span>
-            <h2 className="rf-arcade-title">{t('Victory')}</h2>
-            {record && <span className="rf-arcade-record">{t('New record!')}</span>}
-            {summary !== null && <StarRating stars={summary.stars} label={`${summary.stars}/3`} />}
-            <SummaryCards
-              items={[
-                [t('Score'), snapshot.score],
-                [t('Best combo'), snapshot.bestCombo],
-                [t('Accuracy'), `${snapshot.accuracy.toFixed(0)}%`],
-                [unitLabel, formatSpeed(snapshot.wpm, speedUnit)],
-              ]}
-            />
-            {endActions}
-          </div>
-        )}
-        {snapshot.status === 'game-over' && (
-          <div className="rf-arcade-overlay" role="dialog" aria-label={t('Game over')}>
-            <span className="rf-arcade-kicker">
-              {t('Wave')} {snapshot.wave}
-            </span>
-            <h2 className="rf-arcade-title">{t('Game over')}</h2>
-            {record && <span className="rf-arcade-record">{t('New record!')}</span>}
-            <SummaryCards
-              items={[
-                [t('Score'), snapshot.score],
-                [t('Kills'), snapshot.kills],
-                [t('Accuracy'), `${snapshot.accuracy.toFixed(0)}%`],
-                [unitLabel, formatSpeed(snapshot.wpm, speedUnit)],
-              ]}
-            />
-            {endActions}
+        {snapshot.status === 'victory' && endScreen(t('Victory'))}
+        {snapshot.status === 'game-over' && endScreen(t('Game over'))}
+
+        {snapshot.status === 'playing' && !paused && (
+          <div className="rf-arcade-dock">
+            <CapsLockBadge active={capsLock} t={t} />
+            <ArcadeHint combo={combo} activeStep={activeStep} layout={layout} geometry={geometry} enabled={hints} message={dockMessage} t={t} />
+            <button
+              type="button"
+              className="rf-btn rf-btn-ghost rf-arcade-kbd-toggle"
+              aria-expanded={keyboardOpen}
+              onClick={() => {
+                setKeyboardOpen((v) => !v);
+                refocus();
+              }}
+            >
+              <Icon name="keyboard" size={18} />
+              <span className="rf-btn-label">{t('Keyboard')}</span>
+            </button>
           </div>
         )}
       </div>
 
-      <ComboDock
-        layout={layout}
-        geometry={geometry}
-        combo={combo}
-        activeStep={activeStep}
-        message={dockMessage}
-        hintsEnabled={hints}
-        keyboardOpen={keyboardOpen}
-        onToggleKeyboard={() => {
-          setKeyboardOpen((v) => !v);
-          refocus();
-        }}
-        t={t}
-      />
+      {keyboardOpen && snapshot.status !== 'idle' && (
+        <div className="rf-arcade-minikbd">
+          <SmartKeyboard
+            layout={layout}
+            geometry={geometry}
+            combo={hints ? combo : null}
+            activeStep={activeStep}
+            compact
+            showHands={false}
+            t={t}
+          />
+        </div>
+      )}
     </div>
   );
 }

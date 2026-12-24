@@ -73,4 +73,7 @@ line in place, so the eye does not have to travel.
 - Avoid all-caps eyebrow labels, `A · B` meta strings and monospace for small labels.
 - Results and the Flow line sit in the middle of the free height (a little above centre), not
   at the top: an empty lower half read as unfinished.
+- Arcade is the one full-bleed screen: the sky runs to the window edges, readouts float on it without
+  panels, and score texts stay below them.
+- Nothing above the on-screen keyboard may change height while typing; hints use a fixed row.
 - Zen never moves the caret on a wrong key; one slip must not throw the rest of the line off.

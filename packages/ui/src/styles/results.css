@@ -155,7 +155,11 @@
   vector-effect: non-scaling-stroke;
 }
 .rf-flow-chart-dot {
-  fill: var(--c-accent);
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
 }
 .rf-flow-quote {
   max-width: 640px;
@@ -205,15 +209,21 @@
 }
 .rf-stumble-row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  grid-template-areas:
-    'key how ms'
-    'key bar miss';
+  grid-template-columns: 44px minmax(0, 1fr) 64px;
   align-items: center;
-  gap: 2px 12px;
+  gap: 12px;
+}
+.rf-stumble-mid,
+.rf-stumble-end {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.rf-stumble-end {
+  gap: 0;
 }
 .rf-stumble-key {
-  grid-area: key;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -233,7 +243,6 @@
   font-size: 12px;
 }
 .rf-stumble-how {
-  grid-area: how;
   overflow: hidden;
   font-size: 13px;
   white-space: nowrap;
@@ -241,7 +250,6 @@
   color: var(--c-text-muted);
 }
 .rf-stumble-bar {
-  grid-area: bar;
   height: 4px;
   border-radius: 2px;
   background: color-mix(in srgb, var(--p-periwinkle) 8%, transparent);
@@ -253,7 +261,6 @@
   background: color-mix(in srgb, var(--c-accent) 75%, var(--c-err));
 }
 .rf-stumble-ms {
-  grid-area: ms;
   font-family: var(--f-stat);
   font-stretch: var(--f-num-stretch);
   font-size: 15px;
@@ -262,7 +269,6 @@
   text-align: end;
 }
 .rf-stumble-miss {
-  grid-area: miss;
   font-size: 12px;
   text-align: end;
   color: var(--c-err);

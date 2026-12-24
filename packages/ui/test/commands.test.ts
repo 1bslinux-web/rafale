@@ -13,7 +13,7 @@ const COMMANDS: CommandItem[] = [
   cmd('act:settings', 'Actions', 'Open settings'),
   cmd('act:keyboard', 'Actions', 'Select keyboard', { keywords: 'layout düzen' }),
   cmd('act:mute', 'Actions', 'Toggle mute'),
-  cmd('lesson:home:1', 'Lessons', '1. Home row — 1 · New keys: a s'),
+  cmd('lesson:home:1', 'Lessons', '1. Home row, 1. New keys: a s'),
 ];
 
 describe('foldSearch', () => {

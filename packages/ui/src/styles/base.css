@@ -224,8 +224,42 @@
   background-color: var(--c-surface);
 }
 .rf-field input[type='range'] {
+  --fill: 50%;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
   max-width: 320px;
-  accent-color: var(--c-accent);
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.rf-field input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--c-accent) var(--fill), var(--c-border-strong) var(--fill));
+}
+.rf-field input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--c-accent) var(--fill), var(--c-border-strong) var(--fill));
+}
+.rf-field input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-text);
+}
+.rf-field input[type='range']::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-text);
 }
 .rf-field input:focus-visible {
   outline: 2px solid var(--c-accent);
@@ -241,11 +275,39 @@
 .rf-field-check > span {
   color: var(--c-text);
 }
-.rf-field-check input {
-  width: 16px;
-  height: 16px;
+/* On/off settings are switches: a track with a knob that slides to the accent side. */
+.rf-field-check input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  position: relative;
+  width: 34px;
+  height: 20px;
   margin: 0;
-  accent-color: var(--c-accent);
+  border: 1px solid var(--c-border-strong);
+  border-radius: 10px;
+  background: var(--c-surface);
+  cursor: pointer;
+  transition: background var(--dur-med) var(--ease-out), border-color var(--dur-med) var(--ease-out);
+}
+.rf-field-check input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c-text-muted);
+  transition: transform var(--dur-med) var(--ease-out), background var(--dur-med) var(--ease-out);
+}
+.rf-field-check input[type='checkbox']:checked {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+}
+.rf-field-check input[type='checkbox']:checked::after {
+  background: var(--c-on-accent);
+  transform: translateX(14px);
 }
 .rf-field-hint {
   margin: -2px 0 0;
@@ -337,10 +399,32 @@
   transform: translateY(1px);
 }
 
-/* ---- Stars ---- */
+/* ---- Stars: earned ones are filled, the others outlined only ---- */
 .rf-stars {
   display: inline-flex;
   gap: 4px;
+}
+.rf-star {
+  color: var(--c-text-dim);
+}
+.rf-star.is-on {
+  color: var(--c-text);
+  animation: rf-star-pop 420ms var(--ease-out) both;
+}
+.rf-star.is-on svg {
+  fill: currentColor;
+}
+.rf-star:nth-child(2).is-on { animation-delay: 120ms; }
+.rf-star:nth-child(3).is-on { animation-delay: 240ms; }
+@keyframes rf-star-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rf-star.is-on {
+    animation: none;
+  }
 }
 
 /* ---- Dialogs ---- */

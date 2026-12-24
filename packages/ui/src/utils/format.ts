@@ -27,6 +27,12 @@ export function formatPercent(value: number): string {
   return value >= 99.95 ? '100' : value.toFixed(1).replace(/\.0$/, '');
 }
 
+/** A score with the digit grouping of the interface language: "12,540". */
+export function formatScore(value: number): string {
+  const locale = typeof document === 'undefined' ? '' : document.documentElement.lang;
+  return Math.round(value).toLocaleString(locale || 'en');
+}
+
 /** Signed seconds with one decimal: "+0.8 s", "−1.2 s" (a true minus sign). */
 export function formatLead(ms: number): string {
   const v = Math.abs(ms) / 1000;

@@ -2,4 +2,5 @@
 export * from './types';
 export * from './rng';
 export * from './waves';
+export * from './upgrades';
 export * from './engine';

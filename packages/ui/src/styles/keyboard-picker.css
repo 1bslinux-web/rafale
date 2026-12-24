@@ -129,11 +129,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rf-combo-row {
-  display: flex;
-  align-items: center;
-  min-height: 30px;
-}
 @media (max-width: 1060px) {
   .rf-kpicker-body {
     grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);

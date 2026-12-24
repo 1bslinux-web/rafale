@@ -24,10 +24,10 @@ describe('lesson helpers', () => {
   it('labels courses and lessons', () => {
     expect(courseLabel(curriculum.courses[0]!, 0, identityTranslator)).toBe('1. Home row');
     expect(courseLabel(curriculum.courses[1]!, 1, translatorFor('fr'))).toBe('2. Rangée du haut');
-    expect(lessonLabel(lesson(1, 'keys', ['f', 'j']), identityTranslator)).toBe('1 · New keys: f j');
-    expect(lessonLabel(lesson(3, 'review'), translatorFor('tr'))).toBe('3 · Tekrar');
-    expect(lessonLabel(lesson(2, 'keys', ['d', 'k']), translatorFor('fr'))).toBe('2 · Nouvelles touches\u00A0: d k');
-    expect(lessonLabel(lesson(6, 'sentences'), identityTranslator)).toBe('6 · Sentences');
+    expect(lessonLabel(lesson(1, 'keys', ['f', 'j']), identityTranslator)).toBe('1. New keys: f j');
+    expect(lessonLabel(lesson(3, 'review'), translatorFor('tr'))).toBe('3. Tekrar');
+    expect(lessonLabel(lesson(2, 'keys', ['d', 'k']), translatorFor('fr'))).toBe('2. Nouvelles touches\u00A0: d k');
+    expect(lessonLabel(lesson(6, 'sentences'), identityTranslator)).toBe('6. Sentences');
   });
 
   it('resolves a saved selection and falls back to the first lesson', () => {
@@ -55,9 +55,9 @@ describe('LessonPicker', () => {
       '3. Words and sentences (1)',
     ]);
     expect([...lessonSelect.options].map((o) => o.textContent)).toEqual([
-      '1 · New keys: f j',
-      '2 · New keys: d k',
-      '3 · Review',
+      '1. New keys: f j',
+      '2. New keys: d k',
+      '3. Review',
     ]);
     expect(lessonSelect.value).toBe('2');
     expect(lessonSelect.options[0]!.title).toBe('text of lesson 1');

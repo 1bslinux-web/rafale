@@ -297,3 +297,13 @@ when there are none. Quote and code records of v0.4 stay unmatched because they 
 text. In Flow, prose realigns on Space: skipped letters count as misses, extra letters wait at
 the space, and a forgotten space waits too. Code texts keep every position, since spaces matter
 there. Result shortcuts answer after 600 ms without a key, because a test can end mid-word.
+
+**D35. Arcade upgrades, pacing and a simpler repo page (2026-12-24, unreleased).** Arcade gave no
+reason to play another wave, so each cleared wave offers three upgrades (`arcade/upgrades.ts`),
+chosen by typing a word: the choice uses the same skill as the game. Arrows with Enter and clicks
+work too. The spawn clock follows the typist: it stops at `maxOnScreen` targets (4, 6 or 9 by
+difficulty) and jumps ahead when fewer targets are left than the combo asks for (one at ×1, two
+from ×2, three from ×4), because fast typists faced an empty sky. The arena fills the window with
+its readouts on top. The README drops the badge row and the GIF of D30 for one animated WebP of
+Arcade (`docs/images/arcade.webp`, recorded with the `reel` scene of `scripts/visual-qa.mjs`) and
+one short line per mode.

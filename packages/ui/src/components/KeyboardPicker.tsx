@@ -263,7 +263,7 @@ export function KeyboardPicker({ open, onClose, layouts, selection, onChange, de
 
         <section className="rf-kpicker-preview" aria-label={t('Keyboard preview')}>
           <div className="rf-kpicker-preview-label">
-            {previewLayout.name} · {previewLayout.languageLabel}
+            {previewLayout.name}
           </div>
           <SmartKeyboard layout={previewLayout} geometry={previewGeometry} compact />
           <div className="rf-kpicker-preview-meta">{previewGeometry.label}</div>

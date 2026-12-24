@@ -22,6 +22,7 @@ export {
   SPEED_UNITS,
   STORAGE_KEY,
   defaultSettings,
+  followKeyboardLanguage,
   guessLayoutId,
   loadSettings,
   normalizeSettings,
@@ -224,7 +225,7 @@ export type {
 // Arcade mode
 export {
   ArcadeGame,
-  ComboDock,
+  ArcadeHint,
   ParticleField,
   createArcadeSfx,
   useArcadeLoop,
@@ -245,7 +246,7 @@ export {
 } from './arcade';
 export type {
   ArcadeGameProps,
-  ComboDockProps,
+  ArcadeHintProps,
   ArcadeParticle,
   ArcadeSfx,
   ArcadeSfxKind,

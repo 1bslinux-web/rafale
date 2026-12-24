@@ -258,8 +258,22 @@ describe('PracticeEngine — time mode', () => {
     engine.pressChar(engine.target[3]!);
     clock.advance(1);
     const snap = engine.snapshot();
-    expect(snap.samples).toEqual([1, 2, 1]);
+    expect(snap.samples).toEqual([1, 2]); // the third second has only just begun
     expect(snap.elapsedMs).toBe(2001);
+  });
+
+  it('an unfinished last second does not lower the consistency', () => {
+    const clock = new FakeClock();
+    const engine = new PracticeEngine(source, { mode: 'words', wordCount: 10, seed: 3 }, clock);
+    for (let i = 0; i < 16; i++) {
+      engine.pressChar(engine.target[i]!);
+      clock.advance(200);
+    }
+    engine.finish();
+    const snap = engine.snapshot();
+    expect(snap.elapsedMs).toBe(3200);
+    expect(snap.samples).toEqual([5, 5, 5]);
+    expect(snap.stats.consistency).toBeCloseTo(100, 5);
   });
 
   it('manual finish ends the test and freezes elapsed time', () => {

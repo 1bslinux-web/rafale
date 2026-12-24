@@ -339,9 +339,11 @@ export class PracticeEngine {
     return elapsed;
   }
 
+  /** Characters typed in each whole second. The second still running (or cut short by the last key)
+   *  would read as a sudden drop in speed, so it only counts while there is nothing else. */
   private buildSamples(elapsedMs: number): number[] {
     if (elapsedMs <= 0) return [];
-    const seconds = Math.max(1, Math.ceil(elapsedMs / 1000));
+    const seconds = Math.max(1, Math.floor(elapsedMs / 1000));
     const samples: number[] = [];
     for (let s = 0; s < seconds; s++) samples.push(this.secondBuckets.get(s) ?? 0);
     return samples;

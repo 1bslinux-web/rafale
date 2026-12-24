@@ -146,9 +146,16 @@ export function FirstRunCard({
         )}
 
         {step === 3 && (
-          <p className="rf-onboard-summary">
-            {keyboardLabel} · {t(info.label)}
-          </p>
+          <dl className="rf-onboard-summary">
+            <div>
+              <dt>{t('Keyboard')}</dt>
+              <dd>{keyboardLabel}</dd>
+            </div>
+            <div>
+              <dt>{t('Mode')}</dt>
+              <dd>{t(info.label)}</dd>
+            </div>
+          </dl>
         )}
       </section>
 

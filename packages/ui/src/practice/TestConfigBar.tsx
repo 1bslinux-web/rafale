@@ -192,7 +192,7 @@ export const TestConfigBar = memo(function TestConfigBar({
       </div>
       <button
         type="button"
-        className="rf-btn rf-flow-restart"
+        className="rf-btn rf-btn-ghost rf-flow-restart"
         aria-label={t('Restart')}
         title={t('Restart')}
         onClick={onRestart}

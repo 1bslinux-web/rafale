@@ -18,6 +18,7 @@ import {
   applyTheme,
   courseLabel,
   createTypingSfx,
+  followKeyboardLanguage,
   keyboardCode,
   lessonLabel,
   msg,
@@ -28,6 +29,7 @@ import {
   useSettings,
 } from '@rafale/ui';
 import type {
+  AppSettings,
   CommandItem,
   CopyDeskSource,
   CopyDeskTarget,
@@ -133,10 +135,24 @@ export function App() {
   }, [settings.theme, settings.locale]);
 
   // ---- Keyboard engine (shared by every mode) ----
+  // A new keyboard language takes the word lists of the modes along with it.
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const changeKeyboard = useCallback(
+    (next: KeyboardSelection, patch: Partial<AppSettings> = {}) => {
+      const { keyboard: current, modePrefs } = settingsRef.current;
+      updateSettings({
+        ...patch,
+        keyboard: next,
+        modePrefs: followKeyboardLanguage(modePrefs, current.language, next.language),
+      });
+    },
+    [updateSettings],
+  );
   const keyboard = useKeyboardEngine({
     layouts: keyboardLayouts,
     selection: settings.keyboard,
-    onChange: (next: KeyboardSelection) => updateSettings({ keyboard: next }),
+    onChange: changeKeyboard,
   });
   const [layoutWords, setLayoutWords] = useState<string[] | undefined>(() =>
     getCachedWords1k(keyboard.layout.language),
@@ -162,16 +178,14 @@ export function App() {
   );
 
   // On the desktop, follow the system keyboard layout (Win+Space) unless the user pinned one.
-  const keyboardSelectionRef = useRef(settings.keyboard);
-  keyboardSelectionRef.current = settings.keyboard;
   useEffect(() => {
     if (!settings.keyboardAuto) return;
     return watchSystemKeyboard(keyboardLayouts, (layout) => {
-      const current = keyboardSelectionRef.current;
+      const current = settingsRef.current.keyboard;
       if (current.layoutId === layout.id) return;
-      updateSettings({ keyboard: { ...current, language: layout.language, layoutId: layout.id } });
+      changeKeyboard({ ...current, language: layout.language, layoutId: layout.id });
     });
-  }, [settings.keyboardAuto, updateSettings]);
+  }, [settings.keyboardAuto, changeKeyboard]);
 
   // ---- Dialogs ----
   const [keyboardPickerOpen, setKeyboardPickerOpen] = useState(false);
@@ -462,7 +476,7 @@ export function App() {
         items.push({
           id: `lesson:${course.id}:${lesson.id}`,
           group: t('Lessons'),
-          label: `${courseName} · ${lessonLabel(lesson, t)}`,
+          label: `${courseName}, ${lessonLabel(lesson, t)}`,
           keywords: `${course.id} ${lesson.kind} ${lesson.newKeys.join(' ')}`,
           run: () => openLesson({ courseId: course.id, lessonId: lesson.id }),
         });
@@ -738,7 +752,7 @@ export function App() {
         onClose={() => setKeyboardPickerOpen(false)}
         layouts={keyboardLayouts}
         selection={settings.keyboard}
-        onChange={(nextKeyboard) => updateSettings({ keyboard: nextKeyboard, keyboardAuto: false })}
+        onChange={(nextKeyboard) => changeKeyboard(nextKeyboard, { keyboardAuto: false })}
         t={t}
       />
 

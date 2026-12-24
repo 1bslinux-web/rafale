@@ -26,7 +26,9 @@ export type IconName =
   | 'file'
   | 'upload'
   | 'trash'
-  | 'globe';
+  | 'globe'
+  | 'shield'
+  | 'battery';
 
 export interface IconProps {
   name: IconName;
@@ -74,6 +76,12 @@ const PATHS: Readonly<Record<IconName, readonly string[]>> = {
     'M12 13.5v3.5M8.5 20.5h7M9.5 17h5v3.5h-5z',
   ],
   bolt: ['M13 2.8 5.5 13.5H11l-1 7.7 7.5-10.7H12l1-7.7Z'],
+  shield: ['M12 3l7.5 2.8v5.4c0 4.6-3.1 7.9-7.5 9.8-4.4-1.9-7.5-5.2-7.5-9.8V5.8L12 3Z'],
+  battery: [
+    'M4 7.5h14a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 15V9A1.5 1.5 0 0 1 4 7.5Z',
+    'M22 10.5v3',
+    'M11.8 9.5 9.5 12.3h3l-2.3 2.7',
+  ],
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
   stopwatch: [
     'M12 21a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15Z',

@@ -151,6 +151,21 @@ export const SmartKeyboard = memo(function SmartKeyboard(props: SmartKeyboardPro
     };
   }, [compact, fit, geometry.width, geometry.height, showHands, layout.id]);
 
+  // A laptop keyboard has free space above its arrow keys: the hands go there and the keyboard gets
+  // the whole width. Other shapes keep the hands beside it (or below, on narrow screens).
+  const handsInside = fit && showHands && geometry.options.formFactor === 'laptop';
+  const hands = showHands && (
+    <div className="rf-sk-hands-wrap" ref={handsInside ? undefined : handsRef}>
+      <HandGuide title={t('hand guide')} activeTips={activeTips} />
+      {activeTips !== undefined && activeTips.length > 0 && (
+        <p className="rf-sk-finger-labels" aria-live="polite">
+          {t('Use')}{colon(t)}{activeTips.map((tip) => fingerLabel(tip, t)).join(' + ')}
+        </p>
+      )}
+      <p className="rf-sk-hands-credit">Hand artwork: vkeyboardhand (MIT)</p>
+    </div>
+  );
+
   const highlights = comboHighlightKeys(geometry, combo, activeStep);
   const boardStyle = {
     '--sk-w': geometry.width,
@@ -184,19 +199,10 @@ export const SmartKeyboard = memo(function SmartKeyboard(props: SmartKeyboardPro
               pressed={pressedKeys?.has(gk.code) ?? false}
             />
           ))}
+          {handsInside && hands}
         </div>
       </div>
-      {showHands && (
-        <div className="rf-sk-hands-wrap" ref={handsRef}>
-          <HandGuide title={t('hand guide')} activeTips={activeTips} />
-          {activeTips !== undefined && activeTips.length > 0 && (
-            <p className="rf-sk-finger-labels" aria-live="polite">
-              {t('Use')}{colon(t)}{activeTips.map((tip) => fingerLabel(tip, t)).join(' + ')}
-            </p>
-          )}
-          <p className="rf-sk-hands-credit">Hand artwork: vkeyboardhand (MIT)</p>
-        </div>
-      )}
+      {!handsInside && hands}
     </div>
   );
 });

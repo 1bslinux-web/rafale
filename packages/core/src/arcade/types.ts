@@ -15,6 +15,38 @@ export type ArcadeEnemyKind = 'word' | 'symbol';
 export type ArcadeKillSource = 'type' | 'emp';
 
 /**
+ * Upgrades picked between waves:
+ * - armor: one more shield
+ * - repair: restores every lost shield
+ * - recoil: hits push targets further back
+ * - capacitor: the EMP charges faster
+ * - relay: a flawless kill also types letters of the nearest target
+ * - steady: a wrong key halves the combo instead of ending it
+ * - stretch: longer slow motion
+ * - lucky: power-ups need one flawless kill less
+ * - bounty: flawless kills pay more
+ */
+export type ArcadeUpgradeId =
+  | 'armor'
+  | 'repair'
+  | 'recoil'
+  | 'capacitor'
+  | 'relay'
+  | 'steady'
+  | 'stretch'
+  | 'lucky'
+  | 'bounty';
+
+export interface ArcadeUpgradeOffer {
+  id: ArcadeUpgradeId;
+  /** Typing this word takes the upgrade. */
+  word: string;
+  typed: number;
+  /** The level the upgrade would reach. */
+  level: number;
+}
+
+/**
  * Enemy variants:
  * - drone: basic target
  * - scout: fast, short word
@@ -37,6 +69,8 @@ export interface ArcadeDifficultyPreset {
   lives: number;
   /** Base speed increase per wave. */
   speedGrowth: number;
+  /** No new target arrives while this many are on screen, so slower typists are not buried. */
+  maxOnScreen: number;
 }
 
 /**
@@ -44,9 +78,9 @@ export interface ArcadeDifficultyPreset {
  * Easy: ≈ 16–17 s and 5 lives; Hard: ≈ 8–8.7 s.
  */
 export const ARCADE_DIFFICULTY: Readonly<Record<ArcadeDifficulty, ArcadeDifficultyPreset>> = {
-  easy: { baseSpeed: 30, spawnIntervalMs: 2300, lives: 5, speedGrowth: 3 },
-  normal: { baseSpeed: 44, spawnIntervalMs: 1700, lives: 3, speedGrowth: 4 },
-  hard: { baseSpeed: 60, spawnIntervalMs: 1200, lives: 3, speedGrowth: 5 },
+  easy: { baseSpeed: 30, spawnIntervalMs: 2300, lives: 5, speedGrowth: 3, maxOnScreen: 4 },
+  normal: { baseSpeed: 44, spawnIntervalMs: 1700, lives: 3, speedGrowth: 4, maxOnScreen: 6 },
+  hard: { baseSpeed: 60, spawnIntervalMs: 1200, lives: 3, speedGrowth: 5, maxOnScreen: 9 },
 };
 
 /** Speed multiplier per variant (relative to the base speed). */
@@ -95,6 +129,10 @@ export interface ArcadeConfig {
   bossWaves?: boolean;
   /** Power-ups earned by flawless streaks (on by default). */
   powerups?: boolean;
+  /** Upgrades offered between waves (on by default). */
+  upgrades?: boolean;
+  /** Targets on screen at once; defaults to the difficulty preset. */
+  maxOnScreen?: number;
 }
 
 export interface NormalizedArcadeConfig {
@@ -110,6 +148,8 @@ export interface NormalizedArcadeConfig {
   mode: ArcadeGameMode;
   bossWaves: boolean;
   powerups: boolean;
+  upgrades: boolean;
+  maxOnScreen: number;
 }
 
 export interface ArcadeEnemy {
@@ -157,6 +197,7 @@ export type ArcadeEvent =
   | { type: 'lock'; enemyId: number; char: string; x: number; y: number }
   | { type: 'char'; enemyId: number; correct: boolean; char: string; x: number; y: number }
   | { type: 'wrong'; enemyId: number | null; char: string; stray: boolean }
+  | { type: 'release'; enemyId: number }
   | {
       type: 'kill';
       enemyId: number;
@@ -168,7 +209,11 @@ export type ArcadeEvent =
       combo: number;
       variant: ArcadeVariant;
       perfect: boolean;
+      /** Destroyed just above the base. */
+      close: boolean;
     }
+  | { type: 'relay'; enemyId: number; letters: number; fromX: number; fromY: number; x: number; y: number }
+  | { type: 'upgrade'; id: ArcadeUpgradeId; level: number }
   | { type: 'segment'; enemyId: number; x: number; y: number; scoreGained: number; remaining: number }
   | { type: 'split'; enemyId: number; children: number[]; x: number; y: number }
   | { type: 'powerup-spawn'; enemyId: number; power: ArcadePowerKind }
@@ -193,8 +238,12 @@ export interface ArcadeSnapshot {
   empMax: number;
   /** Remaining slow motion time (ms). */
   slowMs: number;
-  /** Consecutive flawless kills towards the next power-up. */
+  /** Consecutive flawless kills towards the next power-up, and how many it takes. */
   perfectStreak: number;
+  perfectNeeded: number;
+  /** Upgrades on offer (between waves only) and the ones already taken. */
+  offers: ArcadeUpgradeOffer[];
+  upgrades: { id: ArcadeUpgradeId; level: number }[];
   elapsedMs: number;
   waveElapsedMs: number;
   accuracy: number;

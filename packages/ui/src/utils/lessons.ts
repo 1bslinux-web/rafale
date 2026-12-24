@@ -55,16 +55,16 @@ export function courseLabel(course: CurriculumCourse, index: number, t: Translat
   return `${index + 1}. ${t(COURSE_TITLES[course.id])}`;
 }
 
-/** "3 · New keys: s l", "7 · Review", "8 · Words" */
+/** "3. New keys: s l", "7. Review", "8. Words" */
 export function lessonLabel(lesson: CurriculumLesson, t: Translator): string {
   switch (lesson.kind) {
     case 'keys':
-      return `${lesson.id} · ${t('New keys')}${colon(t)}${lesson.newKeys.join(' ')}`;
+      return `${lesson.id}. ${t('New keys')}${colon(t)}${lesson.newKeys.join(' ')}`;
     case 'review':
-      return `${lesson.id} · ${t('Review')}`;
+      return `${lesson.id}. ${t('Review')}`;
     case 'words':
-      return `${lesson.id} · ${t('Words')}`;
+      return `${lesson.id}. ${t('Words')}`;
     case 'sentences':
-      return `${lesson.id} · ${t('Sentences')}`;
+      return `${lesson.id}. ${t('Sentences')}`;
   }
 }

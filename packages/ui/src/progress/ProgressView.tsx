@@ -243,7 +243,7 @@ export function ProgressView({
               <div className={`rf-daily-goal${goalMet ? ' is-met' : ''}`} role="region" aria-label={t('Daily goal')}>
                 <div className="rf-daily-goal-head">
                   <span>
-                    <b>{t('Daily goal')}</b> · {t('Today')}: {formatDuration(todayMs, t)} / {dailyGoalMin} {t('min')}
+                    <b>{t('Daily goal')}</b> {formatDuration(todayMs, t)} / {dailyGoalMin} {t('min')}
                   </span>
                   {goalMet && <span className="rf-daily-goal-badge">{t('Goal reached')}</span>}
                 </div>

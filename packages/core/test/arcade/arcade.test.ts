@@ -21,7 +21,7 @@ const source: ArcadeSource = {
   symbols: ['=>', '[]', '!=', '{}', '&&', '#'],
 };
 
-// Core loop tests: bosses and power-ups off (they have their own tests).
+// Core loop tests: bosses, power-ups and the crowd limit off (they have their own tests).
 const base = {
   seed: 42,
   enemiesPerWave: 2,
@@ -31,6 +31,7 @@ const base = {
   lives: 3,
   bossWaves: false,
   powerups: false,
+  maxOnScreen: 99,
 };
 
 /** Score of a flawless (perfect) kill: letters × 10 × multiplier × 1.5. */
@@ -60,6 +61,8 @@ describe('arcade wave planning', () => {
       mode: 'campaign',
       bossWaves: true,
       powerups: true,
+      upgrades: true,
+      maxOnScreen: 6,
     });
     // An invalid difficulty or mode falls back to a safe default.
     const odd = normalizeArcadeConfig({ difficulty: 'insane' as never, mode: 'forever' as never, seed: 1 });
@@ -420,7 +423,7 @@ describe('Arcade — difficulty presets', () => {
 
 describe('Arcade — on-screen target rules', () => {
   it('never shows two targets starting with the same letter (as far as the pool allows)', () => {
-    const engine = new ArcadeEngine(rich, { seed: 5, enemiesPerWave: 14, spawnIntervalMs: 30, baseSpeed: 1, powerups: false });
+    const engine = new ArcadeEngine(rich, { seed: 5, enemiesPerWave: 14, spawnIntervalMs: 30, baseSpeed: 1, powerups: false, maxOnScreen: 99 });
     engine.start();
     engine.update(600);
     const initials = engine.snapshot().enemies.map((e) => e.word[0]);
@@ -565,7 +568,7 @@ describe('Arcade — enemy variants', () => {
 describe('Arcade — flawless bonus and power-ups', () => {
   function streakEngine(lives = 3) {
     const engine = new ArcadeEngine(rich, {
-      seed: 21, maxWaves: 1, enemiesPerWave: 11, spawnIntervalMs: 10, baseSpeed: 1, lives, bossWaves: false,
+      seed: 21, maxWaves: 1, enemiesPerWave: 11, spawnIntervalMs: 10, baseSpeed: 1, lives, bossWaves: false, maxOnScreen: 99,
     });
     engine.start();
     engine.update(200);

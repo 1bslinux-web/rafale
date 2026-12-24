@@ -234,7 +234,11 @@ describe('Arcade render helpers', () => {
         hits: new Map([[100, 0.5]]),
         jitter: new Map([[101, 0.5]]),
         turretAngle: 0.4,
-        attract: true,
+        intensity: 0.8,
+        scroll: 3,
+        insetTop: 60,
+        panX: 40,
+        arcs: [{ x0: 10, y0: 10, x1: 90, y1: 60, life: 0.2, maxLife: 0.3 }],
         reducedMotion,
       });
       for (const e of enemies) expect(record.texts.join('|')).toContain(e.word);
@@ -353,7 +357,7 @@ describe('ArcadeGame component', () => {
     );
     expect(screen.getByText('Space Defense')).toBeTruthy();
     expect(screen.getByTestId('arcade-menu')).toBeTruthy();
-    expect(container.querySelector('.rf-arcade-best')?.textContent).toContain('1500');
+    expect(container.querySelector('.rf-arcade-best')?.textContent).toMatch(/1\D?500/);
     expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));

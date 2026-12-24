@@ -19,20 +19,18 @@
 .rf-onboard-steps {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 6px 20px;
   font-size: var(--fs-xs);
   color: var(--c-text-muted);
 }
 .rf-onboard-step {
-  padding: 4px 8px;
-  border: 1px solid transparent;
-  border-radius: 999px;
+  padding: 4px 0;
+  border-bottom: 2px solid transparent;
   white-space: nowrap;
 }
 .rf-onboard-step.is-active {
-  color: var(--c-accent);
-  background: var(--c-accent-soft);
-  border-color: color-mix(in srgb, var(--c-accent) 45%, transparent);
+  color: var(--c-text);
+  border-color: var(--c-accent);
   font-weight: 600;
 }
 .rf-onboard-step.is-done {
@@ -51,7 +49,6 @@
 .rf-onboard-label {
   margin: 0;
   font-size: var(--fs-xs);
-  letter-spacing: 0.04em;
   color: var(--c-text-muted);
 }
 .rf-onboard-keyboard {
@@ -72,10 +69,21 @@
   color: var(--c-text-muted);
 }
 .rf-onboard-summary {
+  display: grid;
+  gap: 10px;
   margin: 0;
-  font-family: var(--f-type);
-  font-size: var(--fs-md);
-  color: var(--c-text);
+}
+.rf-onboard-summary > div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 12px;
+}
+.rf-onboard-summary dt {
+  color: var(--c-text-muted);
+}
+.rf-onboard-summary dd {
+  margin: 0;
+  font-weight: 600;
 }
 .rf-onboard-actions {
   display: flex;
@@ -102,8 +110,6 @@
   border-radius: 14px;
   color: var(--c-accent);
   background: var(--c-accent-soft);
-  border: 1px solid color-mix(in srgb, var(--c-accent) 40%, transparent);
-  box-shadow: 0 10px 26px -12px var(--glow-accent);
 }
 .rf-onboard-modes {
   display: grid;
@@ -124,8 +130,7 @@
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
   cursor: pointer;
-  transition: border-color var(--dur-med) var(--ease-out), transform var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-med) var(--ease-out);
+  transition: border-color var(--dur-med) var(--ease-out), background var(--dur-med) var(--ease-out);
 }
 .rf-onboard-mode:hover {
   border-color: color-mix(in srgb, var(--tab-color) 45%, transparent);
@@ -136,7 +141,7 @@
 }
 .rf-onboard-mode.is-active {
   border-color: var(--tab-color);
-  box-shadow: 0 0 0 1px var(--tab-color), 0 14px 30px -18px var(--tab-color);
+  background: color-mix(in srgb, var(--tab-color) 12%, var(--c-bg-2));
 }
 .rf-onboard-mode-icon {
   display: grid;

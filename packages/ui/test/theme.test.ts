@@ -151,8 +151,6 @@ describe('Themes', () => {
 
   it('arcade selects do not reset the arrow of .rf-select', () => {
     const css = readFileSync(resolve(repoRoot, 'packages/ui/src/styles/arcade.css'), 'utf8');
-    const rule = /\.rf-arcade-config select \{([^}]*)\}/.exec(css)![1]!;
-    expect(rule).not.toMatch(/background\s*:/);
-    expect(rule).toContain('background-color:');
+    expect(css).not.toMatch(/select[^{}]*\{[^}]*background\s*:/);
   });
 });

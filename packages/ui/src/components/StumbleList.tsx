@@ -52,13 +52,19 @@ export function StumbleList({ report, layout, t, limit = 5 }: StumbleListProps) 
             return (
               <li key={r.char} className="rf-stumble-row">
                 <kbd className={`rf-stumble-key${r.char === ' ' ? ' is-wide' : ''}`}>{charLabel(r.char, t)}</kbd>
-                <span className="rf-stumble-how">{combo ?? ''}</span>
-                <span className="rf-stumble-bar" aria-hidden="true">
-                  <i style={{ width: `${maxMs > 0 ? Math.max(4, (r.avgMs / maxMs) * 100) : 0}%` }} />
+                <span className="rf-stumble-mid">
+                  {combo !== null && <span className="rf-stumble-how">{combo}</span>}
+                  <span className="rf-stumble-bar" aria-hidden="true">
+                    <i style={{ width: `${maxMs > 0 ? Math.max(4, (r.avgMs / maxMs) * 100) : 0}%` }} />
+                  </span>
                 </span>
-                <span className="rf-stumble-ms">{r.avgMs > 0 ? formatMs(r.avgMs) : ''}</span>
-                <span className="rf-stumble-miss">
-                  {r.misses > 0 ? `${r.misses} ${r.misses === 1 ? t('miss') : t('misses')}` : ''}
+                <span className="rf-stumble-end">
+                  {r.avgMs > 0 && <span className="rf-stumble-ms">{formatMs(r.avgMs)}</span>}
+                  {r.misses > 0 && (
+                    <span className="rf-stumble-miss">
+                      {r.misses} {r.misses === 1 ? t('miss') : t('misses')}
+                    </span>
+                  )}
                 </span>
               </li>
             );

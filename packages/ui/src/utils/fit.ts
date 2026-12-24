@@ -1,8 +1,8 @@
 // fit.ts — fits the virtual keyboard unit (1u → px) into the available stage area.
 // Pure function, no DOM: SmartKeyboard calls it through a ResizeObserver; tests call it directly.
 export const KEY_UNIT_MIN = 22;
-/** Lets the keyboard grow on wide stages (no empty space at 1440×900); the 1180px stage width caps it. */
-export const KEY_UNIT_MAX = 56;
+/** Lets the keyboard grow on wide stages: a laptop keyboard fills the 1040 px text column at 1440×900. */
+export const KEY_UNIT_MAX = 57;
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
