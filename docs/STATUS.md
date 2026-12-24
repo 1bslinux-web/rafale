@@ -19,7 +19,7 @@ chunks, GPU-optimized Arcade/Survival rendering, shared Web Audio context, bigra
 and drills, real `keyup` sounds, metronome, daily practice goal, multi-part Copy Desk,
 Caps Lock warning badge, and accessibility/1024×640 polish (D33).
 
-**Unreleased, on the local branch `feat/v0.6-arcade-polish`:** Arcade upgrades and pacing, a visual
+**0.6.0** adds Arcade upgrades and pacing, a visual
 pass over every screen, two bug fixes in Settings and Flow, and a simpler README (D35, `CHANGELOG.md`).
 
 **0.5.1** was published on 2026-12-23. It fixes nine bugs
@@ -50,7 +50,7 @@ and issues #1–#3 are open `good first issue` tasks for translations, keyboard 
 quotes; the owner removed `CLAUDE.md` and `AGENTS.md`, so `CONTRIBUTING.md` and
 `docs/ARCHITECTURE.md` are the working references (D30). CI also runs `cargo fmt --check`
 and `cargo clippy --locked --all-targets -- -D warnings` on the
-Windows desktop job. Manifests are at **0.5.1**.
+Windows desktop job. Manifests are at **0.6.0**.
 
 The 2026-12-21 audit fixes shipped in **v0.4.0** (`dc272a4`): the Windows layout command
 returns the full KLID with `GetKeyboardLayoutNameW` (D31), a literal dead key resolves to the
@@ -137,7 +137,7 @@ dropped files are decoded as UTF-8, UTF-16 or Windows-1252.
 - Repository `github.com/nazreb/rafale`: public, one branch `main`. Public tags and
   releases: **v0.5.1** (latest), **v0.5.0**, **v0.4.0** and **v0.3.0**, all signed, with `latest.json`. `v0.1.0`, `v0.2.0` and `v0.2.1` are drafts (invisible to the public,
   visible to maintainers) and their remote tags are gone; their local annotated tags are
-  kept (D29). Version **0.5.1** in every manifest (`package.json` files,
+  kept (D29). Version **0.6.0** in every manifest (`package.json` files,
   `Cargo.toml`/`Cargo.lock`, `tauri.conf.json`).
 - Repository page: topics `keyboard, open-source, react, rust, tauri, touch-typing,
   typescript, typing-game, typing-tutor, windows`; issue templates in
@@ -190,8 +190,7 @@ dropped files are decoded as UTF-8, UTF-16 or Windows-1252.
 
 ## First next step
 
-1. Review and merge `feat/v0.6-arcade-polish`, then release it with the flow in `CONTRIBUTING.md`,
-   "Releasing".
+1. Check 0.6.0 in the installed app; it was tested in the browser build only.
 2. Stage 4's first wave shipped in v0.3.0 (five layouts and three practice languages, D28)
    and the 2026-12-21 audit fixes shipped in v0.4.0 (D31, D32). Next feature work: more
    layouts (Nordic, Cyrillic, AZERTY variants) and interface languages, or Windows code

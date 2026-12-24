@@ -298,7 +298,7 @@ text. In Flow, prose realigns on Space: skipped letters count as misses, extra l
 the space, and a forgotten space waits too. Code texts keep every position, since spaces matter
 there. Result shortcuts answer after 600 ms without a key, because a test can end mid-word.
 
-**D35. Arcade upgrades, pacing and a simpler repo page (2026-12-24, unreleased).** Arcade gave no
+**D35. Arcade upgrades, pacing and a simpler repo page (v0.6.0, 2026-12-24).** Arcade gave no
 reason to play another wave, so each cleared wave offers three upgrades (`arcade/upgrades.ts`),
 chosen by typing a word: the choice uses the same skill as the game. Arrows with Enter and clicks
 work too. The spawn clock follows the typist: it stops at `maxOnScreen` targets (4, 6 or 9 by
